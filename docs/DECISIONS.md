@@ -25,6 +25,21 @@ Source: Human request, YYYY-MM-DD: <one-line summary>
 
 ## Entries
 
+## Paseo Bot v1 scope
+
+Date: 2026-12-03 · Status: Active
+Source: Human request, 2026-12-03: Grill rounds settling the feature spec of a new `paseo-bot` plugin modeled on oliexe/paseo-bots.
+
+- Decision: `paseo-bot` is a slim personal-bot plugin requiring Paseo 0.18 or later; v1 covers bots, memory, per-bot skills, routines, and avatars, and runs bots only on the host where it is installed.
+- Decision: A "Bots" sidebar entry lists bots and their threads; a chat is a real Paseo agent opened in Paseo's own agent view, in a hidden per-bot working directory that all of that bot's chats share.
+- Decision: Each bot keeps a `MEMORY.md` it updates itself, the user can edit it with conflict detection, and new chats load at most 200 lines or 24 KB of it.
+- Decision: Per-bot skills are written in the UI or copied from skills on the machine, and are added on top of the provider's global skills.
+- Decision: Routines run on cron with an IANA time zone, a 5–1440 minute interval, or once; each run is a new chat, and a run is skipped while the previous one is still working or waiting for permission.
+- Decision: Archiving a bot pauses its routines; deleting requires archiving first and removes the bot's memory, skills, routines, and avatar but keeps past chats in Paseo.
+- Decision: Teams, a shared Skills/MCP library, `/learn`, webhooks, daily logs, memory undo, and bot import/export are deferred to phase 2; Composio connected apps and a custom chat UI are out of scope.
+- Why: The owner wants a smaller bot plugin shaped to their own habits rather than the full oliexe/paseo-bots feature set, with no external services.
+- Constraints: The full feature list and phase 2 list are in `docs/plans/active/paseo-bot.md`.
+
 ## Running step display in agent-activity
 
 Date: 2026-11-08 · Status: Active
