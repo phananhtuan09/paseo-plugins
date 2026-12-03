@@ -1,6 +1,6 @@
 # Paseo Bot · Spec tính năng
 
-Status: spec v1 đã chốt qua 4 vòng Grill ngày 2026-12-03; chưa có code, chưa có kế hoạch triển khai.
+Status: spec v1 đã chốt qua 4 vòng Grill ngày 2026-12-03, bổ sung quy tắc làm việc chung cùng ngày; chưa có code, chưa có kế hoạch triển khai.
 Quyết định cốt lõi được ghi ở `docs/DECISIONS.md`, mục "Paseo Bot v1 scope".
 File này liệt kê đầy đủ từng tính năng đã chốt và phần để sau.
 
@@ -39,6 +39,28 @@ Plugin `paseo-bot` cho phép tạo các bot cá nhân trong Paseo: mỗi bot có
 - Workspace của bot bị ẩn khỏi sidebar coding của Paseo.
 - Quyền dùng công cụ Paseo (mở agent khác, tạo schedule, dùng browser) theo cài đặt chung của Paseo; không có công tắc riêng cho từng bot.
 
+### Quy tắc làm việc chung
+
+Mục tiêu là bot tự làm từ đầu đến cuối và tự sửa lỗi mà không phải hỏi lại người dùng.
+
+- Plugin giữ một bộ quy tắc làm việc dùng chung cho mọi bot và nạp vào mọi chat.
+  Cài đặt bot hiển thị bộ quy tắc này ở dạng chỉ đọc.
+  Sửa bộ quy tắc thì mọi bot cùng được cập nhật.
+- Mỗi chat được nạp 4 lớp: quy tắc làm việc chung, `SOUL` của bot (vai trò, phong cách), `MEMORY.md`, và skill (đọc khi cần).
+- Trước khi làm, bot ghi rõ thế nào là xong và sẽ kiểm tra bằng gì.
+- Bot kiểm tra kết quả bằng bằng chứng thật như output lệnh, file đã tạo hoặc link nguồn, không bằng lời tự khẳng định.
+  Bot không được sửa test, nới tiêu chí hay bỏ bước kiểm tra để báo đạt.
+  Cách kiểm tra cụ thể cho từng loại việc nằm trong skill.
+- Bot hỏi theo 3 mức:
+  - việc đảo ngược được và chỉ trong máy (đọc, sửa file, chạy test): cứ làm, không hỏi;
+  - việc mơ hồ nhưng chọn sai cũng rẻ: chọn phương án hợp lý và ghi rõ giả định trong báo cáo;
+  - việc không đảo ngược được hoặc ra bên ngoài (xoá, gửi, push, thanh toán), hoặc thiếu thông tin không tự tìm được: dừng và hỏi.
+- Khi sửa lỗi, nếu cùng một lỗi lặp lại thì bot phải đổi giả thuyết.
+  Sau 3 hướng sửa không thành, bot dừng và báo thất bại, kèm lỗi, những gì đã thử và gợi ý bước tiếp.
+- Báo cáo khi xong luôn có 3 phần: Kết quả, Đã kiểm tra bằng gì, Chưa kiểm được / rủi ro.
+- Approval mode mặc định của bot mới là Auto nếu provider có mode này; quy tắc hỏi theo 3 mức là lớp dặn bổ sung.
+- Bot dùng subagent cho việc cần đọc nhiều nếu provider hỗ trợ.
+
 ### Avatar
 
 - Avatar pixel đối xứng sinh từ seed, màu theo theme đang dùng, có nút Reroll để đổi seed.
@@ -53,6 +75,9 @@ Plugin `paseo-bot` cho phép tạo các bot cá nhân trong Paseo: mỗi bot có
 - Cài đặt bot có tab Memory để xem và sửa trực tiếp `MEMORY.md`.
 - Tab Memory cảnh báo khi file vượt giới hạn nạp.
 - Nếu file vừa bị thay đổi trong lúc người dùng đang sửa, nút Lưu báo xung đột thay vì ghi đè.
+- Bot chỉ ghi điều người dùng nói ra hoặc điều đã kiểm chứng, không ghi suy đoán.
+- `MEMORY.md` có mục "Bài học".
+  Khi xong một task có lỗi đã sửa và đã kiểm chứng, bot ghi một dòng ngắn theo dạng "lỗi X do Y, sửa bằng Z".
 
 ### Skill riêng của bot
 
@@ -73,6 +98,7 @@ Plugin `paseo-bot` cho phép tạo các bot cá nhân trong Paseo: mỗi bot có
 - Mỗi lượt chạy tạo một chat mới nằm dưới bot đó.
 - Bỏ qua lượt chạy mới nếu lượt trước vẫn đang chạy hoặc đang chờ duyệt quyền.
 - Có pause/resume, chạy ngay, dừng lượt đang chạy và xem lịch sử chạy.
+- Khi một lượt chạy gặp việc bắt buộc phải hỏi, bot dừng ở bước đó và ghi câu hỏi vào chat của lượt chạy; lịch sử chạy hiện trạng thái "Cần trả lời".
 - Khi một lượt chạy xong hoặc lỗi, kết quả chỉ hiện trong lịch sử chạy và danh sách chat; thông báo đẩy để Paseo tự xử lý như với agent thường.
 
 ## Ngoài phạm vi v1 (phase 2)
@@ -81,6 +107,9 @@ Plugin `paseo-bot` cho phép tạo các bot cá nhân trong Paseo: mỗi bot có
 - Thư viện Skills và MCP dùng chung, bật riêng cho từng bot.
 - Import skill từ GitHub.
 - `/learn`: bot tự viết lại việc vừa làm thành skill.
+- Bot đề xuất skill mới vào danh sách chờ người dùng duyệt.
+- Dọn và gộp trùng memory định kỳ.
+- Bot giao việc code dài cho một agent Paseo trong workspace của project rồi theo dõi agent đó.
 - Nhật ký hằng ngày các cuộc chat.
 - Lịch sử thay đổi memory và Undo.
 - Routine kích hoạt bằng webhook.
