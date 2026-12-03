@@ -1,6 +1,6 @@
 # Paseo Bot · Spec tính năng
 
-Status: spec v1 đã chốt qua 4 vòng Grill ngày 2026-12-03, bổ sung quy tắc làm việc chung cùng ngày; chưa có code, chưa có kế hoạch triển khai.
+Status: spec v1 đã chốt qua 4 vòng Grill ngày 2026-12-03, bổ sung quy tắc làm việc chung cùng ngày; phase 1 đã được triển khai trong PR #7 (`feat/paseo-bot`), bằng chứng chạy thật ở `docs/testing/evidence/paseo-bot/`.
 Quyết định cốt lõi được ghi ở `docs/DECISIONS.md`, mục "Paseo Bot v1 scope".
 File này liệt kê đầy đủ từng tính năng đã chốt và phần để sau.
 
