@@ -136,7 +136,7 @@ async function createChatWithCli(
   console.log(`[paseo-bot] no daemon handle yet; starting "${options.title ?? bot.name}" through the paseo CLI`);
   let workspaceId = bot.workspaceId;
   if (!workspaceId) {
-    const created = await paseoCli(["workspace", "create", "--background", "--path", workDir(bot.id), "--title", `Bot: ${bot.name}`]);
+    const created = await paseoCli(["workspace", "create", "--isolation", "local", "--background", "--path", workDir(bot.id), "--title", `Bot: ${bot.name}`]);
     workspaceId = pickId(created);
     if (!workspaceId) throw new Error("paseo workspace create returned no id");
     saveBot({ ...getBot(bot.id), workspaceId });
