@@ -10,6 +10,7 @@ web
 
 The repository owner, a single developer who runs Claude Code, Codex, and OMP agents on a local Paseo daemon and follows them from the Paseo desktop app and from mobile.
 The job is to supervise running agents: know what each one is doing right now, and skim what a finished turn did without opening every block.
+A second job is to keep personal bots, each with its own instructions, memory, skills, and scheduled routines, inside Paseo.
 
 ## Product Purpose
 
@@ -32,7 +33,7 @@ Plugins are shaped around one person's real supervision habits across three diff
 - Plugin UI uses React Native primitives only (`View`, `Text`, `Pressable`, `ScrollView`, `TextInput`) plus components from `@getpaseo/plugin/client/ui`.
 - All colors come from the active Paseo theme (`theme.colors`), so plugins follow light, dark, and plugin-contributed themes.
 - Plugins are trusted, unsandboxed code; no remote services unless a plugin explicitly needs one.
-- `requirements.paseo` must include Paseo 0.13.x; the owner currently runs 0.15.x.
+- Existing plugins' `requirements.paseo` include Paseo 0.13.x; `paseo-bot` requires Paseo 0.18 or later; the owner currently runs 0.18.x.
 
 ## Brand Commitments
 

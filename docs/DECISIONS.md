@@ -25,6 +25,23 @@ Source: Human request, YYYY-MM-DD: <one-line summary>
 
 ## Entries
 
+## Paseo Bot v1 scope
+
+Date: 2026-12-03 · Status: Active
+Source: Human request, 2026-12-03: Grill rounds settling the feature spec of a new `paseo-bot` plugin modeled on oliexe/paseo-bots, then acceptance of the proposed self-verifying work protocol for phase 1.
+
+- Decision: `paseo-bot` is a slim personal-bot plugin requiring Paseo 0.18 or later; v1 covers bots, memory, per-bot skills, routines, and avatars, and runs bots only on the host where it is installed.
+- Decision: A "Bots" sidebar entry lists bots and their threads; a chat is a real Paseo agent opened in Paseo's own agent view, in a hidden per-bot working directory that all of that bot's chats share.
+- Decision: Each bot keeps a `MEMORY.md` it updates itself, the user can edit it with conflict detection, and new chats load at most 200 lines or 24 KB of it.
+- Decision: The plugin owns one shared work protocol loaded into every bot chat and shown read-only in bot settings: define done before working, verify with real evidence and never weaken tests or criteria to pass, ask only for irreversible or outward-facing actions or undiscoverable information, state assumptions for cheap ambiguous choices, stop after 3 failed fix hypotheses with a failure report, and end with Result, How it was verified, and Not verified / risks.
+- Decision: New bots default to the provider's Auto approval mode when it exists; memory records only what the user stated or what was verified, plus a "Lessons" section for verified fixes; a routine run that must ask stops and shows "Needs answer" in run history.
+- Decision: Per-bot skills are written in the UI or copied from skills on the machine, and are added on top of the provider's global skills.
+- Decision: Routines run on cron with an IANA time zone, a 5–1440 minute interval, or once; each run is a new chat, and a run is skipped while the previous one is still working or waiting for permission.
+- Decision: Archiving a bot pauses its routines; deleting requires archiving first and removes the bot's memory, skills, routines, and avatar but keeps past chats in Paseo.
+- Decision: Teams, a shared Skills/MCP library, `/learn`, reviewed skill proposals, periodic memory cleanup, delegating long coding work to project agents, webhooks, daily logs, memory undo, and bot import/export are deferred to phase 2; Composio connected apps and a custom chat UI are out of scope.
+- Why: The owner wants a smaller bot plugin shaped to their own habits rather than the full oliexe/paseo-bots feature set, with no external services.
+- Constraints: The full feature list and phase 2 list are in `docs/plans/active/paseo-bot.md`.
+
 ## Running step display in agent-activity
 
 Date: 2026-11-08 · Status: Active
