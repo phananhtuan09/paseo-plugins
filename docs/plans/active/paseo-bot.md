@@ -60,7 +60,7 @@ Mục tiêu là bot tự làm từ đầu đến cuối và tự sửa lỗi mà
   Sau 3 hướng sửa không thành, bot dừng và báo thất bại, kèm lỗi, những gì đã thử và gợi ý bước tiếp.
 - Việc có thao tác (sửa file, chạy lệnh, tra cứu) kết thúc bằng 3 phần: Kết quả, Đã kiểm tra bằng gì, Chưa kiểm được / rủi ro.
   Việc nhỏ thì mỗi phần một dòng, bỏ phần rủi ro khi không có gì; câu hỏi thường thì trả lời thẳng.
-- Bot không tự tạo Paseo schedule hay heartbeat; khi người dùng muốn việc định kỳ, bot đưa sẵn tên, lịch và prompt để người dùng tạo trong tab Routines.
+- Bot không tự tạo Paseo schedule hay heartbeat; khi người dùng muốn việc định kỳ, bot tự tạo routine của mình qua các tool `routine_*`, chạy thử một lần và kiểm tra kết quả, trừ khi lượt chạy làm việc không đảo ngược được hoặc ra bên ngoài.
 - Khi bot tự mở agent hoặc session khác, bot chờ nó xong, đọc trạng thái và kết quả, coi lỗi hoặc permission đang treo là việc phải sửa hoặc báo, và không báo xong trước khi kiểm tra output thật.
 - Approval mode mặc định của bot mới là Auto nếu provider có mode này; quy tắc hỏi theo 4 mức là lớp dặn bổ sung.
 
@@ -93,7 +93,9 @@ Mục tiêu là bot tự làm từ đầu đến cuối và tự sửa lỗi mà
 
 ### Routines
 
-- Routine chỉ tạo và sửa trong giao diện cài đặt bot, gồm tên, prompt (tin nhắn đầu tiên của mỗi lượt chạy) và lịch.
+- Routine gồm tên, prompt (tin nhắn đầu tiên của mỗi lượt chạy) và lịch, được tạo và sửa trong giao diện cài đặt bot hoặc do bot tự làm trong chat.
+- Mỗi chat của bot có các tool `routine_list`, `routine_save`, `routine_set_paused`, `routine_delete`, `routine_run_now` và `routine_runs` cho routine của chính bot đó.
+- Routine luôn chạy bằng model của bot.
 - Kiểu lịch:
   - cron, có preset như "Ngày thường 9:00", tự nhập được biểu thức, và chọn được múi giờ IANA;
   - lặp cố định mỗi 5 đến 1440 phút;
@@ -117,7 +119,6 @@ Mục tiêu là bot tự làm từ đầu đến cuối và tự sửa lỗi mà
 - Lịch sử thay đổi memory và Undo.
 - Routine kích hoạt bằng webhook.
 - Gom kết quả các lượt chạy về một chat cố định ("Post results to").
-- Bot tự đề xuất hoặc tạo routine qua chat.
 - Mẫu vai trò dựng sẵn khi tạo bot.
 - Import/export bot ra file và lịch sử cài đặt của bot.
 

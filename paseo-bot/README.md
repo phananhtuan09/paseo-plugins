@@ -9,6 +9,7 @@ Each bot has a SOUL (role and style), a provider and model, an approval mode, a 
 - Every chat loads four layers: a shared work protocol, the bot's SOUL, the first 200 lines or 24 KB of `MEMORY.md`, and the bot's skills.
 - Routines (cron with time zone, every 5 to 1440 minutes, or once) start a new chat per run and skip a run while the previous one is still working or waiting for approval.
   They fire on schedule with no app open, also right after `paseo plugin reload`.
+  Every bot chat also gets `routine_*` agent tools (added by the plugin's `agent.open.before` hook), so a bot creates, changes, runs and checks its own routines when asked.
   Until Paseo hands the plugin a daemon handle, a due routine starts through the `paseo` CLI (`paseo run`), and the plugin's `agent.create.before` hook adds the bot's system prompt to that agent.
 - Bot data lives on the daemon host in `<daemon home>/paseo-bot/bots/<bot id>/`.
 
@@ -56,6 +57,7 @@ Do not restart the daemon to load source changes; a restart kills running agents
 4. Tell the bot "remember that I like tea".
    `<daemon home>/paseo-bot/bots/<bot id>/workspace/MEMORY.md` gets the line, and a new chat knows it.
 5. In the bot's Routines tab, create a routine and press "Run now"; a new chat and a run-history row appear.
+   In a bot chat, ask the bot to create a routine and run it once; it calls `routine_save` and `routine_run_now`, and the routine and its run appear in the Routines tab.
 6. Unattended scheduling: run `paseo plugin reload paseo-bot`, close every Paseo window and tab, and let a "Run once" routine fall due.
    `paseo plugin logs paseo-bot` shows `starting "<bot> · <routine>" through the paseo CLI`, and `paseo ls --background --json` lists the new agent with the labels `paseo-bot` and `paseo-bot-run`.
 
