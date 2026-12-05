@@ -104,6 +104,7 @@ Mục tiêu là bot tự làm từ đầu đến cuối và tự sửa lỗi mà
 - Routine gồm tên, prompt (tin nhắn đầu tiên của mỗi lượt chạy) và lịch, được tạo và sửa trong giao diện cài đặt bot hoặc do bot tự làm trong chat.
 - Mỗi chat của bot có các tool `routine_list`, `routine_save`, `routine_set_paused`, `routine_delete`, `routine_run_now` và `routine_runs` cho routine của chính bot đó, và các tool `skill_list`, `skill_get`, `skill_save`, `skill_delete` cho skill của bot.
 - Bot tự sửa memory, skill và routine của mình mà không hỏi; tên, Soul, model, approval mode và work protocol do người dùng chỉnh trong cài đặt bot.
+- Bot không gọi LLM hay agent CLI khác (như `claude -p`) từ script hoặc routine để làm việc nó tự làm được; cần model khác thì bảo người dùng đổi model của bot.
 - Routine luôn chạy bằng model của bot.
 - Kiểu lịch:
   - cron, có preset như "Ngày thường 9:00", tự nhập được biểu thức, và chọn được múi giờ IANA;
