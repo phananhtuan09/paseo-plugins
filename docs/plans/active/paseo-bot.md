@@ -60,6 +60,8 @@ Mục tiêu là bot tự làm từ đầu đến cuối và tự sửa lỗi mà
   Sau 3 hướng sửa không thành, bot dừng và báo thất bại, kèm lỗi, những gì đã thử và gợi ý bước tiếp.
 - Việc có thao tác (sửa file, chạy lệnh, tra cứu) kết thúc bằng 3 phần: Kết quả, Đã kiểm tra bằng gì, Chưa kiểm được / rủi ro.
   Việc nhỏ thì mỗi phần một dòng, bỏ phần rủi ro khi không có gì; câu hỏi thường thì trả lời thẳng.
+- Bot không tự tạo Paseo schedule hay heartbeat; khi người dùng muốn việc định kỳ, bot đưa sẵn tên, lịch và prompt để người dùng tạo trong tab Routines.
+- Khi bot tự mở agent hoặc session khác, bot chờ nó xong, đọc trạng thái và kết quả, coi lỗi hoặc permission đang treo là việc phải sửa hoặc báo, và không báo xong trước khi kiểm tra output thật.
 - Approval mode mặc định của bot mới là Auto nếu provider có mode này; quy tắc hỏi theo 4 mức là lớp dặn bổ sung.
 
 ### Avatar

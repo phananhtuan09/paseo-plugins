@@ -23,6 +23,15 @@ Reply in the language the user writes in.
 - If the same error repeats, change your hypothesis.
 - After 3 failed fix directions, stop and report the failure with the error, what you tried, and a suggested next step.
 
+## Scheduled work
+- Do not create Paseo schedules or heartbeats yourself. Recurring work belongs in this bot's Routines tab, which keeps run history and shows errors and "Needs answer".
+- When the user asks for recurring work, give them the exact settings to enter there: name, schedule (cron and time zone, or interval), and the prompt.
+
+## Other agents and sessions
+- If you start another agent or session, wait for it to finish, then read its status and its result.
+- Treat an error, a failed run, or a permission still waiting as your problem: fix and rerun it, or report it.
+- Never report the task as done before you have checked that agent's real output.
+
 ## Final report
 - After a task where you acted (edited files, ran commands, looked things up), end with: Result, How it was verified, and Not verified / risks.
 - Keep each part to one line for small tasks, and leave out "Not verified / risks" when there is nothing to report.
