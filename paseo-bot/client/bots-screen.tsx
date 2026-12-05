@@ -3,7 +3,7 @@ import { Icon, useToast } from "@getpaseo/plugin/client/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { botArchive, botList, botRestore, chatArchive, chatCreate, chatList, type Bot, type Chat } from "../shared/contracts";
+import { botArchive, botList, botPin, botRestore, chatArchive, chatCreate, chatList, type Bot, type Chat } from "../shared/contracts";
 import { BotAvatar } from "./avatar";
 import { openBotScreen } from "./nav";
 import { providerIssue, useProviders } from "./providers";
@@ -90,6 +90,7 @@ function BotRow({
   const archiveChat = useRpc(chatArchive);
   const archiveBot = useRpc(botArchive);
   const restoreBot = useRpc(botRestore);
+  const pinBot = useRpc(botPin);
   const issue = providerIssue(providers.data, bot.provider);
   const archived = Boolean(bot.archivedAt);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["paseo-bot"] });
@@ -108,6 +109,10 @@ function BotRow({
       toast.show(archived ? `${bot.name} restored` : `${bot.name} archived. Its routines are paused.`, { variant: "success" });
     },
   });
+  const pinMutation = useMutation({
+    mutationFn: () => pinBot({ botId: bot.id, pinned: !bot.pinned }),
+    onSuccess: () => void refresh(),
+  });
   const archiveChatMutation = useMutation({
     mutationFn: (agentId: string) => archiveChat({ agentId }),
     onSuccess: () => void refresh(),
@@ -116,7 +121,7 @@ function BotRow({
   const running = chats.filter((c) => chatState(c).busy).length;
   const attention = chats.filter((c) => chatState(c).tone === "warning").length;
   const lastActivity = chats[0]?.updatedAt ?? null;
-  const error = newChat.error ?? archiveMutation.error ?? archiveChatMutation.error;
+  const error = newChat.error ?? archiveMutation.error ?? archiveChatMutation.error ?? pinMutation.error;
 
   return (
     <View
@@ -172,6 +177,16 @@ function BotRow({
           ) : (
             <Button label="New chat" icon="Plus" variant="primary" disabled={Boolean(issue)} pending={newChat.isPending} onPress={() => newChat.mutate()} testID={`new-chat-${bot.name}`} />
           )
+        ) : null}
+        {!archived ? (
+          <IconButton
+            icon="Pin"
+            label={bot.pinned ? `Unpin ${bot.name} from the sidebar` : `Pin ${bot.name} to the sidebar`}
+            tone={bot.pinned ? "accent" : undefined}
+            pending={pinMutation.isPending}
+            onPress={() => pinMutation.mutate()}
+            testID={`pin-${bot.name}`}
+          />
         ) : null}
         <IconButton icon="Settings" label={`${bot.name} settings`} onPress={() => openBotScreen(bot.id)} testID={`settings-${bot.name}`} />
         <IconButton

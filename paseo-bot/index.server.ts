@@ -105,6 +105,7 @@ export default function contribute(server: PluginServerContext) {
   handle(rpc.botArchive, ({ botId }) =>
     publicBot(saveBot({ ...getBot(botId), archivedAt: new Date().toISOString() })),
   );
+  handle(rpc.botPin, ({ botId, pinned }) => publicBot(saveBot({ ...getBot(botId), pinned })));
   handle(rpc.botRestore, ({ botId }) => {
     const bot = saveBot({ ...getBot(botId), archivedAt: null });
     rescheduleAll(botId);
@@ -212,8 +213,43 @@ export default function contribute(server: PluginServerContext) {
       return undefined;
     }
   });
-  server.addHook("agent.turn.after", async (_payload, { paseo }) => {
+  // Bot chats live in a hidden workspace, so the plugin notifies when one finishes or needs approval.
+  const notify = async (
+    botId: string,
+    agent: { id: string; title: string | null },
+    kind: string,
+    body: string,
+    key: string,
+  ) => {
+    try {
+      const bot = getBot(botId);
+      const result = await server.notifications.send({
+        title: `${bot.name}: ${kind}`,
+        body,
+        key,
+        open: { type: "agent", agentId: agent.id },
+        data: { agentId: agent.id },
+      });
+      logEvent({ event: "notify", botId, ok: result.status === "sent", agentId: agent.id, kind, status: result.status });
+    } catch (error) {
+      logError({ event: "notify", botId, agentId: agent.id, kind }, error);
+    }
+  };
+  server.addHook("agent.turn.after", async ({ agent, turnId, outcome }, { paseo }) => {
     wake(paseo, "agent.turn.after");
+    const botId = botIdForCwd(agent.cwd);
+    if (!botId || outcome.kind === "canceled") return;
+    const title = agent.title ?? "Chat";
+    if (outcome.kind === "failed") {
+      await notify(botId, agent, "failed", `${title}: ${outcome.error.message}`, `turn-${agent.id}-${turnId}`);
+    } else {
+      await notify(botId, agent, "finished", title, `turn-${agent.id}-${turnId}`);
+    }
+  });
+  server.addHook("agent.permission.before", async ({ agent, request }) => {
+    const botId = botIdForCwd(agent.cwd);
+    if (!botId) return;
+    await notify(botId, agent, "needs approval", agent.title ?? "Chat", `permission-${agent.id}-${request.id}`);
   });
 
   return () => clearInterval(timer);

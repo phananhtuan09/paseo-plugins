@@ -3,7 +3,9 @@
 Personal bots inside Paseo.
 Each bot has a SOUL (role and style), a provider and model, an approval mode, a self-maintained `MEMORY.md`, its own skills, and routines that run on a schedule.
 
-- A "Bots" sidebar entry opens the bot list.
+- A "Bots" sidebar entry opens the bot list and shows one status icon for the most urgent state of any bot (running, waiting for approval, needs an answer, failed).
+  Bots pinned with the pin button in the bot list get their own collapsible sidebar rows with a status icon; pressing one shows its 5 newest chats with status icons, and pressing a chat opens it. A "N more bots" row opens the full list.
+- When a bot chat finishes a turn, fails, or waits for approval, the plugin sends a Paseo notification that opens that chat.
   Each bot expands to its chats (real Paseo agents, opened in Paseo's own agent view), sorted by recent activity.
 - Chats run in a hidden per-bot working directory (a background workspace), shared by all chats of that bot.
 - Every chat loads four layers: a shared work protocol, the bot's SOUL, the first 200 lines or 24 KB of `MEMORY.md`, and the bot's skills.

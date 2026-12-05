@@ -18,6 +18,8 @@ export const botSchema = z.object({
   avatar: avatarSchema,
   archivedAt: z.string().nullable(),
   createdAt: z.string(),
+  /** Pinned bots get their own row in the sidebar. */
+  pinned: z.boolean().optional(),
 });
 export type Bot = z.infer<typeof botSchema>;
 
@@ -125,6 +127,11 @@ export const botUpdate = defineRpc({
 });
 export const botArchive = defineRpc({ name: "bot.archive", input: botId, output: botSchema });
 export const botRestore = defineRpc({ name: "bot.restore", input: botId, output: botSchema });
+export const botPin = defineRpc({
+  name: "bot.pin",
+  input: botId.extend({ pinned: z.boolean() }),
+  output: botSchema,
+});
 export const botDelete = defineRpc({ name: "bot.delete", input: botId, output: ok });
 
 export const protocolGet = defineRpc({

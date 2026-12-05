@@ -31,6 +31,10 @@ Plugin `paseo-bot` cho phép tạo các bot cá nhân trong Paseo: mỗi bot có
 ### Chat và nơi bot làm việc
 
 - Sidebar của Paseo có một mục "Bots" mở màn hình danh sách bot.
+- Mục "Bots" có một icon trạng thái tổng hợp của mọi bot (không dùng chữ): đang chạy, chờ duyệt, cần trả lời, lỗi.
+- Chỉ bot được ghim (nút ghim trong danh sách bot) mới có dòng riêng dưới "Bots", nhóm này thu gọn được; dòng "N bot khác" mở danh sách đầy đủ.
+  Bấm tên bot đã ghim thì hiện 5 session gần nhất, mỗi session có icon trạng thái; bấm session thì mở chat đó.
+- Khi chat của bot xong một lượt, lỗi hoặc chờ duyệt quyền, plugin gửi thông báo Paseo, bấm vào mở đúng chat đó.
 - Mỗi bot mở rộng ra để thấy các thread, xếp theo hoạt động gần nhất, có trạng thái đang chạy, chờ duyệt hoặc xong.
 - "New chat" tạo một agent Paseo và mở bằng giao diện agent sẵn có của Paseo; plugin không tự dựng giao diện chat.
 - Archive một chat sẽ archive agent tương ứng trong Paseo.
