@@ -93,6 +93,12 @@ Mục tiêu là bot tự làm từ đầu đến cuối và tự sửa lỗi mà
 - Skill được đặt ở đúng chỗ provider tự đọc trong thư mục làm việc của bot.
   Với provider không hỗ trợ skill, danh sách skill và đường dẫn được đưa vào instructions.
 
+### Log và báo lỗi plugin
+
+- Plugin ghi audit log mỗi ngày một file `<daemon home>/paseo-bot/logs/<ngày>.jsonl`, giữ 30 ngày: mở và tạo chat, lượt chạy routine và đổi trạng thái, tool bot gọi, thay đổi từ app, và lỗi kèm stack và mã `err_…`; không ghi nội dung memory hay skill.
+- Lỗi không lường trước trong tool hiện với bot dạng `paseo-bot plugin error <mã>`; bot không lách bằng cách sửa file của plugin mà gọi `report_plugin_bug`, ghi vào `<daemon home>/paseo-bot/bug-reports.md`.
+- Lỗi do bot gọi sai (input sai, id không có, bot đã archive) vẫn trả về bình thường để bot tự sửa.
+
 ### Routines
 
 - Routine gồm tên, prompt (tin nhắn đầu tiên của mỗi lượt chạy) và lịch, được tạo và sửa trong giao diện cài đặt bot hoặc do bot tự làm trong chat.

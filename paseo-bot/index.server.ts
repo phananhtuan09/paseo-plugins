@@ -1,9 +1,13 @@
 import type { PaseoApi } from "@getpaseo/client";
-import type { PluginServerContext } from "@getpaseo/plugin/server";
+import type { PluginRpcContract } from "@getpaseo/plugin";
+import type { PluginHandlerContext, PluginServerContext } from "@getpaseo/plugin/server";
+import type { ZodType, input as ZodInput, output as ZodOutput } from "zod";
 import * as rpc from "./shared/contracts";
 import { createChat, listChats, systemPromptForCliAgent } from "./server/chat";
 import { WORK_PROTOCOL } from "./server/protocol";
-import { routineTools, skillTools } from "./server/tools";
+import { UsageError } from "./server/errors";
+import { logError, logEvent } from "./server/log";
+import { bugReportTool, routineTools, skillTools } from "./server/tools";
 import {
   deleteRoutine,
   fireRoutine,
@@ -38,6 +42,7 @@ import {
 } from "./server/store";
 
 const TICK_MS = 20_000;
+const READ_ONLY_RPC = /\.(list|get|preview|available)$/;
 
 function requireName(name: string): string {
   const trimmed = name.trim();
@@ -58,100 +63,121 @@ export default function contribute(server: PluginServerContext) {
   runTick();
 
   const archivedGuard = (botId: string) => {
-    if (getBot(botId).archivedAt) throw new Error("Bot is archived");
+    if (getBot(botId).archivedAt) throw new UsageError("Bot is archived");
   };
 
-  server.handle(rpc.botList, ({}, { paseo }) => {
+  // Every RPC is audited: changes always, reads only when they fail.
+  function handle<I extends ZodType, O extends ZodType>(
+    contract: PluginRpcContract<I, O>,
+    handler: (input: ZodOutput<I>, context: PluginHandlerContext) => ZodInput<O> | Promise<ZodInput<O>>,
+  ): void {
+    // Typed by the wrapper's signature; the inner call works on the erased contract.
+    server.handle(contract as PluginRpcContract, async (input, context) => {
+      const raw = (input as { botId?: unknown }).botId;
+      const entry = { event: "rpc", rpc: contract.name, botId: typeof raw === "string" ? raw : null };
+      try {
+        const output = await handler(input as ZodOutput<I>, context);
+        if (!READ_ONLY_RPC.test(contract.name)) logEvent({ ...entry, ok: true });
+        return output;
+      } catch (error) {
+        if (error instanceof UsageError) logEvent({ ...entry, ok: false, usageError: error.message });
+        else logError(entry, error);
+        throw error;
+      }
+    });
+  }
+
+  handle(rpc.botList, ({}, { paseo }) => {
     wake(paseo, "rpc botList");
     return { bots: listBots().map(publicBot) };
   });
-  server.handle(rpc.botCreate, (input) => {
+  handle(rpc.botCreate, (input) => {
     const bot = createBotRecord({ ...input, name: requireName(input.name) });
     syncSkills(bot);
     return publicBot(bot);
   });
-  server.handle(rpc.botUpdate, ({ botId, ...input }) => {
+  handle(rpc.botUpdate, ({ botId, ...input }) => {
     const bot = getBot(botId);
     const updated = saveBot({ ...bot, ...input, name: requireName(input.name) });
     syncSkills(updated);
     return publicBot(updated);
   });
-  server.handle(rpc.botArchive, ({ botId }) =>
+  handle(rpc.botArchive, ({ botId }) =>
     publicBot(saveBot({ ...getBot(botId), archivedAt: new Date().toISOString() })),
   );
-  server.handle(rpc.botRestore, ({ botId }) => {
+  handle(rpc.botRestore, ({ botId }) => {
     const bot = saveBot({ ...getBot(botId), archivedAt: null });
     rescheduleAll(botId);
     return publicBot(bot);
   });
-  server.handle(rpc.botDelete, ({ botId }) => {
+  handle(rpc.botDelete, ({ botId }) => {
     if (!getBot(botId).archivedAt) throw new Error("Archive the bot before deleting it");
     deleteBotFiles(botId);
     return { ok: true as const };
   });
-  server.handle(rpc.protocolGet, () => ({ text: WORK_PROTOCOL }));
+  handle(rpc.protocolGet, () => ({ text: WORK_PROTOCOL }));
 
-  server.handle(rpc.avatarSet, ({ botId, pngBase64 }) => {
+  handle(rpc.avatarSet, ({ botId, pngBase64 }) => {
     saveAvatar(botId, pngBase64);
     const bot = getBot(botId);
     return publicBot(saveBot({ ...bot, avatar: { ...bot.avatar, kind: "upload", url: undefined } }));
   });
-  server.handle(rpc.avatarGet, ({ botId }) => ({ dataUri: readAvatar(botId) }));
+  handle(rpc.avatarGet, ({ botId }) => ({ dataUri: readAvatar(botId) }));
 
-  server.handle(rpc.memoryGet, ({ botId }) => readMemory(botId));
-  server.handle(rpc.memorySave, ({ botId, content, baseRevision }) =>
+  handle(rpc.memoryGet, ({ botId }) => readMemory(botId));
+  handle(rpc.memorySave, ({ botId, content, baseRevision }) =>
     saveMemory(botId, content, baseRevision),
   );
 
-  server.handle(rpc.skillList, ({ botId }) => ({ skills: listSkills(botId) }));
-  server.handle(rpc.skillSave, ({ botId, skill, previousName }) => {
+  handle(rpc.skillList, ({ botId }) => ({ skills: listSkills(botId) }));
+  handle(rpc.skillSave, ({ botId, skill, previousName }) => {
     saveSkill(botId, skill, previousName);
     return { ok: true as const };
   });
-  server.handle(rpc.skillDelete, ({ botId, name }) => {
+  handle(rpc.skillDelete, ({ botId, name }) => {
     deleteSkill(botId, name);
     return { ok: true as const };
   });
-  server.handle(rpc.skillAvailable, () => ({ skills: availableSkills() }));
-  server.handle(rpc.skillImport, ({ botId, source, name }) => {
+  handle(rpc.skillAvailable, () => ({ skills: availableSkills() }));
+  handle(rpc.skillImport, ({ botId, source, name }) => {
     importSkill(botId, source, name);
     return { ok: true as const };
   });
 
-  server.handle(rpc.chatList, async ({ botId }, { paseo }) => {
+  handle(rpc.chatList, async ({ botId }, { paseo }) => {
     wake(paseo, "rpc chatList");
     return { chats: await listChats(paseo, botId) };
   });
-  server.handle(rpc.chatCreate, async ({ botId }, { paseo }) => {
+  handle(rpc.chatCreate, async ({ botId }, { paseo }) => {
     wake(paseo, "rpc chatCreate");
     archivedGuard(botId);
     return { agentId: await createChat(paseo, botId) };
   });
-  server.handle(rpc.chatArchive, async ({ agentId }, { paseo }) => {
+  handle(rpc.chatArchive, async ({ agentId }, { paseo }) => {
     await paseo.agents.ref(agentId).archive();
     return { ok: true as const };
   });
 
-  server.handle(rpc.routineList, ({ botId }) => ({ routines: listRoutines(botId) }));
-  server.handle(rpc.schedulePreview, ({ schedule }) => previewSchedule(schedule));
-  server.handle(rpc.routineSave, ({ botId, routine }) => saveRoutine(botId, routine));
-  server.handle(rpc.routineDelete, ({ botId, routineId }) => {
+  handle(rpc.routineList, ({ botId }) => ({ routines: listRoutines(botId) }));
+  handle(rpc.schedulePreview, ({ schedule }) => previewSchedule(schedule));
+  handle(rpc.routineSave, ({ botId, routine }) => saveRoutine(botId, routine));
+  handle(rpc.routineDelete, ({ botId, routineId }) => {
     deleteRoutine(botId, routineId);
     return { ok: true as const };
   });
-  server.handle(rpc.routinePause, ({ botId, routineId, paused }) =>
+  handle(rpc.routinePause, ({ botId, routineId, paused }) =>
     setPaused(botId, routineId, paused),
   );
-  server.handle(rpc.routineRunNow, async ({ botId, routineId }, { paseo }) => {
+  handle(rpc.routineRunNow, async ({ botId, routineId }, { paseo }) => {
     wake(paseo, "rpc routineRunNow");
     archivedGuard(botId);
     return fireRoutine(paseo, botId, routineId);
   });
-  server.handle(rpc.routineStopRun, async ({ botId, runId }, { paseo }) => {
+  handle(rpc.routineStopRun, async ({ botId, runId }, { paseo }) => {
     await stopRun(paseo, botId, runId);
     return { ok: true as const };
   });
-  server.handle(rpc.runList, async ({ botId }, { paseo }) => {
+  handle(rpc.runList, async ({ botId }, { paseo }) => {
     wake(paseo, "rpc runList");
     await reconcileRuns(paseo, botId);
     return { runs: listRuns(botId) };
@@ -160,16 +186,31 @@ export default function contribute(server: PluginServerContext) {
   // Agents the CLI fallback starts in a bot's directory get the bot's system prompt here.
   server.addHook("agent.create.before", async ({ request }, { paseo }) => {
     wake(paseo, "agent.create.before");
-    const botId = botIdForCwd(request.config.cwd);
-    if (!botId || request.config.systemPrompt) return undefined;
-    return { ...request, config: { ...request.config, systemPrompt: systemPromptForCliAgent(botId) } };
+    try {
+      const botId = botIdForCwd(request.config.cwd);
+      if (!botId || request.config.systemPrompt) return undefined;
+      logEvent({ event: "agent.create.cli-prompt", botId, ok: true });
+      return { ...request, config: { ...request.config, systemPrompt: systemPromptForCliAgent(botId) } };
+    } catch (error) {
+      logError({ event: "hook.agent.create.before" }, error);
+      return undefined;
+    }
   });
   // Every chat in a bot's directory can manage that bot's skills and routines itself.
   server.addHook("agent.open.before", async ({ request }, { paseo }) => {
     wake(paseo, "agent.open.before");
-    const botId = botIdForCwd(request.cwd);
-    if (!botId) return undefined;
-    return { ...request, tools: [...request.tools, ...skillTools(botId), ...routineTools(botId)] };
+    try {
+      const botId = botIdForCwd(request.cwd);
+      if (!botId) return undefined;
+      logEvent({ event: "agent.open", botId, ok: true, agentId: request.agentId, reason: request.reason });
+      return {
+        ...request,
+        tools: [...request.tools, ...skillTools(botId), ...routineTools(botId), bugReportTool(botId)],
+      };
+    } catch (error) {
+      logError({ event: "hook.agent.open.before", agentId: request.agentId }, error);
+      return undefined;
+    }
   });
   server.addHook("agent.turn.after", async (_payload, { paseo }) => {
     wake(paseo, "agent.turn.after");

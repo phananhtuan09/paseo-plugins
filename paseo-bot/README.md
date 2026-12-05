@@ -13,6 +13,8 @@ Each bot has a SOUL (role and style), a provider and model, an approval mode, a 
   Every bot chat also gets `routine_*` and `skill_*` agent tools (added by the plugin's `agent.open.before` hook), so a bot creates, changes, runs and checks its own routines and edits its own skills.
   Until Paseo hands the plugin a daemon handle, a due routine starts through the `paseo` CLI (`paseo run`), and the plugin's `agent.create.before` hook adds the bot's system prompt to that agent.
 - Bot data lives on the daemon host in `<daemon home>/paseo-bot/bots/<bot id>/`.
+- An audit log is written to `<daemon home>/paseo-bot/logs/<YYYY-MM-DD>.jsonl` and kept 30 days: chats opened and created, routine runs and status changes, bot tool calls, setting changes from the app, and errors with their stack and an `err_…` id. It records names and ids, not memory or skill contents.
+- When a bot tool hits an unexpected error, the bot gets `paseo-bot plugin error err_…` and files a report with `report_plugin_bug` into `<daemon home>/paseo-bot/bug-reports.md`.
 
 ## Prerequisites
 
@@ -67,7 +69,8 @@ Do not restart the daemon to load source changes; a restart kills running agents
 - `Invalid plugin RPC method`: an RPC name in `shared/contracts.ts` uses characters other than lowercase letters, digits, dots, hyphens and underscores.
 - New chat is disabled: the bot's provider is disabled or unavailable in Paseo; enable it or edit the bot.
 - A routine run fails with a `paseo` CLI error: the plugin runs the CLI from `$PASEO_CLI` (set by the desktop daemon) or `paseo` on `PATH`; check that it works with `paseo ls`.
-- Read plugin output with `paseo plugin logs paseo-bot`.
+- Read plugin output with `paseo plugin logs paseo-bot`, and the full history in `<daemon home>/paseo-bot/logs/`.
+- To fix a bot-reported bug, open `<daemon home>/paseo-bot/bug-reports.md`, take the `err_…` id of the entry, and search the log files for it to get the stack trace.
 
 ## Remove
 

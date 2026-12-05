@@ -1,6 +1,8 @@
 import type { PaseoApi } from "@getpaseo/client";
 import { execCommand } from "@getpaseo/plugin/server";
 import { BOT_LABEL, RUN_LABEL, type Chat } from "../shared/contracts";
+import { UsageError } from "./errors";
+import { errorMessage, logEvent } from "./log";
 import {
   WORK_PROTOCOL,
   memoryInstructions,
@@ -68,8 +70,9 @@ async function ensureWorkspace(paseo: PaseoApi, bot: StoredBot): Promise<string>
       const workspace = paseo.workspaces.ref(bot.workspaceId);
       const refreshed = await workspace.refresh();
       if (refreshed) return bot.workspaceId;
-    } catch {
+    } catch (error) {
       // Fall through and create a fresh hidden workspace.
+      logEvent({ event: "workspace.refresh", botId: bot.id, ok: false, workspaceId: bot.workspaceId, error: errorMessage(error) });
     }
   }
   const workspace = await paseo.workspaces.create({
@@ -118,7 +121,8 @@ export async function agentBusyViaCli(agentId: string): Promise<boolean> {
     if (info.Archived) return false;
     const pending = Array.isArray(info.PendingPermissions) ? info.PendingPermissions.length : 0;
     return pending > 0 || info.Status === "running" || info.Status === "initializing";
-  } catch {
+  } catch (error) {
+    logEvent({ event: "cli.inspect", ok: false, agentId, error: errorMessage(error) });
     return false;
   }
 }
@@ -137,6 +141,7 @@ async function createChatWithCli(
   options: { prompt: string; title?: string; routineRunId?: string },
 ): Promise<string> {
   console.log(`[paseo-bot] no daemon handle yet; starting "${options.title ?? bot.name}" through the paseo CLI`);
+  logEvent({ event: "chat.create.cli", botId: bot.id, routineRunId: options.routineRunId ?? null });
   let workspaceId = bot.workspaceId;
   if (!workspaceId) {
     const created = await paseoCli(["workspace", "create", "--isolation", "local", "--background", "--path", workDir(bot.id), "--title", `Bot: ${bot.name}`]);
@@ -152,6 +157,7 @@ async function createChatWithCli(
   try {
     const agentId = pickId(await paseoCli(args));
     if (!agentId) throw new Error("paseo run returned no agent id");
+    logEvent({ event: "chat.create", botId: bot.id, ok: true, agentId, via: "cli", routineRunId: options.routineRunId ?? null });
     return agentId;
   } finally {
     pendingCliRoutine.delete(bot.id);
@@ -164,7 +170,7 @@ export async function createChat(
   options: { prompt?: string; title?: string; routineRunId?: string } = {},
 ): Promise<string> {
   const bot = getBot(botId);
-  if (bot.archivedAt) throw new Error("Bot is archived");
+  if (bot.archivedAt) throw new UsageError("Bot is archived");
   if (!paseo) {
     if (!options.prompt) throw new Error("No daemon connection yet");
     syncSkills(bot);
@@ -186,6 +192,7 @@ export async function createChat(
     labels,
     ...(options.prompt ? { prompt: options.prompt } : {}),
   });
+  logEvent({ event: "chat.create", botId, ok: true, agentId: agent.id, via: "daemon", routineRunId: options.routineRunId ?? null });
   return agent.id;
 }
 

@@ -20,6 +20,7 @@ import {
   type Run,
   type Skill,
 } from "../shared/contracts";
+import { UsageError } from "./errors";
 import { MEMORY_TEMPLATE } from "./protocol";
 
 export interface StoredBot extends Bot {
@@ -30,7 +31,7 @@ export interface StoredRoutine extends Omit<Routine, "summary"> {
   createdAt: string;
 }
 
-const ROOT = join(process.env.PASEO_HOME ?? join(homedir(), ".paseo"), "paseo-bot");
+export const ROOT = join(process.env.PASEO_HOME ?? join(homedir(), ".paseo"), "paseo-bot");
 const BOTS = join(ROOT, "bots");
 
 export const SKILL_NAME = /^[a-z0-9][a-z0-9-]{0,62}$/;
@@ -53,7 +54,7 @@ export function skillDirFor(provider: string): string {
 }
 
 export function botDir(id: string): string {
-  if (!/^[a-zA-Z0-9-]+$/.test(id)) throw new Error("Invalid bot id");
+  if (!/^[a-zA-Z0-9-]+$/.test(id)) throw new UsageError("Invalid bot id");
   return join(BOTS, id);
 }
 export const workDir = (id: string) => join(botDir(id), "workspace");
@@ -94,7 +95,7 @@ export function listBots(): StoredBot[] {
 
 export function getBot(id: string): StoredBot {
   const bot = readJson<StoredBot | null>(join(botDir(id), "bot.json"), null);
-  if (!bot) throw new Error(`Bot not found: ${id}`);
+  if (!bot) throw new UsageError(`Bot not found: ${id}`);
   return bot;
 }
 
@@ -213,11 +214,11 @@ export function listSkills(id: string): Skill[] {
 
 export function saveSkill(id: string, skill: Skill, previousName: string | null): void {
   if (!SKILL_NAME.test(skill.name)) {
-    throw new Error("Skill name must be lowercase letters, digits and hyphens");
+    throw new UsageError("Skill name must be lowercase letters, digits and hyphens");
   }
-  if (!skill.description.trim()) throw new Error("Skill description is required");
+  if (!skill.description.trim()) throw new UsageError("Skill description is required");
   if (previousName && previousName !== skill.name) {
-    if (!SKILL_NAME.test(previousName)) throw new Error("Invalid previous skill name");
+    if (!SKILL_NAME.test(previousName)) throw new UsageError("Invalid previous skill name");
     rmSync(join(skillsRoot(id), previousName), { recursive: true, force: true });
   }
   const dir = join(skillsRoot(id), skill.name);
@@ -227,7 +228,7 @@ export function saveSkill(id: string, skill: Skill, previousName: string | null)
 }
 
 export function deleteSkill(id: string, name: string): void {
-  if (!SKILL_NAME.test(name)) throw new Error("Invalid skill name");
+  if (!SKILL_NAME.test(name)) throw new UsageError("Invalid skill name");
   rmSync(join(skillsRoot(id), name), { recursive: true, force: true });
   syncSkills(getBot(id));
 }

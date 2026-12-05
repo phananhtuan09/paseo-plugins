@@ -8,6 +8,8 @@ import {
   type Schedule,
 } from "../shared/contracts";
 import { agentBusyViaCli, createChat } from "./chat";
+import { UsageError } from "./errors";
+import { errorMessage, logError, logEvent } from "./log";
 import { describeCron, isValidTimezone, nextCronRun } from "./cron";
 import {
   getBot,
@@ -33,16 +35,22 @@ export function previewSchedule(schedule: Schedule, now = new Date()) {
 
 export function validateSchedule(schedule: Schedule, now = new Date()): void {
   if (schedule.kind === "cron") {
-    if (!isValidTimezone(schedule.timezone)) throw new Error(`Unknown time zone: ${schedule.timezone}`);
-    if (!nextCronRun(schedule.expr, schedule.timezone, now)) throw new Error("Cron never matches");
+    if (!isValidTimezone(schedule.timezone)) throw new UsageError(`Unknown time zone: ${schedule.timezone}`);
+    let next: Date | null;
+    try {
+      next = nextCronRun(schedule.expr, schedule.timezone, now);
+    } catch (error) {
+      throw new UsageError(errorMessage(error));
+    }
+    if (!next) throw new UsageError("Cron never matches");
   } else if (schedule.kind === "interval") {
     if (schedule.minutes < MIN_INTERVAL || schedule.minutes > MAX_INTERVAL) {
-      throw new Error(`Interval must be ${MIN_INTERVAL} to ${MAX_INTERVAL} minutes`);
+      throw new UsageError(`Interval must be ${MIN_INTERVAL} to ${MAX_INTERVAL} minutes`);
     }
   } else if (Number.isNaN(Date.parse(schedule.at))) {
-    throw new Error("Invalid run-once time");
+    throw new UsageError("Invalid run-once time");
   } else if (Date.parse(schedule.at) <= now.getTime()) {
-    throw new Error("The run-once time is in the past");
+    throw new UsageError("The run-once time is in the past");
   }
 }
 
@@ -72,8 +80,8 @@ export function listRoutines(botId: string): Routine[] {
 }
 
 export function saveRoutine(botId: string, input: RoutineInput): Routine {
-  if (!input.name.trim()) throw new Error("Routine name is required");
-  if (!input.prompt.trim()) throw new Error("Routine prompt is required");
+  if (!input.name.trim()) throw new UsageError("Routine name is required");
+  if (!input.prompt.trim()) throw new UsageError("Routine prompt is required");
   validateSchedule(input.schedule);
   const routines = readRoutines(botId);
   const existing = input.id ? routines.find((r) => r.id === input.id) : undefined;
@@ -99,7 +107,7 @@ export function deleteRoutine(botId: string, routineId: string): void {
 export function setPaused(botId: string, routineId: string, paused: boolean): Routine {
   const routines = readRoutines(botId);
   const routine = routines.find((r) => r.id === routineId);
-  if (!routine) throw new Error("Routine not found");
+  if (!routine) throw new UsageError("Routine not found");
   routine.paused = paused;
   routine.nextRunAt = paused ? null : nextRunAfter(routine.schedule, new Date());
   if (!paused && routine.nextRunAt === null) routine.paused = true;
@@ -126,6 +134,19 @@ function patchRun(botId: string, runId: string, patch: Partial<Run>): Run | unde
   const runs = readRuns(botId);
   const run = runs.find((r) => r.id === runId);
   if (!run) return undefined;
+  if (patch.status && patch.status !== run.status) {
+    logEvent({
+      event: "run.status",
+      botId,
+      ok: patch.status !== "error",
+      runId,
+      routineId: run.routineId,
+      agentId: patch.agentId ?? run.agentId,
+      from: run.status,
+      to: patch.status,
+      note: patch.note ?? null,
+    });
+  }
   Object.assign(run, patch);
   writeRuns(botId, runs);
   return run;
@@ -173,7 +194,7 @@ export async function reconcileRuns(paseo: PaseoApi, botId: string): Promise<voi
 export async function fireRoutine(paseo: PaseoApi | null, botId: string, routineId: string): Promise<Run> {
   const routines = readRoutines(botId);
   const routine = routines.find((r) => r.id === routineId);
-  if (!routine) throw new Error("Routine not found");
+  if (!routine) throw new UsageError("Routine not found");
   if (paseo) await reconcileRuns(paseo, botId);
   const now = new Date().toISOString();
   const base: Run = {
@@ -199,9 +220,11 @@ export async function fireRoutine(paseo: PaseoApi | null, botId: string, routine
   if (previousActive) {
     const run: Run = { ...base, status: "skipped", endedAt: now, note: "Previous run is still working or waiting for permission" };
     record(run);
+    logEvent({ event: "run.skip", botId, ok: true, runId: run.id, routineId, note: run.note });
     return run;
   }
   record(base);
+  logEvent({ event: "run.start", botId, ok: true, runId: base.id, routineId, routineName: routine.name, via: paseo ? "daemon" : "cli" });
   try {
     const agentId = await createChat(paseo, botId, {
       prompt: routine.prompt,
@@ -210,11 +233,12 @@ export async function fireRoutine(paseo: PaseoApi | null, botId: string, routine
     });
     return patchRun(botId, base.id, { agentId }) ?? base;
   } catch (error) {
+    const errorId = logError({ event: "run.create-chat", botId, runId: base.id, routineId }, error);
     return (
       patchRun(botId, base.id, {
         status: "error",
         endedAt: new Date().toISOString(),
-        note: error instanceof Error ? error.message : String(error),
+        note: `${errorMessage(error)} (${errorId})`,
       }) ?? base
     );
   }
@@ -222,7 +246,7 @@ export async function fireRoutine(paseo: PaseoApi | null, botId: string, routine
 
 export async function stopRun(paseo: PaseoApi, botId: string, runId: string): Promise<void> {
   const run = readRuns(botId).find((r) => r.id === runId);
-  if (!run) throw new Error("Run not found");
+  if (!run) throw new UsageError("Run not found");
   if (!ACTIVE.has(run.status) || !run.agentId) return;
   await paseo.agents.ref(run.agentId).reload();
   patchRun(botId, runId, { status: "stopped", endedAt: new Date().toISOString(), note: "Stopped by user" });
@@ -254,7 +278,7 @@ export async function tick(getApi: () => PaseoApi | null): Promise<void> {
       }
     }
   } catch (error) {
-    console.error("[paseo-bot] scheduler tick failed", error);
+    logError({ event: "scheduler.tick" }, error);
   } finally {
     ticking = false;
   }
