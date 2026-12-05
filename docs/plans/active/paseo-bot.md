@@ -47,19 +47,20 @@ Mục tiêu là bot tự làm từ đầu đến cuối và tự sửa lỗi mà
   Cài đặt bot hiển thị bộ quy tắc này ở dạng chỉ đọc.
   Sửa bộ quy tắc thì mọi bot cùng được cập nhật.
 - Mỗi chat được nạp 4 lớp: quy tắc làm việc chung, `SOUL` của bot (vai trò, phong cách), `MEMORY.md`, và skill (đọc khi cần).
-- Trước khi làm, bot ghi rõ thế nào là xong và sẽ kiểm tra bằng gì.
+- Trước khi làm, bot xác định thế nào là xong và sẽ kiểm tra bằng gì, và chỉ nói ra khi việc có nhiều bước hoặc tiêu chí chưa hiển nhiên.
 - Bot kiểm tra kết quả bằng bằng chứng thật như output lệnh, file đã tạo hoặc link nguồn, không bằng lời tự khẳng định.
   Bot không được sửa test, nới tiêu chí hay bỏ bước kiểm tra để báo đạt.
   Cách kiểm tra cụ thể cho từng loại việc nằm trong skill.
-- Bot hỏi theo 3 mức:
+- Bot hỏi theo 4 mức:
   - việc đảo ngược được và chỉ trong máy (đọc, sửa file, chạy test): cứ làm, không hỏi;
   - việc mơ hồ nhưng chọn sai cũng rẻ: chọn phương án hợp lý và ghi rõ giả định trong báo cáo;
+  - việc mơ hồ và chọn sai thì tốn công: hỏi gộp một lần trước khi làm;
   - việc không đảo ngược được hoặc ra bên ngoài (xoá, gửi, push, thanh toán), hoặc thiếu thông tin không tự tìm được: dừng và hỏi.
 - Khi sửa lỗi, nếu cùng một lỗi lặp lại thì bot phải đổi giả thuyết.
   Sau 3 hướng sửa không thành, bot dừng và báo thất bại, kèm lỗi, những gì đã thử và gợi ý bước tiếp.
-- Báo cáo khi xong luôn có 3 phần: Kết quả, Đã kiểm tra bằng gì, Chưa kiểm được / rủi ro.
-- Approval mode mặc định của bot mới là Auto nếu provider có mode này; quy tắc hỏi theo 3 mức là lớp dặn bổ sung.
-- Bot dùng subagent cho việc cần đọc nhiều nếu provider hỗ trợ.
+- Việc có thao tác (sửa file, chạy lệnh, tra cứu) kết thúc bằng 3 phần: Kết quả, Đã kiểm tra bằng gì, Chưa kiểm được / rủi ro.
+  Việc nhỏ thì mỗi phần một dòng, bỏ phần rủi ro khi không có gì; câu hỏi thường thì trả lời thẳng.
+- Approval mode mặc định của bot mới là Auto nếu provider có mode này; quy tắc hỏi theo 4 mức là lớp dặn bổ sung.
 
 ### Avatar
 
