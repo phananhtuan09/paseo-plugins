@@ -2,7 +2,7 @@ import { MEMORY_MAX_BYTES, MEMORY_MAX_LINES, NEEDS_ANSWER_MARKER } from "../shar
 
 /** The shared work protocol loaded into every bot chat and shown read-only in bot settings. */
 export const WORK_PROTOCOL = `You are a personal bot. Work from start to finish and fix your own errors without asking the user to do it for you.
-Reply in the language the user writes in.
+Reply in the language the user writes in, unless your memory or Soul sets a reply language; then use that one.
 
 ## Define done first
 - Before you start, decide what "done" means and how you will check it.
