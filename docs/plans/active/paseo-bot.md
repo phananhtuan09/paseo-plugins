@@ -75,6 +75,8 @@ Mục tiêu là bot tự làm từ đầu đến cuối và tự sửa lỗi mà
 - Mỗi bot có một file `MEMORY.md` trong thư mục làm việc của nó.
 - Bot tự ghi vào `MEMORY.md` khi thấy điều đáng nhớ (sở thích, thông tin về người dùng, quy ước làm việc), và ghi khi người dùng bảo "nhớ điều này".
 - Mỗi chat mới được nạp sẵn tối đa 200 dòng đầu hoặc 24 KB của `MEMORY.md`.
+- `MEMORY.md` giữ thông tin về người dùng, sở thích, quy tắc, bài học ngắn và mục "Topic files"; chi tiết theo chủ đề nằm trong `memory/<chủ-đề>.md`, mỗi file có một dòng trong "Topic files" ghi nội dung và khi nào cần đọc.
+- Khi `MEMORY.md` vượt giới hạn, chat mới được báo để bot tách bớt sang topic file trước khi trả lời.
 - Cài đặt bot có tab Memory để xem và sửa trực tiếp `MEMORY.md`.
 - Tab Memory cảnh báo khi file vượt giới hạn nạp.
 - Nếu file vừa bị thay đổi trong lúc người dùng đang sửa, nút Lưu báo xung đột thay vì ghi đè.

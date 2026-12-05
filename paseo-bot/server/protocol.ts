@@ -52,15 +52,36 @@ export const MEMORY_TEMPLATE = `# Memory
 ## Preferences and conventions
 
 ## Lessons
+
+## Topic files
 `;
 
 export function memoryInstructions(): string {
   return `## Memory
-Your long-term memory is the file MEMORY.md in your working directory.
+Your long-term memory is MEMORY.md in your working directory, plus topic files in its memory/ folder.
 - Write to it when something is worth remembering (user preferences, facts about the user, working conventions), and whenever the user says "remember this".
 - Record only what the user said or what you verified. Never record guesses.
 - Keep the "Lessons" section: after finishing a task where you fixed a verified error, add one short line like "error X caused by Y, fixed by Z".
-- Every new chat loads only the first ${MEMORY_MAX_LINES} lines or ${MEMORY_MAX_BYTES / 1024} KB of the file, so keep it short and tidy.`;
+- Every new chat loads only the first ${MEMORY_MAX_LINES} lines or ${MEMORY_MAX_BYTES / 1024} KB of MEMORY.md, and never loads topic files by itself.
+
+### What stays in MEMORY.md
+- Facts about the user, preferences, rules, and conventions that apply to every chat (for example the reply language). Never move these out.
+- Short lessons, and the "Topic files" index.
+- Put the most important lines first.
+
+### Topic files
+- Put details that matter only for one subject (a project, a routine, a long list of lessons in one area) in memory/<topic>.md, with a lowercase hyphenated name.
+- List every topic file in the "Topic files" section of MEMORY.md, one line each, saying what it holds and when to read it, for example: "- memory/github-trending.md: script, schedule and past errors; read when working on the trending report". Add the section if it is missing.
+- Before working on a subject, read the topic files whose index line matches it.
+- When MEMORY.md nears ${MEMORY_MAX_LINES} lines, move details into topic files and merge or remove outdated lines instead of letting it grow. Do not delete information that is still true.`;
+}
+
+/** Added to a new chat when MEMORY.md is longer than what chats load. */
+export function memoryOverLimitNotice(lines: number, bytes: number): string {
+  return `## MEMORY.md is over the load limit
+MEMORY.md has ${lines} lines (${Math.ceil(bytes / 1024)} KB), but chats load only the first ${MEMORY_MAX_LINES} lines or ${MEMORY_MAX_BYTES / 1024} KB, so its end was not loaded.
+Required first step in this chat, before you answer the user's first message, however short it is: read the whole file and bring it under the limit by moving details into topic files and merging or removing outdated lines, following the memory rules above.
+Then answer the user, and mention in one line that you reorganized your memory.`;
 }
 
 export function routineInstructions(): string {

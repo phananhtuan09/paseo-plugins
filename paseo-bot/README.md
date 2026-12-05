@@ -7,6 +7,7 @@ Each bot has a SOUL (role and style), a provider and model, an approval mode, a 
   Each bot expands to its chats (real Paseo agents, opened in Paseo's own agent view), sorted by recent activity.
 - Chats run in a hidden per-bot working directory (a background workspace), shared by all chats of that bot.
 - Every chat loads four layers: a shared work protocol, the bot's SOUL, the first 200 lines or 24 KB of `MEMORY.md`, and the bot's skills.
+  The bot keeps subject details in `memory/<topic>.md` files indexed in `MEMORY.md`, and a chat that starts with `MEMORY.md` over the limit is told to reorganize it first.
 - Routines (cron with time zone, every 5 to 1440 minutes, or once) start a new chat per run and skip a run while the previous one is still working or waiting for approval.
   They fire on schedule with no app open, also right after `paseo plugin reload`.
   Every bot chat also gets `routine_*` and `skill_*` agent tools (added by the plugin's `agent.open.before` hook), so a bot creates, changes, runs and checks its own routines and edits its own skills.

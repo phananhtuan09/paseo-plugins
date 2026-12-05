@@ -4,6 +4,7 @@ import { BOT_LABEL, RUN_LABEL, type Chat } from "../shared/contracts";
 import {
   WORK_PROTOCOL,
   memoryInstructions,
+  memoryOverLimitNotice,
   routineInstructions,
   truncateMemory,
 } from "./protocol";
@@ -35,13 +36,15 @@ export async function providerIssue(paseo: PaseoApi, bot: StoredBot): Promise<st
 }
 
 export function buildSystemPrompt(bot: StoredBot, options: { routine: boolean }): string {
-  const memory = truncateMemory(readMemory(bot.id).content).trim();
+  const memoryFile = readMemory(bot.id);
+  const memory = truncateMemory(memoryFile.content).trim();
   const skills = listSkills(bot.id);
   const parts = [
     `# Work protocol\n${WORK_PROTOCOL}`,
     `# Soul\nYour name is ${bot.name}.\n${bot.soul.trim() || "(no special role set)"}`,
     `# Memory file\n${memoryInstructions()}\n\nCurrent contents of MEMORY.md:\n\n${memory || "(empty)"}`,
   ];
+  if (memoryFile.overLimit) parts.push(memoryOverLimitNotice(memoryFile.lines, memoryFile.bytes));
   if (skills.length > 0) {
     const dir = skillDirFor(bot.provider);
     if (hasNativeSkills(bot.provider)) {
