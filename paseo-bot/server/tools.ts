@@ -1,6 +1,6 @@
 import { defineAgentTool, type AgentToolDefinition } from "@getpaseo/plugin/server";
 import { z } from "zod";
-import { routineInputSchema } from "../shared/contracts";
+import { routineInputSchema, skillSchema } from "../shared/contracts";
 import {
   deleteRoutine,
   fireRoutine,
@@ -10,9 +10,51 @@ import {
   saveRoutine,
   setPaused,
 } from "./routines";
-import { getBot } from "./store";
+import { deleteSkill, getBot, listSkills, saveSkill } from "./store";
 
 const json = (value: unknown) => ({ text: JSON.stringify(value, null, 2) });
+
+/** Tools that let a bot chat manage its own skills, the same way the Skills tab does. */
+export function skillTools(botId: string): AgentToolDefinition[] {
+  return [
+    defineAgentTool({
+      name: "skill_list",
+      description: "List this bot's own skills by name and description.",
+      input: z.object({}),
+      execute: () => json(listSkills(botId).map(({ name, description }) => ({ name, description }))),
+    }),
+    defineAgentTool({
+      name: "skill_get",
+      description: "Read one of this bot's own skills, including its full body.",
+      input: z.object({ name: z.string() }),
+      execute: ({ name }) => {
+        const skill = listSkills(botId).find((s) => s.name === name);
+        if (!skill) return { text: `Skill not found: ${name}`, isError: true };
+        return json(skill);
+      },
+    }),
+    defineAgentTool({
+      name: "skill_save",
+      description:
+        "Create or update one of this bot's own skills. `name` is lowercase letters, digits and hyphens; `body` is the Markdown after the frontmatter. " +
+        "Give `previousName` to rename a skill. Always change skills with this tool, never by editing the copies in the working directory, which are overwritten.",
+      input: skillSchema.extend({ previousName: z.string().optional() }),
+      execute: ({ previousName, ...skill }) => {
+        saveSkill(botId, skill, previousName ?? null);
+        return { text: `Saved skill ${skill.name}; new chats load it.` };
+      },
+    }),
+    defineAgentTool({
+      name: "skill_delete",
+      description: "Delete one of this bot's own skills.",
+      input: z.object({ name: z.string() }),
+      execute: ({ name }) => {
+        deleteSkill(botId, name);
+        return { text: `Deleted skill ${name}` };
+      },
+    }),
+  ];
+}
 
 /** Tools that let a bot chat manage its own routines, the same way the Routines tab does. */
 export function routineTools(botId: string): AgentToolDefinition[] {

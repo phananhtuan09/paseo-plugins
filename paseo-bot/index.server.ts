@@ -3,7 +3,7 @@ import type { PluginServerContext } from "@getpaseo/plugin/server";
 import * as rpc from "./shared/contracts";
 import { createChat, listChats, systemPromptForCliAgent } from "./server/chat";
 import { WORK_PROTOCOL } from "./server/protocol";
-import { routineTools } from "./server/tools";
+import { routineTools, skillTools } from "./server/tools";
 import {
   deleteRoutine,
   fireRoutine,
@@ -164,12 +164,12 @@ export default function contribute(server: PluginServerContext) {
     if (!botId || request.config.systemPrompt) return undefined;
     return { ...request, config: { ...request.config, systemPrompt: systemPromptForCliAgent(botId) } };
   });
-  // Every chat in a bot's directory can manage that bot's routines itself.
+  // Every chat in a bot's directory can manage that bot's skills and routines itself.
   server.addHook("agent.open.before", async ({ request }, { paseo }) => {
     wake(paseo, "agent.open.before");
     const botId = botIdForCwd(request.cwd);
     if (!botId) return undefined;
-    return { ...request, tools: [...request.tools, ...routineTools(botId)] };
+    return { ...request, tools: [...request.tools, ...skillTools(botId), ...routineTools(botId)] };
   });
   server.addHook("agent.turn.after", async (_payload, { paseo }) => {
     wake(paseo, "agent.turn.after");

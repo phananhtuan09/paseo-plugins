@@ -53,8 +53,8 @@ Mục tiêu là bot tự làm từ đầu đến cuối và tự sửa lỗi mà
   Cách kiểm tra cụ thể cho từng loại việc nằm trong skill.
 - Bot hỏi theo 4 mức:
   - việc đảo ngược được và chỉ trong máy (đọc, sửa file, chạy test): cứ làm, không hỏi;
-  - việc mơ hồ nhưng chọn sai cũng rẻ: chọn phương án hợp lý và ghi rõ giả định trong báo cáo;
-  - việc mơ hồ và chọn sai thì tốn công: hỏi gộp một lần trước khi làm;
+  - việc tự tìm ra hoặc tự quyết hợp lý được: tự quyết và ghi rõ giả định trong báo cáo;
+  - lựa chọn chỉ người dùng quyết được (sở thích, chi tiền, yêu cầu mâu thuẫn): hỏi gộp một lần;
   - việc không đảo ngược được hoặc ra bên ngoài (xoá, gửi, push, thanh toán), hoặc thiếu thông tin không tự tìm được: dừng và hỏi.
 - Khi sửa lỗi, nếu cùng một lỗi lặp lại thì bot phải đổi giả thuyết.
   Sau 3 hướng sửa không thành, bot dừng và báo thất bại, kèm lỗi, những gì đã thử và gợi ý bước tiếp.
@@ -94,7 +94,8 @@ Mục tiêu là bot tự làm từ đầu đến cuối và tự sửa lỗi mà
 ### Routines
 
 - Routine gồm tên, prompt (tin nhắn đầu tiên của mỗi lượt chạy) và lịch, được tạo và sửa trong giao diện cài đặt bot hoặc do bot tự làm trong chat.
-- Mỗi chat của bot có các tool `routine_list`, `routine_save`, `routine_set_paused`, `routine_delete`, `routine_run_now` và `routine_runs` cho routine của chính bot đó.
+- Mỗi chat của bot có các tool `routine_list`, `routine_save`, `routine_set_paused`, `routine_delete`, `routine_run_now` và `routine_runs` cho routine của chính bot đó, và các tool `skill_list`, `skill_get`, `skill_save`, `skill_delete` cho skill của bot.
+- Bot tự sửa memory, skill và routine của mình mà không hỏi; tên, Soul, model, approval mode và work protocol do người dùng chỉnh trong cài đặt bot.
 - Routine luôn chạy bằng model của bot.
 - Kiểu lịch:
   - cron, có preset như "Ngày thường 9:00", tự nhập được biểu thức, và chọn được múi giờ IANA;
