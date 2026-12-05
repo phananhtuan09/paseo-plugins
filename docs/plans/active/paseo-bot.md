@@ -109,6 +109,7 @@ Mục tiêu là bot tự làm từ đầu đến cuối và tự sửa lỗi mà
 - Mỗi chat của bot có các tool `routine_list`, `routine_save`, `routine_set_paused`, `routine_delete`, `routine_run_now` và `routine_runs` cho routine của chính bot đó, và các tool `skill_list`, `skill_get`, `skill_save`, `skill_delete` cho skill của bot.
 - Bot tự sửa memory, skill và routine của mình mà không hỏi; tên, Soul, model, approval mode và work protocol do người dùng chỉnh trong cài đặt bot.
 - Bot không gọi LLM hay agent CLI khác (như `claude -p`) từ script hoặc routine để làm việc nó tự làm được; cần model khác thì bảo người dùng đổi model của bot.
+- Ở mọi task, bot tự tách phần xác định sẽ còn lặp lại (lấy dữ liệu, parse, lọc, định dạng, thao tác file, kiểm tra) thành script đã chạy thử trong `scripts/`, dùng lại script có sẵn, ghi script vào memory, và chỉ dùng model cho phần cần suy luận; không viết script cho việc làm một lần. Prompt của routine chạy script rồi chỉ làm phần suy luận.
 - Routine luôn chạy bằng model của bot.
 - Kiểu lịch:
   - cron, có preset như "Ngày thường 9:00", tự nhập được biểu thức, và chọn được múi giờ IANA;
