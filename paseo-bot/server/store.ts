@@ -99,7 +99,11 @@ export function listBots(): StoredBot[] {
     const bot = readJson<StoredBot | null>(join(BOTS, entry.name, "bot.json"), null);
     if (bot) bots.push(bot);
   }
-  return bots.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  return bots.sort((a, b) => {
+    if (a.id === "chief") return -1;
+    if (b.id === "chief") return 1;
+    return a.createdAt.localeCompare(b.createdAt);
+  });
 }
 
 export function getBot(id: string): StoredBot {
@@ -114,10 +118,13 @@ export function saveBot(bot: StoredBot): StoredBot {
   return bot;
 }
 
-export function createBotRecord(input: Omit<Bot, "id" | "archivedAt" | "createdAt">): StoredBot {
-  const id = randomUUID();
+export function createBotRecord(
+  input: Omit<Bot, "id" | "archivedAt" | "createdAt">,
+  options: { id?: string; memory?: string } = {},
+): StoredBot {
+  const id = options.id ?? randomUUID();
   mkdirSync(workDir(id), { recursive: true });
-  writeFileSync(memoryPath(id), MEMORY_TEMPLATE);
+  writeFileSync(memoryPath(id), options.memory ?? MEMORY_TEMPLATE);
   return saveBot({
     ...input,
     id,
@@ -177,6 +184,27 @@ export function saveMemory(id: string, content: string, baseRevision: string) {
     return { status: "conflict" as const, revision: current.revision };
   }
   writeFileSync(memoryPath(id), content);
+  return { status: "saved" as const, revision: hash(content) };
+}
+
+// ---- service card
+
+export const serviceCardPath = (id: string) => join(workDir(id), "memory", "service-card.md");
+
+export function readServiceCard(id: string) {
+  const path = serviceCardPath(id);
+  if (!existsSync(path)) return { content: "", revision: hash(""), exists: false };
+  const content = readFileSync(path, "utf8");
+  return { content, revision: hash(content), exists: true };
+}
+
+export function saveServiceCard(id: string, content: string, baseRevision: string) {
+  const current = readServiceCard(id);
+  if (current.revision !== baseRevision) {
+    return { status: "conflict" as const, revision: current.revision };
+  }
+  mkdirSync(join(workDir(id), "memory"), { recursive: true });
+  writeFileSync(serviceCardPath(id), content);
   return { status: "saved" as const, revision: hash(content) };
 }
 

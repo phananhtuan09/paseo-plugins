@@ -2,8 +2,9 @@ import { type PluginScreenProps, useRpc } from "@getpaseo/plugin/client";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { botList } from "../shared/contracts";
+import { botList, CHIEF_ID } from "../shared/contracts";
 import { BotAvatar } from "./avatar";
+import { ChiefAvatar } from "./chief";
 import { BotGeneral } from "./bot-general";
 import { BotMemory } from "./bot-memory";
 import { BotRoutines } from "./bot-routines";
@@ -66,7 +67,7 @@ export function BotScreen({ theme, layout, params, navigation }: PluginScreenPro
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           {layout.compact ? null : <IconButton icon="ArrowLeft" label="Back to bots" onPress={openBotsScreen} testID="back-to-bots" />}
-          {bot ? <BotAvatar botId={bot.id} avatar={bot.avatar} size={36} /> : null}
+          {bot?.id === CHIEF_ID ? <ChiefAvatar size={36} /> : bot ? <BotAvatar botId={bot.id} avatar={bot.avatar} size={36} /> : null}
           <View style={{ flex: 1, minWidth: 0 }}>
             <Title>{isNew ? "New bot" : (bot?.name ?? "Bot")}</Title>
             {bot ? (
@@ -76,6 +77,7 @@ export function BotScreen({ theme, layout, params, navigation }: PluginScreenPro
               </Muted>
             ) : null}
           </View>
+          {bot?.id === CHIEF_ID ? <Badge label="Chief" tone="accent" icon="Crown" solid /> : null}
           {bot?.archivedAt ? <Badge label="Archived" tone="muted" icon="Archive" /> : null}
         </View>
         <Tabs tabs={tabs} value={tab} onChange={setTab} />

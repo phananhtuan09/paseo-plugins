@@ -107,16 +107,39 @@ export function StatusDot({ tone, busy }: { tone: Tone; busy?: boolean }) {
   return <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color }} />;
 }
 
-export function Badge({ label, tone, icon, testID }: { label: string; tone: Tone; icon?: string; testID?: string }) {
+export function Badge({
+  label,
+  tone,
+  icon,
+  testID,
+  solid,
+}: {
+  label: string;
+  tone: Tone;
+  icon?: string;
+  testID?: string;
+  /** Filled background, for the Chief "Lead" badge. */
+  solid?: boolean;
+}) {
   const { theme } = useUi();
   const color = toneColor(theme, tone);
   return (
     <View
       testID={testID}
-      style={{ flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, borderWidth: 1, borderColor: color }}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 4,
+        borderRadius: 999,
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderWidth: 1,
+        borderColor: color,
+        backgroundColor: solid ? color : "transparent",
+      }}
     >
-      {icon ? <Icon name={icon} size={12} color={color} /> : null}
-      <Text style={{ color, fontSize: 11, fontWeight: "600" }}>{label}</Text>
+      {icon ? <Icon name={icon} size={12} color={solid ? theme.colors.accentForeground : color} /> : null}
+      <Text style={{ color: solid ? theme.colors.accentForeground : color, fontSize: 11, fontWeight: "600" }}>{label}</Text>
     </View>
   );
 }
