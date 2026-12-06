@@ -2,7 +2,8 @@
 
 Checks how bots behave against the work protocol, as opposed to the UI and scheduler suite in `../paseo-bot`.
 Each trial creates a throwaway bot `eval-<run>-<case>-<model>-r<n>-<suffix>` on the local daemon, sends the case's prompts as the user, and checks files, `routines.json`, the plugin audit log, `bug-reports.md`, new Paseo schedules, and the transcript.
-After a trial the runner archives the bot, its chats, and its workspace, and removes its bug reports.
+After a trial the runner archives the bot and its chats, archives its Paseo workspace, deletes the Paseo project for its folder, and removes its bug reports.
+The bot folders under `~/.paseo/paseo-bot/bots/eval-*` stay until you delete them.
 
 ## Run
 

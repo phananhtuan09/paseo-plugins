@@ -295,6 +295,11 @@ async function cleanup(botId, dir, chats, workspaceId) {
     await paseo(["archive", id]).catch(() => undefined);
   }
   await paseo(["workspace", "archive", workspaceId]).catch(() => undefined);
+  // `workspace create --path` also registers the folder as a project, which shows in the sidebar.
+  const projects = await paseoJson(["project", "ls"]).catch(() => []);
+  for (const project of projects.filter((p) => p.path === join(dir, "workspace"))) {
+    await paseo(["project", "delete", project.projectId]).catch(() => undefined);
+  }
   const reports = join(PLUGIN_ROOT, "bug-reports.md");
   const text = readText(reports);
   if (text?.includes(botId)) {
