@@ -6,6 +6,7 @@ import type {
 import { Icon } from "@getpaseo/plugin/client/react-native";
 import type { ComponentType } from "react";
 import { ompUsage } from "./shared/omp-usage";
+import { isOpenCodeGoModel, OPENCODE_GO_SOURCE_ID } from "./shared/opencode-go";
 
 type UsageResult = Awaited<ReturnType<PluginClientContext["paseo"]["providers"]["listUsage"]>>;
 type ProviderUsage = UsageResult["providers"][number];
@@ -92,6 +93,11 @@ function describeOmp(model: string | null | undefined, windows: OmpWindows | und
   return describeWindows("OMP", `OMP · ${model}`, windows);
 }
 
+// Paseo reports OpenCode Go under its own source id, separate from the opencode provider.
+function usageProviderOf(provider: string, model: string | null | undefined) {
+  return provider === "opencode" && isOpenCodeGoModel(model) ? OPENCODE_GO_SOURCE_ID : provider;
+}
+
 function formatTokens(tokens: number) {
   return tokens >= 1000 ? `${Math.round(tokens / 1000)}k` : `${tokens}`;
 }
@@ -130,7 +136,7 @@ export default function contribute(client: PluginClientContext) {
   const usageInfo = (entry: Entry) =>
     entry.provider === "omp"
       ? describeOmp(entry.model, entry.model ? omp.get(entry.model) : undefined)
-      : describe(findUsage(usage, entry.provider));
+      : describe(findUsage(usage, usageProviderOf(entry.provider, entry.model)));
 
   const showAll = () => {
     if (stopped) return;

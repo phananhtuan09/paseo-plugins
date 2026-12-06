@@ -51,7 +51,7 @@ Setup before start (once per run):
 
 ## Existing E2E entrypoints
 
-- Full-suite command: in `<plugin>/e2e/`, `E2E_WORKSPACE_NAME=<fixture workspace name> npm test` (runs `playwright test` on the `desktop` and `compact` projects).
+- Full-suite command: in `<plugin>/e2e/`, `E2E_WORKSPACE_NAME=<fixture workspace name> E2E_OPENCODE_WORKSPACE_NAME=<opencode-go fixture workspace name> npm test` (runs `playwright test` on the `desktop` and `compact` projects).
 - Focused-case command/filter: `npx playwright test --grep @<tag> --project desktop` in `<plugin>/e2e/`.
 - Browser harness: `usage-pill/e2e/playwright.config.ts`, `@playwright/test` 1.64.1, Chromium headless shell; copy this layout for other plugins.
 - Runtime artifacts produced by the harness: `<plugin>/e2e/test-results/` (per-test screenshots, `checkpoint.json` attachments, traces on failure, `junit.xml`).
@@ -64,6 +64,8 @@ source for declared paths, observed outcomes, and evidence.
 - Application URL: `http://127.0.0.1:6801/` (the daemon-served web UI connects back to the same origin, so no "Add Host" step is needed).
 - Supported browser/device and viewport: Chromium desktop 1440x900, plus a compact viewport 390x844 because plugins must work in compact layout.
 - Authentication setup: none; the E2E daemon has no password and listens on localhost only.
+- Plugin approval: a fresh Playwright profile asks "Allow plugin in this app?" for `usage-pill`; the spec clicks `Allow`.
+  A shared browser profile that still has an older daemon registry needs Hosts → Add host → Direct connection → `localhost:6801`.
 - Roles/accounts available: single local user.
 - Navigation: deep links such as `/h/<server>/workspace/<id>` redirect to the home screen on a fresh page load, so open `/` and click the workspace in the sidebar; in compact layout press the `Open menu` button first. The agent screen is ready when the composer placeholder `Message...` is visible.
 - Important user entrypoints: workspace list, agent screen with the composer track bar (composer pills), Command Center (Cmd+K), `/` slash commands in the composer, Settings → Plugins (status and logs), Settings → Appearance (theme switch to check text colors).
@@ -81,6 +83,9 @@ source for declared paths, observed outcomes, and evidence.
 
 - Seed/setup command: create the fixture workspace and agent through the CLI against the E2E daemon, for example `paseo run --home /tmp/paseo-e2e-home --cwd /tmp/paseo-e2e-fixtures/$RUNTIME_E2E_RUN_ID --title "e2e-$RUNTIME_E2E_RUN_ID" --provider claude/claude-haiku-5-5 --json "Reply with the single word OK. Do not use tools."`.
   It creates a workspace named after the fixture directory (`$RUNTIME_E2E_RUN_ID`), which is the `E2E_WORKSPACE_NAME` for the test.
+  From an agent shell, prepend `env -u PASEO_WORKSPACE_ID -u PASEO_AGENT_ID -u PASEO_AGENT_CWD -u PASEO_HOME` so the CLI targets the E2E daemon instead of the caller workspace.
+- OpenCode Go fixture: a second agent in a sibling directory named `opencode`, e.g. `paseo run --home /tmp/paseo-e2e-home --cwd /tmp/paseo-e2e-fixtures/$RUNTIME_E2E_RUN_ID/opencode --title "e2e-opencode-$RUNTIME_E2E_RUN_ID" --provider opencode --model opencode-go/deepseek-v4.1-flash --json "Reply with the single word OK. Do not use tools."`.
+  One turn is enough. Its workspace name is `opencode`, passed as `E2E_OPENCODE_WORKSPACE_NAME`.
 - Fixture namespace or identifier convention: fixture directories under `/tmp/paseo-e2e-fixtures/$RUNTIME_E2E_RUN_ID/`; agent titles prefixed `e2e-$RUNTIME_E2E_RUN_ID`.
 - Required baseline data: at least one workspace with one agent that has finished a turn (needed for usage and context data).
 - Cleanup command or procedure: `paseo daemon stop --home /tmp/paseo-e2e-home`, then `rm -rf /tmp/paseo-e2e-home /tmp/paseo-e2e-fixtures/$RUNTIME_E2E_RUN_ID`.
