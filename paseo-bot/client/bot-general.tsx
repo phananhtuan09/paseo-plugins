@@ -18,11 +18,14 @@ import {
   botDelete,
   botRestore,
   botUpdate,
+  CHIEF_ID,
+  chiefRestore,
   protocolGet,
   type Avatar,
   type Bot,
 } from "../shared/contracts";
 import { BotAvatar, randomSeed } from "./avatar";
+import { ChiefAvatar } from "./chief";
 import { openBotScreen, openBotsScreen } from "./nav";
 import { defaultAutoMode, providerIssue, useProviders } from "./providers";
 import { Badge, Banner, Button, Collapsible, ConfirmModal, Field, Input, Muted, Row, Spinner, errorMessage, useUi } from "./ui";
@@ -41,8 +44,13 @@ export function BotGeneral({ bot }: { bot: Bot | null }) {
   const restore = useRpc(botRestore);
   const remove = useRpc(botDelete);
   const setAvatar = useRpc(avatarSet);
+  const restoreDefaults = useRpc(chiefRestore);
   const getProtocol = useRpc(protocolGet);
-  const protocol = useQuery({ queryKey: ["paseo-bot", "protocol"], queryFn: () => getProtocol({}) });
+  const chief = bot?.id === CHIEF_ID;
+  const protocol = useQuery({
+    queryKey: ["paseo-bot", "protocol", bot?.id ?? "shared"],
+    queryFn: () => getProtocol(bot ? { botId: bot.id } : {}),
+  });
 
   const [name, setName] = useState(bot?.name ?? "");
   const [soul, setSoul] = useState(bot?.soul ?? "");
@@ -124,6 +132,16 @@ export function BotGeneral({ bot }: { bot: Bot | null }) {
       void invalidate();
     },
   });
+  const restoreMutation = useMutation({
+    mutationFn: () => restoreDefaults({}),
+    onSuccess: (saved) => {
+      setSoul(saved.soul);
+      setModel(saved.model);
+      setModeId(saved.modeId);
+      void invalidate();
+      toast.show("Chief restored to its defaults", { variant: "success" });
+    },
+  });
 
   const issue = bot ? providerIssue(providers.data, bot.provider) : null;
   const archived = Boolean(bot?.archivedAt);
@@ -172,38 +190,55 @@ export function BotGeneral({ bot }: { bot: Bot | null }) {
 
       <SettingsSection title="Identity">
         <SettingsCard>
-          <SettingsRow label="Avatar" hint={canPickImage ? "Pixel art, an uploaded image or an image URL." : "Pixel art or an image URL."}>
-            <Row wrap>
-              <BotAvatar botId={bot?.id ?? null} avatar={avatar} size={48} />
-              <Button label="Reroll" icon="Dices" testID="avatar-reroll" onPress={() => setAvatarState({ kind: "pixel", seed: randomSeed() })} />
-              {canPickImage ? (
-                <Button label="Upload" icon="Upload" testID="avatar-upload" disabled={!bot} pending={upload.isPending} onPress={() => upload.mutate()} />
-              ) : null}
-            </Row>
-          </SettingsRow>
-          <View style={{ paddingHorizontal: 16, paddingTop: showUrl ? 12 : 0, paddingBottom: 12, gap: 8 }}>
-            {upload.error ? <Banner tone="danger">{errorMessage(upload.error)}</Banner> : null}
-            {showUrl ? (
+          {chief ? (
+            <SettingsRow label="Avatar" hint="Chief's crown is built into the plugin.">
               <Row wrap>
-                <View style={{ flex: 1, minWidth: 200 }}>
-                  <Input value={url} onChangeText={setUrl} placeholder="https://example.com/avatar.png" testID="avatar-url" label="Image URL" invalid={url.length > 0 && !/^https?:\/\//.test(url)} />
-                </View>
-                <Button
-                  label="Use URL"
-                  testID="avatar-use-url"
-                  disabled={!/^https?:\/\//.test(url)}
-                  onPress={() => setAvatarState({ kind: "url", seed: avatar.seed, url })}
-                />
+                <ChiefAvatar size={48} />
+                <Muted small>Lead bot</Muted>
               </Row>
-            ) : (
-              <View style={{ alignSelf: "flex-start" }}>
-                <Button label="Use image URL" icon="Link" variant="ghost" testID="avatar-show-url" onPress={() => setShowUrl(true)} />
-              </View>
-            )}
-          </View>
-          <SettingsInput label="Name" initialValue={name} onChangeText={setName} placeholder="Bot name" error={bot ? nameError : null} testID="bot-name" />
-          <Field label="SOUL" hint="The bot's role and working style. Loaded into every new chat.">
-            <Input value={soul} onChangeText={setSoul} multiline minHeight={120} placeholder="Who is this bot and how does it work?" testID="bot-soul" label="SOUL" />
+            </SettingsRow>
+          ) : (
+            <SettingsRow label="Avatar" hint={canPickImage ? "Pixel art, an uploaded image or an image URL." : "Pixel art or an image URL."}>
+              <Row wrap>
+                <BotAvatar botId={bot?.id ?? null} avatar={avatar} size={48} />
+                <Button label="Reroll" icon="Dices" testID="avatar-reroll" onPress={() => setAvatarState({ kind: "pixel", seed: randomSeed() })} />
+                {canPickImage ? (
+                  <Button label="Upload" icon="Upload" testID="avatar-upload" disabled={!bot} pending={upload.isPending} onPress={() => upload.mutate()} />
+                ) : null}
+              </Row>
+            </SettingsRow>
+          )}
+          {chief ? null : (
+            <View style={{ paddingHorizontal: 16, paddingTop: showUrl ? 12 : 0, paddingBottom: 12, gap: 8 }}>
+              {upload.error ? <Banner tone="danger">{errorMessage(upload.error)}</Banner> : null}
+              {showUrl ? (
+                <Row wrap>
+                  <View style={{ flex: 1, minWidth: 200 }}>
+                    <Input value={url} onChangeText={setUrl} placeholder="https://example.com/avatar.png" testID="avatar-url" label="Image URL" invalid={url.length > 0 && !/^https?:\/\//.test(url)} />
+                  </View>
+                  <Button
+                    label="Use URL"
+                    testID="avatar-use-url"
+                    disabled={!/^https?:\/\//.test(url)}
+                    onPress={() => setAvatarState({ kind: "url", seed: avatar.seed, url })}
+                  />
+                </Row>
+              ) : (
+                <View style={{ alignSelf: "flex-start" }}>
+                  <Button label="Use image URL" icon="Link" variant="ghost" testID="avatar-show-url" onPress={() => setShowUrl(true)} />
+                </View>
+              )}
+            </View>
+          )}
+          {chief ? (
+            <SettingsRow label="Name" hint="Chief is built into the plugin and keeps its name.">
+              <Muted>{bot?.name ?? "Chief"}</Muted>
+            </SettingsRow>
+          ) : (
+            <SettingsInput label="Name" initialValue={name} onChangeText={setName} placeholder="Bot name" error={bot ? nameError : null} testID="bot-name" />
+          )}
+          <Field label="SOUL" hint={chief ? "Chief's role and working style. Loaded into every new chat." : "The bot's role and working style. Loaded into every new chat."}>
+            <Input value={soul} onChangeText={setSoul} multiline minHeight={chief ? 220 : 120} placeholder="Who is this bot and how does it work?" testID="bot-soul" label="SOUL" />
           </Field>
         </SettingsCard>
       </SettingsSection>
@@ -223,6 +258,7 @@ export function BotGeneral({ bot }: { bot: Bot | null }) {
           {enabledProviders.length > 0 ? (
             <SettingsSelect
               label="Provider"
+              hint={chief ? "Chief starts on the first ready provider; you can change it here." : undefined}
               testID="bot-provider"
               value={provider}
               onValueChange={pickProvider}
@@ -259,7 +295,10 @@ export function BotGeneral({ bot }: { bot: Bot | null }) {
 
       <SettingsSection title="Work protocol">
         <SettingsCard>
-          <Collapsible title="Shared protocol loaded into every chat (read-only)" testID="protocol-toggle">
+          <Collapsible
+            title={chief ? "Shared protocol plus Chief's coordination rules (read-only)" : "Shared protocol loaded into every chat (read-only)"}
+            testID="protocol-toggle"
+          >
             {protocol.isLoading ? <Spinner /> : null}
             <Text selectable style={{ color: theme.colors.foreground, fontFamily: "monospace", fontSize: 12, lineHeight: 18 }} testID="protocol-text">
               {protocol.data?.text ?? ""}
@@ -268,7 +307,26 @@ export function BotGeneral({ bot }: { bot: Bot | null }) {
         </SettingsCard>
       </SettingsSection>
 
-      {bot ? (
+      {chief ? (
+        <SettingsSection title="Built in">
+          <SettingsCard>
+            <SettingsAction
+              label="Restore defaults"
+              hint="Resets SOUL, the starting memory sections, and the model to what the plugin ships. Tasks and memory you added stay."
+              actionLabel="Restore"
+              disabled={restoreMutation.isPending}
+              onPress={() => restoreMutation.mutate()}
+              testID="chief-restore"
+              error={restoreMutation.error ? errorMessage(restoreMutation.error) : null}
+            />
+            <SettingsRow label="Protection">
+              <Muted small>Chief is built into the plugin and cannot be archived or deleted.</Muted>
+            </SettingsRow>
+          </SettingsCard>
+        </SettingsSection>
+      ) : null}
+
+      {bot && !chief ? (
         <SettingsSection title="Danger zone">
           <SettingsCard>
             <SettingsAction

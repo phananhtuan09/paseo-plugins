@@ -128,7 +128,7 @@ Mục tiêu là bot tự làm từ đầu đến cuối và tự sửa lỗi mà
 
 ## Ngoài phạm vi v1 (phase 2)
 
-- Teams và Chief of Staff giao việc cho các bot khác.
+- Teams và Chief of Staff giao việc cho các bot khác: đã chốt spec, xem `docs/plans/active/paseo-bot-chief.md`.
 - Thư viện Skills và MCP dùng chung, bật riêng cho từng bot.
 - Import skill từ GitHub.
 - `/learn`: bot tự viết lại việc vừa làm thành skill.

@@ -14,13 +14,13 @@ import { UsageError } from "./errors";
 import { appendBugReport, BUG_REPORTS, errorMessage, logError, logEvent } from "./log";
 import { deleteSkill, getBot, listSkills, saveSkill } from "./store";
 
-const json = (value: unknown) => ({ text: JSON.stringify(value, null, 2) });
+export const json = (value: unknown) => ({ text: JSON.stringify(value, null, 2) });
 
 /**
  * Runs a tool body and audits it. A UsageError goes back to the bot to fix its call; any other
  * error is a plugin bug, logged with its stack under an id the bot can report.
  */
-async function audited(
+export async function audited(
   botId: string,
   agentId: string,
   tool: string,

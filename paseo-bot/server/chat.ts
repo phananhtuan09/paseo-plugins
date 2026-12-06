@@ -1,14 +1,16 @@
 import type { PaseoApi } from "@getpaseo/client";
 import { execCommand } from "@getpaseo/plugin/server";
-import { BOT_LABEL, RUN_LABEL, type Chat } from "../shared/contracts";
+import { BOT_LABEL, RUN_LABEL, TASK_LABEL, TASK_ROLE_LABEL, type Chat } from "../shared/contracts";
 import { UsageError } from "./errors";
 import { errorMessage, logEvent } from "./log";
 import {
   REMINDERS,
   WORK_PROTOCOL,
+  chiefProtocol,
   memoryInstructions,
   memoryOverLimitNotice,
   routineInstructions,
+  taskInstructions,
   truncateMemory,
 } from "./protocol";
 import {
@@ -23,6 +25,7 @@ import {
   workDir,
   type StoredBot,
 } from "./store";
+import { isChief } from "./chief";
 
 function agentProvider(bot: StoredBot): string {
   return bot.model ? `${bot.provider}/${bot.model}` : bot.provider;
@@ -38,12 +41,16 @@ export async function providerIssue(paseo: PaseoApi, bot: StoredBot): Promise<st
   return null;
 }
 
-export function buildSystemPrompt(bot: StoredBot, options: { routine: boolean }): string {
+export function buildSystemPrompt(
+  bot: StoredBot,
+  options: { routine: boolean; task?: { id: string; role: "worker" | "verify" | "review" } },
+): string {
   const memoryFile = readMemory(bot.id);
   const memory = truncateMemory(memoryFile.content).trim();
   const skills = listSkills(bot.id);
+  const protocol = isChief(bot.id) ? chiefProtocol() : WORK_PROTOCOL;
   const parts = [
-    `# Work protocol\n${WORK_PROTOCOL}`,
+    `# Work protocol\n${protocol}`,
     `# Soul\nYour name is ${bot.name}.\n${bot.soul.trim() || "(no special role set)"}`,
     `# Memory file\n${memoryInstructions()}\n\nCurrent contents of MEMORY.md:\n\n${memory || "(empty)"}`,
   ];
@@ -62,6 +69,7 @@ export function buildSystemPrompt(bot: StoredBot, options: { routine: boolean })
     }
   }
   if (options.routine) parts.push(routineInstructions());
+  if (options.task) parts.push(taskInstructions(options.task.id, options.task.role));
   parts.push(REMINDERS);
   return parts.join("\n\n");
 }
@@ -93,7 +101,7 @@ async function ensureWorkspace(paseo: PaseoApi, bot: StoredBot): Promise<string>
 
 const cli = () => process.env.PASEO_CLI ?? "paseo";
 
-async function paseoCli(args: string[]): Promise<unknown> {
+export async function paseoCli(args: string[]): Promise<unknown> {
   try {
     const { stdout } = await execCommand(cli(), [...args, "--json"], { timeout: 60_000, maxBuffer: 8 * 1024 * 1024 });
     return JSON.parse(stdout);
@@ -140,7 +148,12 @@ export function systemPromptForCliAgent(botId: string): string {
 
 async function createChatWithCli(
   bot: StoredBot,
-  options: { prompt: string; title?: string; routineRunId?: string },
+  options: {
+    prompt: string;
+    title?: string;
+    routineRunId?: string;
+    task?: { id: string; role: "worker" | "verify" | "review" };
+  },
 ): Promise<string> {
   console.log(`[paseo-bot] no daemon handle yet; starting "${options.title ?? bot.name}" through the paseo CLI`);
   logEvent({ event: "chat.create.cli", botId: bot.id, routineRunId: options.routineRunId ?? null });
@@ -151,9 +164,11 @@ async function createChatWithCli(
     if (!workspaceId) throw new Error("paseo workspace create returned no id");
     saveBot({ ...getBot(bot.id), workspaceId });
   }
-  const args = ["run", "--no-wait", "--workspace", workspaceId, "--provider", agentProvider(bot), "--title", options.title ?? bot.name, "--label", `${BOT_LABEL}=${bot.id}`];
+  const title = (options.title ?? bot.name).slice(0, 200);
+  const args = ["run", "--no-wait", "--workspace", workspaceId, "--provider", agentProvider(bot), "--title", title, "--label", `${BOT_LABEL}=${bot.id}`];
   if (bot.modeId) args.push("--mode", bot.modeId);
   if (options.routineRunId) args.push("--label", `${RUN_LABEL}=${options.routineRunId}`);
+  if (options.task) args.push("--label", `${TASK_LABEL}=${options.task.id}`, "--label", `${TASK_ROLE_LABEL}=${options.task.role}`);
   args.push("--", options.prompt);
   if (options.routineRunId) pendingCliRoutine.add(bot.id);
   try {
@@ -169,7 +184,12 @@ async function createChatWithCli(
 export async function createChat(
   paseo: PaseoApi | null,
   botId: string,
-  options: { prompt?: string; title?: string; routineRunId?: string } = {},
+  options: {
+    prompt?: string;
+    title?: string;
+    routineRunId?: string;
+    task?: { id: string; role: "worker" | "verify" | "review" };
+  } = {},
 ): Promise<string> {
   const bot = getBot(botId);
   if (bot.archivedAt) throw new UsageError("Bot is archived");
@@ -184,17 +204,29 @@ export async function createChat(
   const workspaceId = await ensureWorkspace(paseo, getBot(botId));
   const labels: Record<string, string> = { [BOT_LABEL]: bot.id };
   if (options.routineRunId) labels[RUN_LABEL] = options.routineRunId;
+  if (options.task) {
+    labels[TASK_LABEL] = options.task.id;
+    labels[TASK_ROLE_LABEL] = options.task.role;
+  }
   const agent = await paseo.workspaces.ref(workspaceId).agents.create({
     config: {
       provider: agentProvider(bot),
       ...(bot.modeId ? { modeId: bot.modeId } : {}),
-      systemPrompt: buildSystemPrompt(bot, { routine: Boolean(options.routineRunId) }),
+      systemPrompt: buildSystemPrompt(bot, { routine: Boolean(options.routineRunId), task: options.task }),
     },
-    title: options.title ?? bot.name,
+    title: (options.title ?? bot.name).slice(0, 200),
     labels,
+    ...(options.task
+      ? {
+          metadata: {
+            "paseo-bot.task": options.task.id,
+            "paseo-bot.task-role": options.task.role,
+          },
+        }
+      : {}),
     ...(options.prompt ? { prompt: options.prompt } : {}),
   });
-  logEvent({ event: "chat.create", botId, ok: true, agentId: agent.id, via: "daemon", routineRunId: options.routineRunId ?? null });
+  logEvent({ event: "chat.create", botId, ok: true, agentId: agent.id, via: "daemon", routineRunId: options.routineRunId ?? null, taskId: options.task?.id ?? null });
   return agent.id;
 }
 
@@ -226,12 +258,14 @@ export async function listChats(paseo: PaseoApi, botId?: string): Promise<Chat[]
     chats.push({
       botId: owner,
       agentId: agent.id,
+      workspaceId: agent.workspaceId ?? "",
       title: agent.title ?? "New chat",
       status: agent.status,
       waitingPermission: (agent.pendingPermissions?.length ?? 0) > 0,
       needsAnswer: labels[RUN_LABEL] ? runStatus(owner, labels[RUN_LABEL]) === "needs_answer" : false,
       updatedAt: agent.updatedAt,
       routineRunId: labels[RUN_LABEL] ?? null,
+      taskId: labels[TASK_LABEL] ?? null,
     });
   }
   return chats.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));

@@ -3,8 +3,21 @@ import { Icon, useToast } from "@getpaseo/plugin/client/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { botArchive, botList, botPin, botRestore, chatArchive, chatCreate, chatList, type Bot, type Chat } from "../shared/contracts";
+import {
+  CHIEF_ID,
+  botArchive,
+  botList,
+  botPin,
+  botRestore,
+  chatArchive,
+  chatCreate,
+  chatList,
+  taskOverview,
+  type Bot,
+  type Chat,
+} from "../shared/contracts";
 import { BotAvatar } from "./avatar";
+import { ChiefAvatar } from "./chief";
 import { openBotScreen } from "./nav";
 import { providerIssue, useProviders } from "./providers";
 import {
@@ -65,6 +78,143 @@ function ThreadRow({ chat, onOpen, onArchive, archiving }: { chat: Chat; onOpen?
         {chat.routineRunId ? compact ? <Icon name="Clock" size={14} color={theme.colors.foregroundMuted} /> : <Badge label="Routine" tone="muted" icon="Clock" /> : null}
       </Pressable>
       <IconButton icon="Archive" label={`Archive chat ${chat.title}`} onPress={onArchive} pending={archiving} testID={`archive-chat-${chat.agentId}`} />
+    </View>
+  );
+}
+
+function ChiefRow({
+  bot,
+  chats,
+  active,
+  attention,
+  expanded,
+  onToggle,
+  onOpenAgent,
+}: {
+  bot: Bot;
+  chats: Chat[];
+  active: number;
+  attention: number;
+  expanded: boolean;
+  onToggle: () => void;
+  onOpenAgent?: (agentId: string) => void;
+}) {
+  const { theme, compact } = useUi();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const providers = useProviders();
+  const createChat = useRpc(chatCreate);
+  const archiveChat = useRpc(chatArchive);
+  const pinBot = useRpc(botPin);
+  const issue = providerIssue(providers.data, bot.provider);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["paseo-bot"] });
+
+  const newChat = useMutation({
+    mutationFn: () => createChat({ botId: bot.id }),
+    onSuccess: ({ agentId }) => {
+      void refresh();
+      onOpenAgent?.(agentId);
+    },
+  });
+  const pinMutation = useMutation({
+    mutationFn: () => pinBot({ botId: bot.id, pinned: !bot.pinned }),
+    onSuccess: () => void refresh(),
+  });
+  const archiveChatMutation = useMutation({
+    mutationFn: (agentId: string) => archiveChat({ agentId }),
+    onSuccess: () => void refresh(),
+  });
+  const error = newChat.error ?? archiveChatMutation.error ?? pinMutation.error;
+
+  return (
+    <View
+      testID="chief-row"
+      style={{
+        backgroundColor: theme.colors.surface2,
+        borderColor: theme.colors.accent,
+        borderWidth: 1.5,
+        borderRadius: 12,
+        overflow: "hidden",
+      }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingRight: 8 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          accessibilityLabel={`Chief. ${active} active tasks. ${expanded ? "Hide" : "Show"} chats`}
+          testID="toggle-chief"
+          onPress={onToggle}
+          style={({ hovered }: { pressed: boolean; hovered?: boolean }) => ({
+            flex: 1,
+            minWidth: 0,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            padding: 14,
+            backgroundColor: hovered ? theme.colors.surface1 : "transparent",
+          })}
+        >
+          <ChiefAvatar size={compact ? 36 : 40} />
+          <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+              <Body bold>Chief</Body>
+              <Badge label="Lead" tone="accent" icon="Crown" solid testID="chief-badge" />
+              {attention > 0 ? (
+                <Badge label={`${attention} need${attention === 1 ? "s" : ""} attention`} tone="warning" icon="BellDot" testID="chief-attention" />
+              ) : null}
+              {active > 0 ? <Badge label={`${active} active`} tone="accent" testID="chief-active" /> : null}
+            </View>
+            <Muted small lines={2}>
+              Runs your other bots · {active} active task{active === 1 ? "" : "s"}
+              {chats.length > 0 ? ` · ${chats.length} chat${chats.length === 1 ? "" : "s"}` : " · no chats yet"}
+            </Muted>
+            {chats[0] ? <Muted small lines={1}>{chats[0].title} · {relativeTime(chats[0].updatedAt)}</Muted> : null}
+          </View>
+          {compact ? null : <Icon name={expanded ? "ChevronUp" : "ChevronDown"} size={16} color={theme.colors.foregroundMuted} />}
+        </Pressable>
+        {compact ? (
+          <IconButton icon="MessageSquarePlus" label="New chat with Chief" tone="accent" disabled={Boolean(issue)} pending={newChat.isPending} onPress={() => newChat.mutate()} testID="new-chat-chief" />
+        ) : (
+          <Button label="New chat" icon="Plus" variant="primary" disabled={Boolean(issue)} pending={newChat.isPending} onPress={() => newChat.mutate()} testID="new-chat-chief" />
+        )}
+        <IconButton
+          icon="Pin"
+          label={bot.pinned ? "Unpin Chief from the sidebar" : "Pin Chief to the sidebar"}
+          tone={bot.pinned ? "accent" : undefined}
+          pending={pinMutation.isPending}
+          onPress={() => pinMutation.mutate()}
+          testID="pin-chief"
+        />
+        <IconButton icon="Settings" label="Chief settings" onPress={() => openBotScreen(bot.id)} testID="settings-chief" />
+      </View>
+      {issue ? (
+        <View style={{ paddingHorizontal: 14, paddingBottom: 12 }}>
+          <Banner tone="warning">{issue} New chat is disabled until the provider is available.</Banner>
+        </View>
+      ) : null}
+      {error ? (
+        <View style={{ paddingHorizontal: 14, paddingBottom: 12 }}>
+          <Banner tone="danger">{errorMessage(error)}</Banner>
+        </View>
+      ) : null}
+      {expanded ? (
+        <View style={{ borderTopWidth: 1, borderTopColor: theme.colors.border, padding: 6, gap: 2 }}>
+          {chats.length === 0 ? (
+            <View style={{ padding: 10 }}>
+              <Muted>No chats yet. Start one with New chat.</Muted>
+            </View>
+          ) : null}
+          {chats.map((chat) => (
+            <ThreadRow
+              key={chat.agentId}
+              chat={chat}
+              onOpen={onOpenAgent ? () => onOpenAgent(chat.agentId) : undefined}
+              onArchive={() => archiveChatMutation.mutate(chat.agentId)}
+              archiving={archiveChatMutation.isPending && archiveChatMutation.variables === chat.agentId}
+            />
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -233,15 +383,25 @@ export function BotsScreen({ theme, layout, navigation }: PluginScreenProps) {
   const ui = useMemo(() => ({ theme, compact: layout.compact }), [theme, layout.compact]);
   const listBots = useRpc(botList);
   const listChats = useRpc(chatList);
+  const readTasks = useRpc(taskOverview);
   const [filter, setFilter] = useState<"active" | "archived">("active");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   const bots = useQuery({ queryKey: ["paseo-bot", "bots"], queryFn: () => listBots({}), refetchInterval: 5000 });
   const chats = useQuery({ queryKey: ["paseo-bot", "chats"], queryFn: () => listChats({}), refetchInterval: 4000 });
+  const tasks = useQuery({ queryKey: ["paseo-bot", "tasks"], queryFn: () => readTasks({}), refetchInterval: 4000 });
 
   const all = bots.data?.bots ?? [];
   const visible = all.filter((b) => (filter === "archived") === Boolean(b.archivedAt));
   const archivedCount = all.filter((b) => b.archivedAt).length;
+  const chief = all.find((b) => b.id === CHIEF_ID) ?? null;
+  const chiefTasks = tasks.data?.tasks ?? [];
+  const chiefActive = chiefTasks.filter((task) => task.status === "queued" || task.status === "working").length;
+  const chiefAttention = chiefTasks.filter(
+    (task) =>
+      task.status === "input-required" || task.status === "blocked" || task.status === "failed" || task.status === "stalled",
+  ).length;
+  const chiefChats = (chats.data?.chats ?? []).filter((chat) => chat.botId === CHIEF_ID);
 
   return (
     <UiContext.Provider value={ui}>
@@ -278,19 +438,32 @@ export function BotsScreen({ theme, layout, navigation }: PluginScreenProps) {
             <Button label="New bot" icon="Plus" variant="primary" testID="new-bot-empty" onPress={() => openBotScreen("new")} />
           </View>
         ) : null}
-        {!bots.isLoading && all.length > 0 && visible.length === 0 ? (
+        {!bots.isLoading && all.length > 0 && visible.length === 0 && !chief ? (
           <Muted>{filter === "active" ? "All bots are archived." : "No archived bots."}</Muted>
         ) : null}
-        {visible.map((bot) => (
-          <BotRow
-            key={bot.id}
-            bot={bot}
-            chats={(chats.data?.chats ?? []).filter((c) => c.botId === bot.id)}
-            expanded={expanded[bot.id] ?? false}
-            onToggle={() => setExpanded((prev) => ({ ...prev, [bot.id]: !(prev[bot.id] ?? false) }))}
+        {filter === "active" && chief ? (
+          <ChiefRow
+            bot={chief}
+            chats={chiefChats}
+            active={chiefActive}
+            attention={chiefAttention}
+            expanded={expanded[chief.id] ?? false}
+            onToggle={() => setExpanded((prev) => ({ ...prev, [chief.id]: !(prev[chief.id] ?? false) }))}
             onOpenAgent={navigation ? (agentId) => navigation.openAgent({ agentId }) : undefined}
           />
-        ))}
+        ) : null}
+        {visible
+          .filter((bot) => bot.id !== CHIEF_ID)
+          .map((bot) => (
+            <BotRow
+              key={bot.id}
+              bot={bot}
+              chats={(chats.data?.chats ?? []).filter((c) => c.botId === bot.id)}
+              expanded={expanded[bot.id] ?? false}
+              onToggle={() => setExpanded((prev) => ({ ...prev, [bot.id]: !(prev[bot.id] ?? false) }))}
+              onOpenAgent={navigation ? (agentId) => navigation.openAgent({ agentId }) : undefined}
+            />
+          ))}
       </ScrollView>
     </UiContext.Provider>
   );
