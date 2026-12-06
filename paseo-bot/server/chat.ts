@@ -4,6 +4,7 @@ import { BOT_LABEL, RUN_LABEL, type Chat } from "../shared/contracts";
 import { UsageError } from "./errors";
 import { errorMessage, logEvent } from "./log";
 import {
+  REMINDERS,
   WORK_PROTOCOL,
   memoryInstructions,
   memoryOverLimitNotice,
@@ -61,6 +62,7 @@ export function buildSystemPrompt(bot: StoredBot, options: { routine: boolean })
     }
   }
   if (options.routine) parts.push(routineInstructions());
+  parts.push(REMINDERS);
   return parts.join("\n\n");
 }
 

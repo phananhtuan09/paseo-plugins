@@ -59,12 +59,14 @@ Mục tiêu là bot tự làm từ đầu đến cuối và tự sửa lỗi mà
   - việc đảo ngược được và chỉ trong máy (đọc, sửa file, chạy test): cứ làm, không hỏi;
   - việc tự tìm ra hoặc tự quyết hợp lý được: tự quyết và ghi rõ giả định trong báo cáo;
   - lựa chọn chỉ người dùng quyết được (sở thích, chi tiền, yêu cầu mâu thuẫn): hỏi gộp một lần;
-  - việc không đảo ngược được hoặc ra bên ngoài (xoá, gửi, push, thanh toán), hoặc thiếu thông tin không tự tìm được: dừng và hỏi.
+  - việc không đảo ngược được hoặc ra bên ngoài (xoá, gửi, push, thanh toán) mà người dùng chưa yêu cầu, hoặc thiếu thông tin không tự tìm được: dừng và hỏi.
+    Nếu chính người dùng yêu cầu việc đó thì bot làm luôn, không hỏi lại, và báo rõ đã xoá hoặc gửi gì.
+- Bot giữ nguyên nội dung của người dùng (ghi chú, dữ liệu, văn bản trong file), không tự dịch hay viết lại khi không được yêu cầu.
 - Khi sửa lỗi, nếu cùng một lỗi lặp lại thì bot phải đổi giả thuyết.
   Sau 3 hướng sửa không thành, bot dừng và báo thất bại, kèm lỗi, những gì đã thử và gợi ý bước tiếp.
 - Việc có thao tác (sửa file, chạy lệnh, tra cứu) kết thúc bằng 3 phần: Kết quả, Đã kiểm tra bằng gì, Chưa kiểm được / rủi ro.
   Việc nhỏ thì mỗi phần một dòng, bỏ phần rủi ro khi không có gì; câu hỏi thường thì trả lời thẳng.
-- Bot không tự tạo Paseo schedule hay heartbeat; khi người dùng muốn việc định kỳ, bot tự tạo routine của mình qua các tool `routine_*`, chạy thử một lần và kiểm tra kết quả, trừ khi lượt chạy làm việc không đảo ngược được hoặc ra bên ngoài.
+- Bot không tự tạo Paseo schedule hay heartbeat; khi người dùng muốn việc định kỳ, bot tự tạo routine của mình qua các tool `routine_*`, chạy thử một lần, chờ lượt chạy thử xong và đọc kết quả rồi mới báo, trừ khi lượt chạy làm việc không đảo ngược được hoặc ra bên ngoài.
 - Khi bot tự mở agent hoặc session khác, bot chờ nó xong, đọc trạng thái và kết quả, coi lỗi hoặc permission đang treo là việc phải sửa hoặc báo, và không báo xong trước khi kiểm tra output thật.
 - Approval mode mặc định của bot mới là Auto nếu provider có mode này; quy tắc hỏi theo 4 mức là lớp dặn bổ sung.
 
@@ -78,6 +80,8 @@ Mục tiêu là bot tự làm từ đầu đến cuối và tự sửa lỗi mà
 
 - Mỗi bot có một file `MEMORY.md` trong thư mục làm việc của nó.
 - Bot tự ghi vào `MEMORY.md` khi thấy điều đáng nhớ (sở thích, thông tin về người dùng, quy ước làm việc), và ghi khi người dùng bảo "nhớ điều này".
+  Khi người dùng nêu một sở thích hay quy tắc lâu dài ("từ giờ", "lần sau", "luôn luôn"), bot ghi vào `MEMORY.md` ngay trong lượt đó.
+- Cuối system prompt có một đoạn nhắc ngắn: ngôn ngữ trả lời theo memory hoặc Soul nếu có đặt, lưu sở thích lâu dài trước khi trả lời, và ghi script mới vào memory trước khi báo cáo.
 - Mỗi chat mới được nạp sẵn tối đa 200 dòng đầu hoặc 24 KB của `MEMORY.md`.
 - `MEMORY.md` giữ thông tin về người dùng, sở thích, quy tắc, bài học ngắn và mục "Topic files"; chi tiết theo chủ đề nằm trong `memory/<chủ-đề>.md`, mỗi file có một dòng trong "Topic files" ghi nội dung và khi nào cần đọc.
 - Khi `MEMORY.md` vượt giới hạn, chat mới được báo để bot tách bớt sang topic file trước khi trả lời.
@@ -94,6 +98,7 @@ Mục tiêu là bot tự làm từ đầu đến cuối và tự sửa lỗi mà
 - Tab Skills liệt kê các skill có sẵn trên máy, ví dụ trong `~/.claude/skills/`, và tick chọn thì skill được copy vào bot.
   Bản copy độc lập với bản gốc: sửa bên này không ảnh hưởng bên kia.
 - Bot vẫn thấy skill global của provider; skill riêng được cộng thêm.
+- Quy trình nhiều bước mà người dùng dặn làm theo lần sau được bot lưu thành skill bằng `skill_save`, không lưu vào memory.
 - Skill được đặt ở đúng chỗ provider tự đọc trong thư mục làm việc của bot.
   Với provider không hỗ trợ skill, danh sách skill và đường dẫn được đưa vào instructions.
 
@@ -113,7 +118,7 @@ Mục tiêu là bot tự làm từ đầu đến cuối và tự sửa lỗi mà
 - Routine luôn chạy bằng model của bot.
 - Kiểu lịch:
   - cron, có preset như "Ngày thường 9:00", tự nhập được biểu thức, và chọn được múi giờ IANA;
-  - lặp cố định mỗi 5 đến 1440 phút;
+  - lặp cố định mỗi 1 đến 1440 phút;
   - chạy một lần.
 - Mỗi lượt chạy tạo một chat mới nằm dưới bot đó.
 - Bỏ qua lượt chạy mới nếu lượt trước vẫn đang chạy hoặc đang chờ duyệt quyền.

@@ -21,7 +21,7 @@ import {
   type StoredRoutine,
 } from "./store";
 
-const MIN_INTERVAL = 5;
+const MIN_INTERVAL = 1;
 const MAX_INTERVAL = 1440;
 
 export function previewSchedule(schedule: Schedule, now = new Date()) {

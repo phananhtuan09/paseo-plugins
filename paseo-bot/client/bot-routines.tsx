@@ -149,7 +149,7 @@ function RoutineEditor({ botId, routine, onDone }: { botId: string; routine: Rou
             ) : null}
             {kind === "interval" ? (
               <View style={{ marginTop: 4 }}>
-                <Input value={minutes} onChangeText={setMinutes} placeholder="5 to 1440" testID="routine-minutes" label="Minutes between runs" invalid={Boolean(scheduleError)} />
+                <Input value={minutes} onChangeText={setMinutes} placeholder="1 to 1440" testID="routine-minutes" label="Minutes between runs" invalid={Boolean(scheduleError)} />
               </View>
             ) : null}
             {kind === "once" ? (

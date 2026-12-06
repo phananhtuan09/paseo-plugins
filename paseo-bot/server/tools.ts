@@ -109,7 +109,7 @@ export function routineTools(botId: string): AgentToolDefinition[] {
       description:
         "Create a routine of this bot, or update one when `id` is given. Each run starts a new chat of this bot with `prompt`. " +
         'Schedule is one of {kind:"cron", expr:"0 21 * * *", timezone:"Asia/Ho_Chi_Minh"}, ' +
-        '{kind:"interval", minutes: 5-1440} or {kind:"once", at: ISO date-time}.',
+        '{kind:"interval", minutes: 1-1440} or {kind:"once", at: ISO date-time}.',
       input: routineInputSchema,
       execute: (routine, { agent }) =>
         audited(botId, agent.id, "routine_save", async () => {
