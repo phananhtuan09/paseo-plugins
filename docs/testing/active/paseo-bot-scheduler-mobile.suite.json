@@ -1,0 +1,267 @@
+{
+  "plan": "docs/testing/active/paseo-bot-scheduler-mobile.md",
+  "mode": "durable",
+  "modeReason": "the human asked to keep these tests in the project to re-run later",
+  "files": [
+    "docs/testing/suites/paseo-bot/tests/helpers.ts",
+    "docs/testing/suites/paseo-bot/tests/scheduler.spec.ts",
+    "docs/testing/suites/paseo-bot/tests/mobile.spec.ts",
+    "docs/testing/suites/paseo-bot/playwright.config.ts",
+    "docs/testing/suites/paseo-bot/package.json",
+    "docs/testing/suites/paseo-bot/package-lock.json",
+    "docs/testing/suites/paseo-bot/scripts/e2e-daemons.sh"
+  ],
+  "cwd": "docs/testing/suites/paseo-bot",
+  "command": [
+    "npx",
+    "--no-install",
+    "playwright",
+    "test"
+  ],
+  "environment": "isolated-local: daemons 127.0.0.1:6801 (PASEO_CLI set) and 127.0.0.1:6803 (no PASEO_CLI, no paseo on PATH), homes under /tmp",
+  "revision": "paseo-bot@feat/paseo-bot; dirty-tree identity recorded in approved file hashes",
+  "determinism": {
+    "normalize": [
+      {
+        "pattern": "(agt|ws)_[A-Za-z0-9]+",
+        "replacement": "<id>"
+      }
+    ],
+    "limits": [
+      "Server time, scheduler tick timing and provider output are not frozen",
+      "The run-once routines are due about 2 minutes after creation, so each scheduler case waits up to 7 minutes"
+    ]
+  },
+  "existing": {
+    "suites": [
+      {
+        "id": "typecheck",
+        "command": [
+          "npm",
+          "--prefix",
+          "paseo-bot",
+          "run",
+          "typecheck"
+        ]
+      },
+      {
+        "id": "paseo-bot-unit",
+        "command": [
+          "npm",
+          "--prefix",
+          "paseo-bot",
+          "test"
+        ]
+      }
+    ]
+  },
+  "blindSpots": [
+    {
+      "item": "input-empty",
+      "skipped": "No form field is changed or targeted; these cases exercise scheduling and layout, and form validation was covered by the earlier ad-hoc E2E run"
+    },
+    {
+      "item": "input-length",
+      "skipped": "No form field boundary is targeted"
+    },
+    {
+      "item": "input-unicode",
+      "skipped": "No text input boundary is targeted"
+    },
+    {
+      "item": "input-numeric-bounds",
+      "skipped": "Interval bounds are not targeted; only a valid 1440-minute interval is used"
+    },
+    {
+      "item": "input-special",
+      "skipped": "No text input boundary is targeted"
+    },
+    {
+      "item": "state-loading",
+      "skipped": "Not targeted by scheduler or phone-layout cases"
+    },
+    {
+      "item": "state-empty",
+      "cases": [
+        "MOB-01"
+      ]
+    },
+    {
+      "item": "state-error",
+      "cases": [
+        "SCH-02"
+      ]
+    },
+    {
+      "item": "state-no-permission",
+      "skipped": "Paseo has a single local user and no permission model"
+    },
+    {
+      "item": "interrupt-double-submit",
+      "skipped": "Double Run now is covered by the earlier ad-hoc E2E run and the native checklist, not by these cases"
+    },
+    {
+      "item": "interrupt-reload-back",
+      "cases": [
+        "SCH-01",
+        "SCH-02"
+      ]
+    },
+    {
+      "item": "interrupt-network",
+      "skipped": "Not targeted; the scheduler cases interrupt by closing every client and reloading the plugin"
+    },
+    {
+      "item": "interrupt-two-tabs",
+      "skipped": "Not targeted by these cases"
+    },
+    {
+      "item": "viewport-mobile",
+      "cases": [
+        "MOB-01"
+      ]
+    },
+    {
+      "item": "keyboard-only",
+      "skipped": "Touch layout is the target; keyboard navigation is not part of this plan"
+    },
+    {
+      "item": "invariant-console",
+      "cases": [
+        "MOB-01"
+      ]
+    },
+    {
+      "item": "invariant-requests",
+      "skipped": "Request counts are not observable through the plugin RPC from the test"
+    },
+    {
+      "item": "invariant-input-kept",
+      "skipped": "No validation error is provoked"
+    },
+    {
+      "item": "invariant-errors-visible",
+      "cases": [
+        "SCH-02"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "SCH-01",
+      "kind": "browser",
+      "classification": "invariant",
+      "checks": [
+        {
+          "id": "plugin_log_cli",
+          "expected": "plugin log shows the run started through the paseo CLI",
+          "source": "paseo plugin logs paseo-bot"
+        },
+        {
+          "id": "agent_labels",
+          "expected": "agent carries the paseo-bot-run label",
+          "source": "paseo ls --background --json"
+        },
+        {
+          "id": "run_status",
+          "expected": "done",
+          "source": "runs.json"
+        },
+        {
+          "id": "system_prompt_applied",
+          "expected": "agent reply contains the bot name",
+          "source": "paseo logs <agent>"
+        },
+        {
+          "id": "ui_status",
+          "expected": "Done",
+          "source": "rendered run history after fresh load"
+        }
+      ]
+    },
+    {
+      "id": "SCH-02",
+      "kind": "browser",
+      "classification": "invariant",
+      "checks": [
+        {
+          "id": "run_status",
+          "expected": "error",
+          "source": "runs.json"
+        },
+        {
+          "id": "run_has_error_note",
+          "expected": "the run records a non-empty error note",
+          "source": "runs.json"
+        },
+        {
+          "id": "note_is_missing_cli",
+          "expected": "the run note says the CLI could not be started (ENOENT or not found)",
+          "source": "runs.json"
+        },
+        {
+          "id": "no_agent_created",
+          "expected": "0 agents with the paseo-bot-run label",
+          "source": "paseo ls --background --json"
+        },
+        {
+          "id": "plugin_still_running",
+          "expected": "plugin status running",
+          "source": "paseo plugin ls"
+        },
+        {
+          "id": "ui_status",
+          "expected": "Failed",
+          "source": "rendered run history after fresh load"
+        }
+      ]
+    },
+    {
+      "id": "MOB-01",
+      "kind": "browser",
+      "classification": "invariant",
+      "checks": [
+        {
+          "id": "back_button_hidden_compact",
+          "expected": "0 Back buttons in the compact layout",
+          "source": "rendered DOM"
+        },
+        {
+          "id": "run_done_in_ui",
+          "expected": "Done",
+          "source": "run history badge"
+        },
+        {
+          "id": "run_done_persisted",
+          "expected": "done",
+          "source": "runs.json"
+        },
+        {
+          "id": "no_overflow_320",
+          "expected": "no horizontal overflow at 320 px",
+          "source": "scrollWidth > clientWidth"
+        },
+        {
+          "id": "no_overflow_360",
+          "expected": "no horizontal overflow at 360 px",
+          "source": "scrollWidth > clientWidth"
+        },
+        {
+          "id": "no_overflow_390",
+          "expected": "no horizontal overflow at 390 px",
+          "source": "scrollWidth > clientWidth"
+        },
+        {
+          "id": "primary_button_height_ge_32",
+          "expected": "primary button at least 32 px tall",
+          "source": "getBoundingClientRect"
+        },
+        {
+          "id": "no_console_errors",
+          "expected": "0 console errors on the touched screens",
+          "source": "page console"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "reviewer": "tuanp6905@gmail.com",
+  "approvedAt": "2026-12-04T17:30:31.658502+00:00",
+  "hashes": {
+    "docs/testing/active/paseo-bot-scheduler-mobile.suite.json": "b666c50fa860ba336892f33daac426cdba6c62576325e2395ec981c94007b250",
+    "docs/testing/active/paseo-bot-scheduler-mobile.md": "8a205b79a7396e01a33c87083b1826e214428132a4da3191b5ba6e4b3e6d47fe",
+    "docs/testing/suites/paseo-bot/tests/helpers.ts": "22a183645078f270798d272ed0a7d441e8689c94fc8510040c74261df4663a75",
+    "docs/testing/suites/paseo-bot/tests/scheduler.spec.ts": "de9ca0d0251be259a70cb450cd43a5f3b8bbc175a07b0be2bca50abd7bca7b49",
+    "docs/testing/suites/paseo-bot/tests/mobile.spec.ts": "fc5fdbedbe3a966e72fc53607bb2422c123d23893e4ba6183e38aec94731c4d1",
+    "docs/testing/suites/paseo-bot/playwright.config.ts": "1c39186fd96e6a3f64518723a72f5927bb8b65c74a1bfd6123eeaecb9871662f",
+    "docs/testing/suites/paseo-bot/package.json": "9ddbc902c693da09a3362f8697f4a5822c20df4111a608732cacdbb6a75ec78e",
+    "docs/testing/suites/paseo-bot/package-lock.json": "9146481f5ecfaf426b0db44e30a1107c08a7ae6c139a220bed63afc42b1611d8",
+    "docs/testing/suites/paseo-bot/scripts/e2e-daemons.sh": "df90474cd9e16a7b45ee3db26669fb510c27bb7c83154186138bb99d572ae20c"
+  }
+}
