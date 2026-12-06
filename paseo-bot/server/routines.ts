@@ -192,8 +192,7 @@ export async function reconcileRuns(paseo: PaseoApi, botId: string): Promise<voi
 }
 
 export async function fireRoutine(paseo: PaseoApi | null, botId: string, routineId: string): Promise<Run> {
-  const routines = readRoutines(botId);
-  const routine = routines.find((r) => r.id === routineId);
+  const routine = readRoutines(botId).find((r) => r.id === routineId);
   if (!routine) throw new UsageError("Routine not found");
   if (paseo) await reconcileRuns(paseo, botId);
   const now = new Date().toISOString();
@@ -214,8 +213,13 @@ export async function fireRoutine(paseo: PaseoApi | null, botId: string, routine
     const busy = await Promise.all(active.map((r) => (r.agentId ? agentBusyViaCli(r.agentId) : false)));
     previousActive = busy.some(Boolean);
   }
-  routine.lastRunAt = now;
-  writeRoutines(botId, routines);
+  // Re-read after the awaits above so edits made meanwhile are not overwritten.
+  const latest = readRoutines(botId);
+  const current = latest.find((r) => r.id === routineId);
+  if (current) {
+    current.lastRunAt = now;
+    writeRoutines(botId, latest);
+  }
   const record = (run: Run) => writeRuns(botId, [run, ...readRuns(botId)]);
   if (previousActive) {
     const run: Run = { ...base, status: "skipped", endedAt: now, note: "Previous run is still working or waiting for permission" };

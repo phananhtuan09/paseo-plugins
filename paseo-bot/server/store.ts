@@ -69,7 +69,16 @@ const memoryPath = (id: string) => join(workDir(id), "MEMORY.md");
 function readJson<T>(path: string, fallback: T): T {
   try {
     return JSON.parse(readFileSync(path, "utf8")) as T;
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return fallback;
+    // Keep an unreadable file instead of letting the next write replace it with the fallback.
+    const backup = `${path}.corrupt-${Date.now()}`;
+    try {
+      renameSync(path, backup);
+    } catch {
+      // The original stays in place if it cannot be moved.
+    }
+    console.error(`[paseo-bot] could not read ${path}; kept as ${backup}:`, error);
     return fallback;
   }
 }
@@ -302,4 +311,12 @@ export const readRoutines = (id: string) => readJson<StoredRoutine[]>(routinesFi
 export const writeRoutines = (id: string, routines: StoredRoutine[]) =>
   writeJson(routinesFile(id), routines);
 export const readRuns = (id: string) => readJson<Run[]>(runsFile(id), []);
-export const writeRuns = (id: string, runs: Run[]) => writeJson(runsFile(id), runs.slice(0, 200));
+/** Keeps the 200 newest finished runs; active runs are never dropped because reconciliation still tracks them. */
+export function writeRuns(id: string, runs: Run[]): void {
+  let finished = 0;
+  const kept = runs.filter((run) => {
+    if (run.status === "running" || run.status === "waiting_permission") return true;
+    return finished++ < 200;
+  });
+  writeJson(runsFile(id), kept);
+}

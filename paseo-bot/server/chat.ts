@@ -154,7 +154,7 @@ async function createChatWithCli(
   const args = ["run", "--no-wait", "--workspace", workspaceId, "--provider", agentProvider(bot), "--title", options.title ?? bot.name, "--label", `${BOT_LABEL}=${bot.id}`];
   if (bot.modeId) args.push("--mode", bot.modeId);
   if (options.routineRunId) args.push("--label", `${RUN_LABEL}=${options.routineRunId}`);
-  args.push(options.prompt);
+  args.push("--", options.prompt);
   if (options.routineRunId) pendingCliRoutine.add(bot.id);
   try {
     const agentId = pickId(await paseoCli(args));
