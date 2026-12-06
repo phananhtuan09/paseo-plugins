@@ -4,7 +4,9 @@ updates:
     directories:
       - /usage-pill
       - /agent-activity
+      - /paseo-bot
       - /docs/testing/suites/agent-activity
+      - /docs/testing/suites/paseo-bot
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
