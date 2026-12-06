@@ -81,10 +81,12 @@ test("@opencode-go shows OpenCode Go usage and context pills without runtime err
   expect(description).toContain("Monthly");
   expect(contextAria).toBe(`Context window ${contextLabel.replace("Ctx ", "")} used`);
 
-  // Catch uncaught exceptions and errors from the usage plugin or OpenCode Go path.
-  const runtimeErrors = [...pageErrors, ...consoleErrors].filter((line) =>
-    /usage-pill|opencode-go|Uncaught|TypeError|ReferenceError/i.test(line),
-  );
+  // Page errors are always a failure; console errors only matter on the usage path,
+  // because other host features can log their own unrelated errors.
+  const runtimeErrors = [
+    ...pageErrors,
+    ...consoleErrors.filter((line) => /usage-pill|opencode-go/i.test(line)),
+  ];
   console.log(JSON.stringify({ pageErrors, consoleErrors, runtimeErrors }));
   expect(runtimeErrors).toEqual([]);
 

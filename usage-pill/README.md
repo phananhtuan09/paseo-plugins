@@ -8,7 +8,8 @@ For OpenCode Go agents, the usage pill reads the rolling 5-hour, weekly and mont
 
 - The Paseo daemon runs on this machine and the `paseo` CLI is on `PATH`.
 - Node.js and npm are installed.
-- The daemon version satisfies `requirements.paseo` in `paseo-plugin.json` (`>=0.10.2`); check it with `paseo daemon status --json`.
+- The daemon version satisfies `requirements.paseo` in `paseo-plugin.json` (`>=0.11.0`); check it with `paseo daemon status --json`.
+  0.11.0 is the first Paseo build whose built-in plugin list includes `opencode-go-usage-source`; older daemons are refused at install time so the OpenCode Go pill cannot silently stay missing.
 - Plugins are enabled on the daemon: the root `"pluginsEnabled": true` field in `<daemon home>/config.json`.
   If it is false or missing, ask the human before enabling it, because plugins are trusted, unsandboxed code.
   After enabling, run `paseo reload --json` and require `pluginsEnabled` in `appliedPaths`.

@@ -1,6 +1,6 @@
 {
   "id": "usage-pill",
   "requirements": {
-    "paseo": ">=0.10.2"
+    "paseo": ">=0.11.0"
   }
 }
