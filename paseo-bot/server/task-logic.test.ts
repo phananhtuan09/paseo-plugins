@@ -6,9 +6,9 @@ import {
   canReopen,
   contractAutoApproves,
   effectiveRisk,
+  criterionText,
   groups,
   nextTaskId,
-  normalizeCriterion,
   parseTaskReport,
   planWake,
   shouldWake,
@@ -58,8 +58,8 @@ function contract(overrides: Partial<TaskContract> = {}): TaskContract {
     plan: "Add the route and a test",
     scope: ["src/orders/", "tests/orders-export.test.ts"],
     criteria: [
-      { criterion: "GET /orders/export returns a CSV", checks: ["npm test -- orders-export"] },
-      { criterion: "Cancelled orders are included", checks: ["npm test -- orders-export"] },
+      { number: 1, criterion: "GET /orders/export returns a CSV", checks: ["npm test -- orders-export"] },
+      { number: 2, criterion: "Cancelled orders are included", checks: ["npm test -- orders-export"] },
     ],
     riskyActions: [],
     risk: "medium",
@@ -157,10 +157,13 @@ test("a task can be reopened at most twice", () => {
   assert.equal(canReopen(3), false);
 });
 
-test("a contract auto-approves only with a check for every criterion", () => {
+test("a contract auto-approves only with a numbered check for every criterion", () => {
   assert.equal(contractAutoApproves(task(), contract()), true);
   assert.equal(
-    contractAutoApproves(task(), contract({ criteria: [{ criterion: "GET /orders/export returns a CSV", checks: ["npm test"] }] })),
+    contractAutoApproves(
+      task(),
+      contract({ criteria: [{ number: 1, criterion: "GET /orders/export returns a CSV", checks: ["npm test"] }] }),
+    ),
     false,
   );
   assert.equal(
@@ -168,8 +171,8 @@ test("a contract auto-approves only with a check for every criterion", () => {
       task(),
       contract({
         criteria: [
-          { criterion: "GET /orders/export returns a CSV", checks: ["npm test"] },
-          { criterion: "Cancelled orders are included", checks: ["  "] },
+          { number: 1, criterion: "GET /orders/export returns a CSV", checks: ["npm test"] },
+          { number: 2, criterion: "Cancelled orders are included", checks: ["  "] },
         ],
       }),
     ),
@@ -179,15 +182,21 @@ test("a contract auto-approves only with a check for every criterion", () => {
   assert.equal(contractAutoApproves(task(), risky), false);
 });
 
-test("criterion text ignores case, punctuation and a little rewording", () => {
-  assert.equal(normalizeCriterion("GET /orders/export returns a CSV"), "get orders export returns a csv");
+test("criterion numbers auto-approve regardless of the worker's text", () => {
   const reworded = contract({
     criteria: [
-      { criterion: "get orders export returns a csv", checks: ["curl :3000/orders/export"] },
-      { criterion: "Cancelled orders are included", checks: ["npm test"] },
+      { number: 1, criterion: "something short", checks: ["curl :3000/orders/export"] },
+      { number: 2, criterion: "", checks: ["npm test"] },
     ],
   });
   assert.equal(contractAutoApproves(task(), reworded), true);
+  assert.equal(criterionText(task(), reworded.criteria[0]), "GET /orders/export returns a CSV");
+  assert.equal(criterionText(task(), reworded.criteria[1]), "Cancelled orders are included");
+});
+
+test("old contracts without numbers still display their stored text", () => {
+  const legacy = { criterion: "Legacy criterion text", checks: ["npm test"] };
+  assert.equal(criterionText(task(), legacy), "Legacy criterion text");
 });
 
 test("a worker may raise risk but not lower it", () => {
@@ -303,14 +312,14 @@ test("objective signals attach every warning the plugin can see", () => {
 });
 
 test("a contract that is not auto-approved falls into blocked, which wakes Chief", () => {
-  const incomplete = contract({ criteria: [{ criterion: "GET /orders/export returns a CSV", checks: [] }] });
+  const incomplete = contract({ criteria: [{ number: 1, criterion: "GET /orders/export returns a CSV", checks: [] }] });
   assert.equal(contractAutoApproves(task(), incomplete), false);
   assert.equal(shouldWake("blocked"), true);
   assert.equal(contractAutoApproves(task(), contract()), true);
   assert.equal(shouldWake("working"), false);
 });
 
-test("rephrased criteria still count when most meaningful words match", () => {
+test("numbered contracts cover all criteria even when the worker text differs", () => {
   const long = task({
     criteria: [
       "File /tmp/paseo-chief-e2e/x.txt exists.",
@@ -318,15 +327,19 @@ test("rephrased criteria still count when most meaningful words match", () => {
       "Report the cat and diff outputs.",
     ],
   });
-  const phrasing = contract({
+  const numbered = contract({
     criteria: [
-      { criterion: "File /tmp/paseo-chief-e2e/x.txt exists", checks: ["test -f /tmp/paseo-chief-e2e/x.txt"] },
-      {
-        criterion: "cat of the file prints exactly 'hi' and diff against expected 'hi' shows no difference",
-        checks: ["cat /tmp/paseo-chief-e2e/x.txt", "diff /tmp/paseo-chief-e2e/x.txt /tmp/paseo-chief-e2e/y.txt"],
-      },
-      { criterion: "Report includes the cat and diff outputs", checks: ["include both outputs in evidence"] },
+      { number: 1, criterion: "x", checks: ["test -f /tmp/paseo-chief-e2e/x.txt"] },
+      { number: 2, criterion: "", checks: ["cat /tmp/paseo-chief-e2e/x.txt", "diff /tmp/paseo-chief-e2e/x.txt /tmp/paseo-chief-e2e/y.txt"] },
+      { number: 3, criterion: "report", checks: ["include both outputs in evidence"] },
     ],
   });
-  assert.equal(contractAutoApproves(long, phrasing), true);
+  assert.equal(contractAutoApproves(long, numbered), true);
+  const missing = contract({
+    criteria: [
+      { number: 1, criterion: "x", checks: ["test -f /tmp/paseo-chief-e2e/x.txt"] },
+      { number: 2, criterion: "cat", checks: ["cat /tmp/paseo-chief-e2e/x.txt"] },
+    ],
+  });
+  assert.equal(contractAutoApproves(long, missing), false);
 });

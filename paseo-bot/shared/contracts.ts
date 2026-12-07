@@ -284,7 +284,15 @@ export const taskContractSchema = z.object({
   plan: z.string(),
   scope: z.array(z.string()),
   /** One entry per outcome criterion, each with at least one check. */
-  criteria: z.array(z.object({ criterion: z.string(), checks: z.array(z.string()) })),
+  criteria: z.array(
+    z.object({
+      /** 1-based index into the task's criteria; older stored contracts may omit it. */
+      number: z.number().int().optional(),
+      /** Optional worker text for readability; display uses the task criterion text. */
+      criterion: z.string().default(""),
+      checks: z.array(z.string()),
+    }),
+  ),
   riskyActions: z.array(z.string()),
   risk: taskRiskSchema,
   status: z.enum(["pending", "approved", "rejected"]),

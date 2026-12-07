@@ -90,40 +90,22 @@ export function nextTaskId(ids: readonly string[]): string {
   return `T-${max + 1}`;
 }
 
-/** Case, punctuation and spacing should not stop a declared check from covering its criterion. */
-export function normalizeCriterion(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[`*_]/g, "")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
+/** The task's criterion text for a contract entry, resolved by its number; old contracts fall back to their text. */
+export function criterionText(task: Task, entry: TaskContract["criteria"][number]): string {
+  return (entry.number ? task.criteria[entry.number - 1] : undefined) ?? entry.criterion;
 }
 
-function covers(task: Task, contract: TaskContract): boolean {
-  const declared = contract.criteria.map((entry) => ({
-    entry,
-    text: normalizeCriterion(entry.criterion),
-    tokens: new Set(normalizeCriterion(entry.criterion).split(" ").filter((word) => word.length > 2)),
-  }));
-  return task.criteria.every((criterion) => {
-    const key = normalizeCriterion(criterion);
-    const tokens = new Set(key.split(" ").filter((word) => word.length > 2));
-    return declared.some(({ entry, text, tokens: other }) => {
-      if (!entry.checks.some((check) => check.trim().length > 0)) return false;
-      if (text === key || text.includes(key) || key.includes(text)) return true;
-      // A worker may rephrase a criterion; require most of its meaningful words.
-      let common = 0;
-      for (const token of tokens) if (other.has(token)) common += 1;
-      return tokens.size > 0 && common / tokens.size >= 0.6;
-    });
-  });
-}
-
-/** The plugin approves a contract only when every criterion has a check and no risky action is declared. */
+/** The plugin approves a contract only when every numbered criterion has a check and no risky action is declared. */
 export function contractAutoApproves(task: Task, contract: TaskContract): boolean {
+  const covered = new Set<number>();
+  for (const entry of contract.criteria) {
+    const number = entry.number;
+    if (!number || number < 1 || number > task.criteria.length) continue;
+    if (entry.checks.some((check) => check.trim().length > 0)) covered.add(number);
+  }
   return (
     contract.plan.trim().length > 0 &&
-    covers(task, contract) &&
+    task.criteria.every((_criterion, index) => covered.has(index + 1)) &&
     contract.riskyActions.every((action) => action.trim().length === 0) &&
     RISK_RANK[contract.risk] >= RISK_RANK[task.risk]
   );

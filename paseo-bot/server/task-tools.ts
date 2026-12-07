@@ -315,11 +315,21 @@ export function workerTaskTools(taskId: string): AgentToolDefinition[] {
     defineAgentTool({
       name: "task_contract",
       description:
-        "Declare the plan, scope, risk and at least one check per done criterion before working. The plugin auto-approves when every criterion has a check and there is no risky action; otherwise it asks Chief.",
+        "Declare the plan, scope, risk and at least one check for every numbered done criterion before working. " +
+        "Pass the 1-based criterion numbers from the brief; the optional criterion text is for readability only. " +
+        "The plugin auto-approves when every criterion number has a check and there is no risky action; otherwise it asks Chief.",
       input: z.object({
         plan: z.string().min(1),
         scope: z.array(z.string()),
-        criteria: z.array(z.object({ criterion: z.string().min(1), checks: z.array(z.string()) })),
+        criteria: z
+          .array(
+            z.object({
+              number: z.number().int().min(1).describe("1-based criterion number from the brief"),
+              criterion: z.string().optional().describe("Optional criterion text for readability; approval uses the number"),
+              checks: z.array(z.string()),
+            }),
+          )
+          .min(1),
         riskyActions: z.array(z.string()).optional(),
         risk: taskRiskSchema,
       }),

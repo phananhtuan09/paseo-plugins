@@ -21,6 +21,7 @@ import {
   buildSignals,
   canReopen,
   contractAutoApproves,
+  criterionText,
   effectiveRisk,
   groupOf,
   nextTaskId,
@@ -240,7 +241,7 @@ function taskBrief(task: Task, tasks: Task[]): string {
         ].join("\n")
       : "",
     "",
-    "Call task_contract before you start, then do the work and call task_report when you finish.",
+    "Call task_contract before you start, referencing each criterion by its number above with at least one check, then do the work and call task_report when you finish.",
   ];
   return lines.join("\n");
 }
@@ -343,7 +344,7 @@ export function startReadyTasks(paseo: PaseoApi | null): Promise<void> {
 export interface ContractInput {
   plan: string;
   scope: string[];
-  criteria: { criterion: string; checks: string[] }[];
+  criteria: { number: number; criterion?: string; checks: string[] }[];
   riskyActions?: string[];
   risk: TaskRisk;
 }
@@ -364,11 +365,19 @@ export function recordContract(
     if (RISK_RANK[input.risk] < RISK_RANK[task.risk]) {
       throw new UsageError(`Risk cannot be lowered below ${task.risk}`);
     }
+    for (const entry of input.criteria) {
+      if (!Number.isInteger(entry.number) || entry.number < 1 || entry.number > task.criteria.length) {
+        throw new UsageError(
+          `Criterion number ${entry.number} is out of range for ${task.id}; use 1-${task.criteria.length}.`,
+        );
+      }
+    }
     const contract: TaskContract = {
       plan: input.plan.trim(),
       scope: input.scope.map((entry) => entry.trim()).filter(Boolean),
       criteria: input.criteria.map((entry) => ({
-        criterion: entry.criterion.trim(),
+        number: entry.number,
+        criterion: (entry.criterion ?? "").trim(),
         checks: entry.checks.map((check) => check.trim()).filter(Boolean),
       })),
       riskyActions: (input.riskyActions ?? []).map((action) => action.trim()).filter(Boolean),
@@ -706,7 +715,7 @@ export async function beginVerification(paseo: PaseoApi | null, taskId: string, 
 }
 
 function verificationBrief(task: Task, signals: TaskSignals): string {
-  const checks = task.contract?.criteria.flatMap((entry) => entry.checks.map((check) => `- [${entry.criterion}] ${check}`)) ?? [];
+  const checks = task.contract?.criteria.flatMap((entry) => entry.checks.map((check) => `- [${criterionText(task, entry)}] ${check}`)) ?? [];
   return [
     `# Verify ${task.id} · ${task.objective}`,
     "",
@@ -773,7 +782,7 @@ async function startReview(paseo: PaseoApi | null, task: Task): Promise<void> {
     `# Review ${task.id} · ${task.objective}`,
     "",
     "Contract:",
-    ...(task.contract?.criteria.flatMap((entry) => [`- ${entry.criterion}`, ...entry.checks.map((check) => `  check: ${check}`)]) ?? []),
+    ...(task.contract?.criteria.flatMap((entry) => [`- ${criterionText(task, entry)}`, ...entry.checks.map((check) => `  check: ${check}`)]) ?? []),
     `Scope: ${task.contract?.scope.join(", ") || "not declared"}`,
     "",
     `Worker's result: ${task.report?.summary ?? ""}`,

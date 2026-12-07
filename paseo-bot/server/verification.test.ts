@@ -10,7 +10,7 @@ import type { Task, TaskSignals } from "../shared/contracts.ts";
 process.env.PASEO_HOME = mkdtempSync(join(tmpdir(), "paseo-bot-verify-test-"));
 
 const { createBotRecord, ROOT } = await import("./store.ts");
-const { beginVerification, readTasks } = await import("./tasks.ts");
+const { beginVerification, readTasks, recordContract } = await import("./tasks.ts");
 
 function task(botId: string, overrides: Partial<Task> = {}): Task {
   return {
@@ -28,7 +28,7 @@ function task(botId: string, overrides: Partial<Task> = {}): Task {
     contract: {
       plan: "Write the file",
       scope: ["note.txt"],
-      criteria: [{ criterion: "note.txt exists", checks: ["test -f note.txt"] }],
+      criteria: [{ number: 1, criterion: "note.txt exists", checks: ["test -f note.txt"] }],
       riskyActions: [],
       risk: "low",
       status: "approved",
@@ -133,6 +133,27 @@ test("low risk with warnings starts the medium verification chat instead of bloc
   assert.equal(fake.created.length, 1);
   assert.match(String(fake.created[0].title), /^Verify T-1/);
   assert.equal(fake.sends.length, 0, "no immediate Chief wake for the warning");
+});
+
+test("an out-of-range criterion number is rejected without changing the task", async () => {
+  const dev = bot();
+  const current = task(dev.id, { status: "working", contract: null });
+  ledger([current]);
+  const fake = fakePaseo();
+
+  await assert.rejects(
+    recordContract(fake.paseo, "worker-1", {
+      plan: "Write the file",
+      scope: ["note.txt"],
+      criteria: [{ number: 3, criterion: "no such criterion", checks: ["test -f note.txt"] }],
+      risk: "low",
+    }),
+    /out of range/,
+  );
+
+  const stored = readTasks()[0];
+  assert.equal(stored.status, "working");
+  assert.equal(stored.contract, null);
 });
 
 test("low risk with clean signals still completes directly", async () => {

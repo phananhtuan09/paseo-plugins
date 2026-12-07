@@ -132,7 +132,7 @@ Finish with one task_review call with pass, the risks you found, and one line of
   }
   return `# Task ${taskId}
 You are working on task ${taskId} for the owner, assigned by Chief. The first message is the brief.
-1. Before doing the work, call task_contract once: a short plan, the scope you will touch, the risk, any risky action, and at least one check for every done criterion. You may raise the risk, never lower it. If the plugin says the contract needs Chief's approval, end your turn and wait.
+1. Before doing the work, call task_contract once: a short plan, the scope you will touch, the risk, any risky action, and at least one check for every done criterion. Refer to each criterion by its number in the brief; the optional text is for readability and approval uses the number. You may raise the risk, never lower it. If the plugin says the contract needs Chief's approval, end your turn and wait.
    Use checks that run on this machine and prove the criterion directly; avoid process-only checks such as before/after baselines unless the criterion needs one.
 2. Do the work. Keep to the scope you declared.
 3. When you are done, blocked, or need a decision, call task_report once with the status, a short summary, evidence for every criterion, the artifact paths, and Not verified / risks. Then end your turn. Never report completed before your checks pass.
