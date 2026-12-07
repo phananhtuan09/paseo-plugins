@@ -32,6 +32,7 @@ import {
   startableTasks,
   summarizeTasks,
   transition,
+  verificationTier,
 } from "./task-logic";
 
 const TASKS_FILE = join(ROOT, "tasks.json");
@@ -665,8 +666,9 @@ export async function finishTaskChatTurn(
   wakeChief(paseo, failed.chiefAgentId, `${task.id} (${task.botName}) is failed: ${label} ended without a verdict.`);
 }
 
-async function beginVerification(paseo: PaseoApi | null, taskId: string, signals: TaskSignals): Promise<void> {  const fresh = getTask(taskId);
-  const tier: TaskRisk = fresh.report?.notVerified ? "high" : fresh.risk;
+export async function beginVerification(paseo: PaseoApi | null, taskId: string, signals: TaskSignals): Promise<void> {
+  const fresh = getTask(taskId);
+  const tier = verificationTier(fresh, signals);
   const withSignals: Task = {
     ...fresh,
     signals,
@@ -675,17 +677,7 @@ async function beginVerification(paseo: PaseoApi | null, taskId: string, signals
   };
   writeTasks(saveTask(readTasks(), withSignals));
   if (tier === "low") {
-    if (signals.warnings.length === 0) {
-      await completeTask(paseo, taskId, "Low risk; report trusted with clean signals");
-    } else {
-      const blocked = transition(
-        { ...getTask(taskId), verification: { ...getTask(taskId).verification, tier } },
-        "blocked",
-        `Low-risk report has warnings: ${signals.warnings.join("; ")}`,
-      );
-      writeTasks(saveTask(readTasks(), blocked));
-      wakeChief(paseo, blocked.chiefAgentId, `${taskId} completed with warnings: ${signals.warnings.join("; ")}`);
-    }
+    await completeTask(paseo, taskId, "Low risk; report trusted with clean signals");
     return;
   }
   const task = getTask(taskId);

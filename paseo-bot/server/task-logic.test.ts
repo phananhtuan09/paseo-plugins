@@ -17,6 +17,7 @@ import {
   summarizeTasks,
   TASK_STATUSES,
   transition,
+  verificationTier,
 } from "./task-logic.ts";
 
 function task(overrides: Partial<Task> = {}): Task {
@@ -111,6 +112,42 @@ test("a worker may raise risk but not lower it", () => {
   assert.equal(effectiveRisk(task(), "high"), "high");
   assert.equal(effectiveRisk(task(), "low"), "medium");
   assert.equal(contractAutoApproves(task(), contract({ risk: "low" })), false);
+});
+
+test("low risk with warnings uses the medium verification path", () => {
+  const clean = buildSignals({
+    agentOutcome: "completed",
+    failedTools: 0,
+    deniedPermissions: 0,
+    timedOut: false,
+    outOfScopeFiles: [],
+    missingArtifacts: [],
+  });
+  const warning = buildSignals({
+    agentOutcome: "completed",
+    failedTools: 1,
+    deniedPermissions: 0,
+    timedOut: false,
+    outOfScopeFiles: [],
+    missingArtifacts: [],
+  });
+  assert.equal(verificationTier(task({ risk: "low" }), clean), "low");
+  assert.equal(verificationTier(task({ risk: "low" }), warning), "medium");
+  assert.equal(verificationTier(task({ risk: "medium" }), warning), "medium");
+  assert.equal(verificationTier(task({ risk: "high" }), warning), "high");
+  const flagged = task({
+    risk: "low",
+    report: {
+      summary: "done",
+      criteria: [],
+      artifacts: [],
+      notVerified: "a risk",
+      question: "",
+      serviceCard: "",
+      at: "2026-12-06T10:10:00.000Z",
+    },
+  });
+  assert.equal(verificationTier(flagged, clean), "high");
 });
 
 test("a task can be reopened at most twice", () => {

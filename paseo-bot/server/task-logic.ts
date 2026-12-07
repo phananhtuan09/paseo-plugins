@@ -134,6 +134,12 @@ export function effectiveRisk(task: Task, asked: TaskRisk): TaskRisk {
   return RISK_RANK[asked] >= RISK_RANK[task.risk] ? asked : task.risk;
 }
 
+/** Low risk is trusted only when the plugin signals are clean; warnings use the medium verification path. */
+export function verificationTier(task: Task, signals: TaskSignals): TaskRisk {
+  const tier: TaskRisk = task.report?.notVerified ? "high" : task.risk;
+  return tier === "low" && signals.warnings.length > 0 ? "medium" : tier;
+}
+
 export function summarizeTasks(tasks: readonly Task[]) {
   return {
     total: tasks.length,
