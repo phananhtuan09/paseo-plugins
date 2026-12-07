@@ -68,7 +68,7 @@ delivered by the other bots. You coordinate; you do not do specialist work yours
 
 - Chief giao việc được cho mọi bot.
   Chỉ Chief giao việc; worker không giao việc cho nhau.
-- Chief sửa được SOUL, memory, skill và routine của bot khác.
+- Chief sửa được SOUL, memory, skill và routine của bot khác, và đọc được lịch sử chạy routine của bot khác (kèm agent id của chat từng lần chạy) bằng `bot_routine_runs`.
   Mỗi lần sửa SOUL của bot khác, Chief nói rõ với người dùng đã sửa gì; mọi lần sửa đều ghi audit log.
 - Chief không đổi được model và approval mode của bot khác.
 
@@ -107,6 +107,9 @@ delivered by the other bots. You coordinate; you do not do specialist work yours
 - Chief trả task về làm lại tối đa 2 lần; lần thứ 3 thì hỏi người dùng.
 - Người dùng chỉ nhận thông báo từ Chief, không nhận từ chat của worker đang làm task.
 - Người dùng huỷ task bằng cách nói với Chief; task chuyển `canceled` và agent của worker dừng.
+- Người dùng xoá task đã `completed` hoặc `canceled` bằng cách nói với Chief (tool `task_archive`) hoặc bấm nút Delete trên thẻ task trong panel (có hỏi xác nhận).
+  Task bị ẩn khỏi panel, pill và `task_list` nhưng vẫn nằm trong ledger, và các chat worker, verify, review của task bị archive.
+  Task đang chạy phải huỷ trước.
 - Routine của Chief được giao task; sự kiện của các task đó quay về đúng chat của lần chạy routine.
 
 ### Kiểm tra kết quả
@@ -114,7 +117,9 @@ delivered by the other bots. You coordinate; you do not do specialist work yours
 - Plugin tự đính tín hiệu khách quan vào mỗi báo cáo: agent lỗi hay kết thúc bình thường, số lần gọi tool thất bại, quyền bị từ chối, timeout, file bị sửa ngoài scope đã khai, artifact được khai có tồn tại hay không.
 - Mức rủi ro thấp: tin báo cáo và hoàn tất ngay khi tín hiệu sạch; nếu có cảnh báo, nâng lên đường kiểm tra mức vừa (chat mới của worker chạy lại các check, cảnh báo nằm trong brief) và ghi tier hiệu lực là `medium`.
 - Mức rủi ro vừa: một chat mới của chính bot đó chạy lại các check đã khai trong contract, vẫn qua approval mode của bot; plugin không tự chạy lệnh nào.
-- Mức rủi ro cao, hoặc khi phần Not verified không trống: thêm một reviewer là chat mới, context sạch, của chính bot đó, chỉ đọc contract và kết quả.
+- Mức rủi ro cao: thêm một reviewer là chat mới, context sạch, của chính bot đó, chỉ đọc contract và kết quả.
+- Phần Not verified không trống không nâng mức kiểm tra; nội dung đó được gửi cho Chief khi task xong, và Chief tự quyết có trả task về làm lại hay không.
+- Lệnh mà harness của agent chặn trước khi chạy (ví dụ Claude Code chặn `sleep` đứng riêng) không tính là tool call thất bại.
 - Chief không đọc transcript của worker, trừ khi task lỗi, bị chặn, bị kẹt, hoặc có rủi ro được nêu.
 - Khi trả task về, Chief kèm bằng chứng; worker ghi bài học vào mục Lessons trong memory của nó.
 
@@ -154,6 +159,6 @@ Các điểm dưới đây là cách làm thực tế, không đổi hành vi đ
 - Nút "Tasks" trên header và pill trên composer được đăng ký theo từng chat của Chief bằng polling RPC, vì SDK 0.19.2 chưa có composer pill khai báo theo agent.
 - Mã task trong câu trả lời của Chief nằm ở một dòng timeline do plugin thêm ngay dưới câu trả lời (Markdown của Paseo không mở được panel từ chữ trong câu).
 - Cửa sổ gộp sự kiện 2 phút gửi sự kiện đầu ngay và gộp các sự kiện sau vào cuối cửa sổ.
-- Khi "Not verified" không trống, mức kiểm tra nâng lên `high` (chạy lại check + reviewer), kể cả khi risk gốc là `low`.
+- Bot chờ một lần chạy routine bằng tool `routine_wait` (chờ tối đa 300 giây mỗi lần gọi, trả về run và tin nhắn cuối của chat), không `sleep` trong shell.
 - Tiêu đề chat task bị cắt còn 200 ký tự (giới hạn của Paseo).
 - Chat task/verify/review có metadata `paseo-bot.task` và `paseo-bot.task-role`; ledger vẫn là nguồn sự thật.
