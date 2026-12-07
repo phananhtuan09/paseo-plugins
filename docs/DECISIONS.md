@@ -25,6 +25,15 @@ Source: Human request, YYYY-MM-DD: <one-line summary>
 
 ## Entries
 
+## Chief contracts match criteria by number
+
+Date: 2026-12-07 · Status: Active
+Source: Human request, 2026-12-07: the owner approved replacing fuzzy criterion-text matching for contract auto-approval with 1-based criterion numbers.
+
+- Decision: The task brief numbers its done criteria, and each `task_contract` entry references one of those numbers (1-based) with at least one non-empty check. The criterion text is optional and approval ignores it. A number outside the task's criteria is rejected with a clear tool error, and auto-approval requires every task criterion number to have a check plus the existing plan, no-risky-action, and risk rules.
+- Why: Fuzzy text matching is fragile across models and rejected a correct contract when a criterion was reworded.
+- Constraints: Contracts stored in the old text shape still load and display their text; contract display resolves criterion text from the number.
+
 ## Chief low-risk warnings use medium verification
 
 Date: 2026-12-07 · Status: Active

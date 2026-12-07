@@ -87,8 +87,8 @@ delivered by the other bots. You coordinate; you do not do specialist work yours
 
 - Chief giao task bằng outcome: mục tiêu, lý do, tiêu chí "xong" nhìn từ phía người dùng, đầu vào dưới dạng tham chiếu, mức rủi ro (thấp, vừa, cao).
 - Plugin tạo một chat mới ở bot nhận việc; chat đó sống suốt vòng đời task.
-- Trước khi làm, worker khai contract: kế hoạch ngắn, scope, và ít nhất một check cho mỗi tiêu chí outcome.
-- Plugin tự duyệt contract khi mọi tiêu chí đều có check và không có hành động rủi ro; nếu không, plugin đánh thức Chief.
+- Brief đánh số các tiêu chí outcome (1-based). Trước khi làm, worker khai contract: kế hoạch ngắn, scope, và ít nhất một check cho mỗi tiêu chí, tham chiếu tiêu chí bằng số thứ tự; phần chữ của tiêu chí chỉ để đọc và không dùng để duyệt. Số ngoài phạm vi bị từ chối bằng tool error rõ ràng.
+- Plugin tự duyệt contract khi mọi số tiêu chí đều có check và không có hành động rủi ro; nếu không, plugin đánh thức Chief.
 - Chief đặt mức rủi ro; worker được nâng lên nhưng không được hạ xuống.
 - Mỗi bot làm một task tại một thời điểm; task sau xếp hàng.
 - Task có thể phụ thuộc task khác; plugin tự mở khoá khi task phụ thuộc xong.

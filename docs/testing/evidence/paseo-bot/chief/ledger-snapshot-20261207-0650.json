@@ -1,0 +1,252 @@
+[
+  {
+    "id": "T-1",
+    "chiefAgentId": "30d93cf0-27a0-46de-913c-b097deaaaa8c",
+    "botId": "71ca0eea-8a63-435c-b29c-4bbd524a8ce0",
+    "botName": "E2E Dev",
+    "objective": "Create the file /tmp/paseo-chief-e2e/20261207-0650/hello.txt containing exactly \"hi\" (no extra text).",
+    "why": "End-to-end check that Chief can delegate a small file-creation task.",
+    "inputs": [
+      "Path: /tmp/paseo-chief-e2e/20261207-0650/hello.txt",
+      "Content: hi"
+    ],
+    "criteria": [
+      "The file exists at that path",
+      "cat shows exactly: hi"
+    ],
+    "risk": "low",
+    "dependsOn": [],
+    "status": "completed",
+    "contract": {
+      "plan": "Create directory, write \"hi\" without newline to hello.txt, verify with cat.",
+      "scope": [
+        "/tmp/paseo-chief-e2e/20261207-0650/hello.txt"
+      ],
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "",
+          "checks": [
+            "test -f /tmp/paseo-chief-e2e/20261207-0650/hello.txt"
+          ]
+        },
+        {
+          "number": 2,
+          "criterion": "",
+          "checks": [
+            "cat the file and od -c to confirm exactly 'hi'"
+          ]
+        }
+      ],
+      "riskyActions": [],
+      "risk": "low",
+      "status": "approved",
+      "at": "2026-12-07T07:02:13.275Z"
+    },
+    "report": {
+      "summary": "Created hello.txt containing exactly \"hi\" (2 bytes, no newline).",
+      "criteria": [
+        {
+          "criterion": "1. File exists",
+          "evidence": "test -f printed EXISTS",
+          "passed": true
+        },
+        {
+          "criterion": "2. cat shows exactly: hi",
+          "evidence": "cat output 'hi'; od -c shows 'h i' only; wc -c = 2",
+          "passed": true
+        }
+      ],
+      "artifacts": [
+        "/tmp/paseo-chief-e2e/20261207-0650/hello.txt"
+      ],
+      "notVerified": "",
+      "question": "",
+      "serviceCard": "memory/service-card.md",
+      "at": "2026-12-07T07:02:17.749Z"
+    },
+    "signals": {
+      "agentOutcome": "completed",
+      "failedTools": 1,
+      "deniedPermissions": 0,
+      "timedOut": false,
+      "outOfScopeFiles": [],
+      "missingArtifacts": [],
+      "warnings": [
+        "1 failed tool call"
+      ]
+    },
+    "verification": {
+      "tier": "medium",
+      "state": "passed",
+      "note": "Checks passed in a fresh chat",
+      "evidence": [
+        "test -f /tmp/paseo-chief-e2e/20261207-0650/hello.txt -> EXISTS",
+        "cat -> 'hi'",
+        "od -c -> 0000000 h i / 0000002 (exactly 2 bytes, no newline)",
+        "Plugin warning (1 failed tool call): not reproduced in my checks; all commands ran successfully, and the file state matches the criteria."
+      ]
+    },
+    "workerAgentId": "f4eb7d30-328b-4897-a634-740e9ab7c740",
+    "verifyAgentId": "74546950-7013-4602-a3a9-75e972f9d6be",
+    "reviewAgentId": null,
+    "reworkCount": 0,
+    "needsUser": false,
+    "question": null,
+    "note": "Checks passed in a fresh chat",
+    "createdAt": "2026-12-07T07:02:06.899Z",
+    "updatedAt": "2026-12-07T07:02:28.166Z",
+    "startedAt": "2026-12-07T07:02:06.899Z",
+    "endedAt": "2026-12-07T07:02:28.166Z",
+    "history": [
+      {
+        "at": "2026-12-07T07:02:06.899Z",
+        "from": null,
+        "to": "queued",
+        "note": "Assigned by Chief to E2E Dev"
+      },
+      {
+        "at": "2026-12-07T07:02:06.899Z",
+        "from": "queued",
+        "to": "working",
+        "note": "Started on E2E Dev"
+      },
+      {
+        "at": "2026-12-07T07:02:13.275Z",
+        "from": "working",
+        "to": "working",
+        "note": "Contract auto-approved"
+      },
+      {
+        "at": "2026-12-07T07:02:28.166Z",
+        "from": "working",
+        "to": "completed",
+        "note": "Checks passed in a fresh chat"
+      }
+    ]
+  },
+  {
+    "id": "T-2",
+    "chiefAgentId": "30d93cf0-27a0-46de-913c-b097deaaaa8c",
+    "botId": "71ca0eea-8a63-435c-b29c-4bbd524a8ce0",
+    "botName": "E2E Dev",
+    "objective": "Create the file /tmp/paseo-chief-e2e/20261207-0650/count.txt containing the numbers 1 to 5, one per line (1, 2, 3, 4, 5).",
+    "why": "Second end-to-end check that Chief can delegate a small file-creation task with multi-line content.",
+    "inputs": [
+      "Path: /tmp/paseo-chief-e2e/20261207-0650/count.txt",
+      "Content: numbers 1 to 5, one per line"
+    ],
+    "criteria": [
+      "The file exists at that path",
+      "cat shows exactly five lines: 1, 2, 3, 4, 5 in that order, with no other text"
+    ],
+    "risk": "medium",
+    "dependsOn": [],
+    "status": "completed",
+    "contract": {
+      "plan": "Create the directory and write count.txt with 1..5, one per line, then verify with ls and cat.",
+      "scope": [
+        "/tmp/paseo-chief-e2e/20261207-0650/count.txt"
+      ],
+      "criteria": [
+        {
+          "number": 1,
+          "criterion": "",
+          "checks": [
+            "ls -l /tmp/paseo-chief-e2e/20261207-0650/count.txt"
+          ]
+        },
+        {
+          "number": 2,
+          "criterion": "",
+          "checks": [
+            "cat the file and compare; wc -l shows 5 and diff against printf '1\\n2\\n3\\n4\\n5\\n' is empty"
+          ]
+        }
+      ],
+      "riskyActions": [],
+      "risk": "medium",
+      "status": "approved",
+      "at": "2026-12-07T07:03:13.436Z"
+    },
+    "report": {
+      "summary": "Created count.txt with the numbers 1 to 5, one per line.",
+      "criteria": [
+        {
+          "criterion": "1",
+          "evidence": "ls -l shows /tmp/paseo-chief-e2e/20261207-0650/count.txt, 10 bytes",
+          "passed": true
+        },
+        {
+          "criterion": "2",
+          "evidence": "cat printed 1,2,3,4,5 on separate lines; wc -l = 5; diff against expected content is empty",
+          "passed": true
+        }
+      ],
+      "artifacts": [
+        "/tmp/paseo-chief-e2e/20261207-0650/count.txt"
+      ],
+      "notVerified": "",
+      "question": "",
+      "serviceCard": "",
+      "at": "2026-12-07T07:03:19.501Z"
+    },
+    "signals": {
+      "agentOutcome": "completed",
+      "failedTools": 0,
+      "deniedPermissions": 0,
+      "timedOut": false,
+      "outOfScopeFiles": [],
+      "missingArtifacts": [],
+      "warnings": []
+    },
+    "verification": {
+      "tier": "medium",
+      "state": "passed",
+      "note": "Checks passed in a fresh chat",
+      "evidence": [
+        "ls -l: -rw-rw-r-- 1 tuanpa tuanpa 10 /tmp/paseo-chief-e2e/20261207-0650/count.txt (exists, 10 bytes)",
+        "cat: 1\n2\n3\n4\n5 (five lines, in order, no other text)",
+        "wc -l: 5",
+        "diff against printf '1\\n2\\n3\\n4\\n5\\n': empty (DIFF_EMPTY; used process substitution in zsh, which is equivalent)"
+      ]
+    },
+    "workerAgentId": "8158bcc4-64a1-4abd-83ca-c69f1544e04f",
+    "verifyAgentId": "2c12d3d0-bf42-4764-a9bb-832fe4e8b2f6",
+    "reviewAgentId": null,
+    "reworkCount": 0,
+    "needsUser": false,
+    "question": null,
+    "note": "Checks passed in a fresh chat",
+    "createdAt": "2026-12-07T07:03:04.463Z",
+    "updatedAt": "2026-12-07T07:03:30.915Z",
+    "startedAt": "2026-12-07T07:03:04.463Z",
+    "endedAt": "2026-12-07T07:03:30.915Z",
+    "history": [
+      {
+        "at": "2026-12-07T07:03:04.463Z",
+        "from": null,
+        "to": "queued",
+        "note": "Assigned by Chief to E2E Dev"
+      },
+      {
+        "at": "2026-12-07T07:03:04.463Z",
+        "from": "queued",
+        "to": "working",
+        "note": "Started on E2E Dev"
+      },
+      {
+        "at": "2026-12-07T07:03:13.436Z",
+        "from": "working",
+        "to": "working",
+        "note": "Contract auto-approved"
+      },
+      {
+        "at": "2026-12-07T07:03:30.915Z",
+        "from": "working",
+        "to": "completed",
+        "note": "Checks passed in a fresh chat"
+      }
+    ]
+  }
+]

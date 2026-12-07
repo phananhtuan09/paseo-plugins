@@ -1,0 +1,120 @@
+[
+  {
+    "id": "2c12d3d0-bf42-4764-a9bb-832fe4e8b2f6",
+    "shortId": "2c12d3d",
+    "name": "Verify T-2 · Create the file /tmp/paseo-chief-e2e/20261207-0650/count.txt containing the numbers 1 to 5, one per line (1, 2, 3, 4, 5).",
+    "provider": "claude-2/claude-sonnet-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/71ca0eea-8a63-435c-b29c-4bbd524a8ce0/workspace",
+    "created": "3 minutes ago",
+    "createdAt": "2026-12-07T07:03:21.170Z",
+    "updatedAt": "2026-12-07T07:03:33.284Z",
+    "lastUserMessageAt": "2026-12-07T07:03:21.217Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "71ca0eea-8a63-435c-b29c-4bbd524a8ce0",
+      "paseo-bot-task": "T-2",
+      "paseo-bot-task-role": "verify"
+    },
+    "workspaceId": "wks_22a0a7f1b9f536f7"
+  },
+  {
+    "id": "8158bcc4-64a1-4abd-83ca-c69f1544e04f",
+    "shortId": "8158bcc",
+    "name": "T-2 · Create the file /tmp/paseo-chief-e2e/20261207-0650/count.txt containing the numbers 1 to 5, one per line (1, 2, 3, 4, 5).",
+    "provider": "claude-2/claude-sonnet-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/71ca0eea-8a63-435c-b29c-4bbd524a8ce0/workspace",
+    "created": "3 minutes ago",
+    "createdAt": "2026-12-07T07:03:04.505Z",
+    "updatedAt": "2026-12-07T07:03:21.130Z",
+    "lastUserMessageAt": "2026-12-07T07:03:04.554Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "71ca0eea-8a63-435c-b29c-4bbd524a8ce0",
+      "paseo-bot-task": "T-2",
+      "paseo-bot-task-role": "worker"
+    },
+    "workspaceId": "wks_22a0a7f1b9f536f7"
+  },
+  {
+    "id": "74546950-7013-4602-a3a9-75e972f9d6be",
+    "shortId": "7454695",
+    "name": "Verify T-1 · Create the file /tmp/paseo-chief-e2e/20261207-0650/hello.txt containing exactly \"hi\" (no extra text).",
+    "provider": "claude-2/claude-sonnet-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/71ca0eea-8a63-435c-b29c-4bbd524a8ce0/workspace",
+    "created": "4 minutes ago",
+    "createdAt": "2026-12-07T07:02:19.217Z",
+    "updatedAt": "2026-12-07T07:02:29.898Z",
+    "lastUserMessageAt": "2026-12-07T07:02:19.266Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "71ca0eea-8a63-435c-b29c-4bbd524a8ce0",
+      "paseo-bot-task": "T-1",
+      "paseo-bot-task-role": "verify"
+    },
+    "workspaceId": "wks_22a0a7f1b9f536f7"
+  },
+  {
+    "id": "f4eb7d30-328b-4897-a634-740e9ab7c740",
+    "shortId": "f4eb7d3",
+    "name": "T-1 · Create the file /tmp/paseo-chief-e2e/20261207-0650/hello.txt containing exactly \"hi\" (no extra text).",
+    "provider": "claude-2/claude-sonnet-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/71ca0eea-8a63-435c-b29c-4bbd524a8ce0/workspace",
+    "created": "4 minutes ago",
+    "createdAt": "2026-12-07T07:02:06.983Z",
+    "updatedAt": "2026-12-07T07:02:19.172Z",
+    "lastUserMessageAt": "2026-12-07T07:02:07.042Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "71ca0eea-8a63-435c-b29c-4bbd524a8ce0",
+      "paseo-bot-task": "T-1",
+      "paseo-bot-task-role": "worker"
+    },
+    "workspaceId": "wks_22a0a7f1b9f536f7"
+  },
+  {
+    "id": "30d93cf0-27a0-46de-913c-b097deaaaa8c",
+    "shortId": "30d93cf",
+    "name": "Chief",
+    "provider": "claude-2/claude-sonnet-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/chief/workspace",
+    "created": "5 minutes ago",
+    "createdAt": "2026-12-07T07:01:42.124Z",
+    "updatedAt": "2026-12-07T07:04:30.300Z",
+    "lastUserMessageAt": "2026-12-07T07:04:28.174Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "chief"
+    },
+    "workspaceId": "wks_69fe3196d312a184"
+  }
+]
