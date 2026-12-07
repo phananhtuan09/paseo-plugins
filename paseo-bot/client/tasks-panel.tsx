@@ -168,6 +168,7 @@ function TaskCard({
                   </View>
                 ) : null}
                 {task.report.artifacts.length > 0 ? <Detail label="Files" value={task.report.artifacts.join(", ")} mono /> : null}
+                {task.report.serviceCard ? <Detail label="Service card" value={task.report.serviceCard} mono /> : null}
                 {task.report.notVerified ? <Detail label="Not verified" value={task.report.notVerified} /> : null}
               </View>
             ) : (
@@ -279,11 +280,11 @@ export function TasksPanel(props: PluginAgentPanelProps) {
     navigation?.openAgent({ agentId });
   };
 
-  const renderGroup = (label: string, entries: Task[]) =>
-    entries.length > 0 ? (
-      <View style={{ gap: 8 }}>
-        <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12, fontWeight: "600", marginTop: 4 }}>{label}</Text>
-        {entries.map((task) => (
+  const renderGroup = (label: string, entries: Task[]) => (
+    <View style={{ gap: 8 }}>
+      <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12, fontWeight: "600", marginTop: 4 }}>{label}</Text>
+      {entries.length > 0 ? (
+        entries.map((task) => (
           <TaskCard
             key={task.id}
             task={task}
@@ -295,9 +296,12 @@ export function TasksPanel(props: PluginAgentPanelProps) {
             }}
             onOpenChat={task.workerAgentId && navigation ? () => navigation.openAgent({ agentId: task.workerAgentId as string }) : undefined}
           />
-        ))}
-      </View>
-    ) : null;
+        ))
+      ) : (
+        <Muted small>No tasks.</Muted>
+      )}
+    </View>
+  );
 
   return (
     <UiContext.Provider value={ui}>
