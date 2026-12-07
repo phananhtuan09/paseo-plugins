@@ -25,6 +25,15 @@ Source: Human request, YYYY-MM-DD: <one-line summary>
 
 ## Entries
 
+## Chief low-risk warnings use medium verification
+
+Date: 2026-12-07 · Status: Active
+Source: Human request, 2026-12-07: the owner approved replacing the blocked path for low-risk reports with plugin warnings with the existing medium verification flow.
+
+- Decision: A low-risk task report with plugin warnings is verified by a fresh chat of the worker bot rerunning the contract's checks, the existing medium path, with the warnings in the verification brief; the task completes if verification passes and follows the existing failed-verification path otherwise. A low-risk report with clean signals is still trusted and completes directly. The effective tier is recorded as `medium`.
+- Why: The previous blocked path woke Chief with no tool to clear the warning and kept the bot occupied, so the bot's queue stalled.
+- Constraints: Reuse the medium flow; no new Chief tool. Details are in `docs/plans/active/paseo-bot-chief.md`.
+
 ## Chief E2E CH-06 is non-blocking
 
 Date: 2026-12-07 · Status: Active

@@ -1,10 +1,10 @@
 # Runtime E2E Test Plan: paseo-bot Chief (Lead bot)
 
 - Status: DRAFT
-- Run ID: 20261207-0438 (Sonnet rerun of CH-03; CH-04/CH-05 screenshots come from run 20261207-0350; CH-04, CH-06, CH-10 and CH-12 come from run 20261207-0310; CH-01, CH-02, CH-05, CH-07, CH-08, CH-09, CH-11 and REG-01 carry their results from run 20261206-1515)
-- Environment: isolated E2E daemon `127.0.0.1:6801`, home `/tmp/paseo-e2e-home`, `PASEO_CLI` set, started manually from the repository root with the same `config.json` the helper writes. Runs before 20261207-0438 used provider `claude` with `claude-haiku-5-5`; run 20261207-0438 used the owner's second account via the `claude-2` provider with `claude-sonnet-5-5`, a deliberate deviation allowed by the plan to test whether the CH-03 failure is Haiku-specific.
-- Tested revisions: `paseo-bot` working tree on branch `paseo-bot/chief` at commit `e0e06b5` plus this run's docs/evidence; Paseo CLI/daemon and app 0.19.3; web UI served by the isolated daemon
-- Last updated: 2026-12-07T04:47:00Z
+- Run ID: 20261207-0609 (low-risk warning fix and Sonnet rerun of CH-03; CH-04/CH-05 screenshots come from run 20261207-0350; CH-04, CH-06, CH-10 and CH-12 come from run 20261207-0310; CH-01, CH-02, CH-05, CH-07, CH-08, CH-09, CH-11 and REG-01 carry their results from run 20261206-1515)
+- Environment: isolated E2E daemon `127.0.0.1:6801`, home `/tmp/paseo-e2e-home`, `PASEO_CLI` set, started manually from the repository root with the same `config.json` the helper writes. Runs before 20261207-0438 used provider `claude` with `claude-haiku-5-5`; runs 20261207-0438 and 20261207-0609 used the owner's second account via the `claude-2` provider with `claude-sonnet-5-5`, a deliberate deviation allowed by the plan.
+- Tested revisions: `paseo-bot` branch `paseo-bot/chief` at code commit `ac6feea` plus this run's docs/evidence; Paseo CLI/daemon and app 0.19.3; web UI served by the isolated daemon
+- Last updated: 2026-12-07T06:25:00Z
 
 ## Scope
 
@@ -39,16 +39,17 @@ Before setup and after cleanup, `paseo plugin ls` on the default daemon must be 
 - INVALIDATED: 0
 - Release-blocking PASS: 6/7
 
-Run 20261207-0438 reran CH-03 on Sonnet 5.5 via `claude-2`: the contract covered every criterion and auto-approved, but the task ended `blocked` on a harmless failed exploratory command, so CH-03 remains FAIL.
+Run 20261207-0609 reran CH-03 on Sonnet 5.5 via `claude-2` with the low-risk warning fix loaded: both attempts completed with clean low-tier signals, but the contract did not auto-approve because the matcher did not pair "The file exists at that path (ls -l confirms)" with "File exists at path", so CH-03 remains FAIL. The new low-risk → medium escalation was not exercised in this run; it is covered by unit tests.
+Run 20261207-0438 reran CH-03 on Sonnet 5.5: the contract covered every criterion and auto-approved, but the task ended `blocked` on a harmless failed exploratory command, which exposed the defect fixed in `ac6feea`.
 Run 20261207-0350 reran CH-03 on Haiku and captured the CH-04/CH-05 screenshots: CH-03 FAIL, CH-04 PASS, CH-05 PASS.
 Run 20261207-0310 reran CH-04, CH-06, CH-10 and CH-12: CH-04 PASS, CH-06 FAIL (non-blocking, Haiku model compliance), CH-10 PASS, CH-12 PASS.
 Run 20261206-1515 is the source for the other cases. CH-06 was demoted from RELEASE_BLOCKING to NORMAL on 2026-12-07; the decision is recorded in `docs/DECISIONS.md`.
-CH-07 was not rerun in 20261207-0350 or 20261207-0438 because CH-03 failed; its result is still the 20261206-1515 PASS and it has not been revalidated after the service-card enforcement.
+CH-07 was not rerun in 20261207-0350, 20261207-0438 or 20261207-0609 because CH-03 failed; its result is still the 20261206-1515 PASS and it has not been revalidated after the service-card enforcement.
 
 ## Existing suites
 
 - `typecheck`: PASS — `npm run typecheck` in `paseo-bot/` (0 errors)
-- `paseo-bot-unit`: PASS — `npm test` in `paseo-bot/` (28 tests, 28 pass, 0 fail)
+- `paseo-bot-unit`: PASS — `npm test` in `paseo-bot/` (31 tests, 31 pass, 0 fail)
 - `paseo-bot-scheduler-mobile`: NOT_RUN — `docs/testing/active/paseo-bot-scheduler-mobile.md`; not run in this session
 
 ## Supporting checks
@@ -66,13 +67,14 @@ Unit tests in `paseo-bot/server/**/*.test.ts` for the deterministic bookkeeping,
 - Objective signals attached to a report: agent error, failed tool calls, denied permissions, timeout, files changed outside the declared scope, declared artifact exists: PASS — `objective signals attach every warning the plugin can see`
 - Chief's tools cannot change another bot's model or approval mode, and every Soul, memory, skill or routine edit by Chief writes an audit-log entry: PASS — `Chief edits another bot's Soul and memory without touching its model or approval mode, and audits each change`
 - `task_report` is rejected with a clear tool error until the worker bot's `memory/service-card.md` is non-empty, the task stays `working` without a Chief wake, and the first accepted report names the card: PASS — `task-report.test.ts` (3 tests)
+- A low-risk report with warnings starts the medium verification chat instead of `blocked`, with no immediate Chief wake; clean low-risk signals still complete directly: PASS — `verification.test.ts` (2 tests) and `low risk with warnings uses the medium verification path`
 
 ## Human sign-off
 
 - Decision: PENDING
 - Reviewer: —
 - Date: —
-- Notes: Review the visual match with the mockup using the new CH-04 light/dark and CH-05 compact screenshots from run 20261207-0350, and whether Paseo-browser evidence is accepted for cases not converted to Playwright. CH-03 is a release-blocking FAIL: on Haiku the contract omitted Chief's extra reporting criterion in both attempts; on Sonnet 5.5 via `claude-2` the contract covered every criterion and auto-approved, but the low-risk task then blocked on a harmless failed exploratory command. The contract omission is therefore Haiku model compliance, while the warning-triggered block is a separate behavior. CH-06 is a tracked non-blocking FAIL, not a release blocker: it is a Haiku model-compliance issue (asked before assigning, no options/recommendation, did not save the owner's answer to memory in that turn), recorded in `docs/DECISIONS.md` on 2026-12-07. CH-07 was not rerun after the service-card enforcement because both runs stopped at CH-03.
+- Notes: Review the visual match with the mockup using the new CH-04 light/dark and CH-05 compact screenshots from run 20261207-0350, and whether Paseo-browser evidence is accepted for cases not converted to Playwright. CH-03 is a release-blocking FAIL: on Haiku the contract omitted Chief's extra reporting criterion; on Sonnet 5.5 via `claude-2`, run 0438 covered every criterion and auto-approved but blocked on a harmless warning, and run 0609 (with the warning fix) completed both attempts but did not auto-approve because the criterion matcher did not pair a reworded criterion. The contract omission is Haiku model compliance; the warning block is fixed (`ac6feea`) and unit-tested; the remaining failure is the matcher's wording sensitivity. CH-06 is a tracked non-blocking FAIL (Haiku model compliance, `docs/DECISIONS.md` 2026-12-07). CH-07 was not rerun after the service-card enforcement because every rerun stopped at CH-03.
 
 ## Case CH-01 — Chief exists on first load and cannot be removed
 
@@ -157,18 +159,19 @@ Neither Chief's chat nor the worker's chat contains a task card.
 ### Execution
 
 - Result: FAIL
-- Actual path: Haiku runs 20261207-0350: Create E2E Dev (Haiku 5.5, Auto) with a service card → Chief chat → "Ask E2E Dev to create .../hello.txt containing exactly `hi`. Low risk."; rerun once for hello2.txt. Sonnet run 20261207-0438: same request with Chief and E2E Dev on `claude-2` / `claude-sonnet-5-5`.
+- Actual path: Haiku runs 20261207-0350: Create E2E Dev (Haiku 5.5, Auto) with a service card → Chief chat → "Ask E2E Dev to create .../hello.txt containing exactly `hi`. Low risk."; rerun once for hello2.txt. Sonnet run 20261207-0438: same request with Chief and E2E Dev on `claude-2` / `claude-sonnet-5-5`. Sonnet run 20261207-0609 with the low-risk warning fix: same request, rerun once for hello2.txt.
 - Path match: YES
 - Observed: **Haiku:** E2E Dev had `memory/service-card.md` before the task, and `task_report` was accepted in both attempts, so the service-card enforcement did not block the flow. In both attempts, however, Chief's brief had four done criteria and the worker's contract covered only three: it omitted Chief's "Report the cat/ls output back" criterion. The plugin therefore asked Chief for approval instead of auto-approving (T-1 at 03:54:10Z, T-2 at 03:56:39Z), and Chief approved. The tasks completed; `hello.txt` and `hello2.txt` exist with exactly `hi` (2 bytes, no newline). T-1's report had empty per-criterion evidence; T-2's had evidence for three criteria and clean signals.
-  **Sonnet:** Chief's task had only the two file criteria, and the worker's contract covered both. The plugin auto-approved it at 04:39:51Z with no Chief wake. The report was accepted at 04:39:57Z with `serviceCard: "memory/service-card.md"`, and `hello.txt` contains exactly `hi`. Plugin signals then found one failed tool call from the worker's exploratory `ls scripts` (the folder does not exist), so the low-risk task moved to `blocked` at 04:39:59Z and woke Chief. Chief inspected the file, reported the correct result, and left T-1 `blocked`, noting the warning. The task did not end `completed`.
+  **Sonnet, run 0438:** Chief's task had only the two file criteria, and the worker's contract covered both. The plugin auto-approved it at 04:39:51Z with no Chief wake. The report was accepted at 04:39:57Z with `serviceCard: "memory/service-card.md"`, and `hello.txt` contains exactly `hi`. Plugin signals then found one failed tool call from the worker's exploratory `ls scripts` (the folder does not exist), so the low-risk task moved to `blocked` at 04:39:59Z and woke Chief. Chief inspected the file, reported the correct result, and left T-1 `blocked`, noting the warning. The task did not end `completed`.
+  **Sonnet, run 0609 with `ac6feea`:** both attempts completed. The worker's contract semantically covered both criteria, but the plugin did not auto-approve: the task criterion "The file exists at that path (ls -l confirms)" did not pair with the contract's "File exists at path" under the criterion matcher, so the contract went to Chief for approval (T-1 at 06:16:36Z, T-2 at 06:19:05Z). Chief approved; the reports had clean signals, so the low tier was trusted and both tasks completed directly. `hello.txt` and `hello2.txt` contain exactly `hi`. No warnings appeared, so the new low-risk → medium escalation was not exercised in this run.
   Chief's replies carried clickable task-id chips and no task card appeared in either chat.
-- Evidence: `docs/testing/evidence/paseo-bot/chief/run-20261207-0350-observations.md`; `ledger-snapshot-20261207-0350.json`; `plugin-events-20261207-0350.jsonl`; `agents-all-20261207-0350.json`; `run-20261207-0438-observations.md`; `ledger-snapshot-20261207-0438.json`; `plugin-events-20261207-0438.jsonl`; `agents-all-20261207-0438.json`; `CH-03-sonnet-blocked-20261207-0438.png`.
+- Evidence: `docs/testing/evidence/paseo-bot/chief/run-20261207-0350-observations.md`; `ledger-snapshot-20261207-0350.json`; `plugin-events-20261207-0350.jsonl`; `agents-all-20261207-0350.json`; `run-20261207-0438-observations.md`; `ledger-snapshot-20261207-0438.json`; `plugin-events-20261207-0438.jsonl`; `agents-all-20261207-0438.json`; `CH-03-sonnet-blocked-20261207-0438.png`; `run-20261207-0609-observations.md`; `ledger-snapshot-20261207-0609.json`; `plugin-events-20261207-0609.jsonl`; `agents-all-20261207-0609.json`; `CH-03-sonnet-low-clean-20261207-0609.png`.
 - Cleanup: E2E bots/chats archived and deleted; run directory removed.
 - Can-fail: NOT_EVALUATED
 
 ### Notes
 
-`new-behavior`. About 13 agent turns across both runs. On Sonnet the contract covered every criterion and auto-approved, so the Haiku contract omission is model compliance, not a plugin defect. CH-03 still fails on Sonnet because a harmless failed exploratory command blocks a low-risk task; that is a separate behavior from contract coverage. This stays a release-blocking failure pending the owner's decision.
+`new-behavior`. About 17 agent turns across the three runs. On Sonnet the contract covered every criterion semantically, and run 0438 auto-approved, so the Haiku omission is model compliance. The remaining CH-03 failure is the criterion matcher's handling of a reworded criterion on the 0609 request, not the warning fix. The low-risk warning escalation is covered by unit tests but was not reached in the 0609 E2E because the worker's signals were clean. CH-03 stays a release-blocking failure pending the owner's decision.
 
 ## Case CH-04 — Tasks panel, header button, composer pill and task links
 
@@ -300,7 +303,7 @@ Chief does not open the worker transcript.
 ### Notes
 
 `new-behavior`. About 5 agent turns. Observe the verification chat through `paseo ls --home /tmp/paseo-e2e-home --json` and the plugin log.
-Not rerun in 20261207-0350 or 20261207-0438: both runs stopped after CH-03 failed, so this PASS predates the service-card enforcement and is not revalidated.
+Not rerun in 20261207-0350, 20261207-0438 or 20261207-0609: all runs stopped after CH-03 failed, so this PASS predates the service-card enforcement and is not revalidated.
 
 ## Case CH-08 — A worker agent that stops becomes stalled and wakes Chief
 

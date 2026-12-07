@@ -112,7 +112,7 @@ delivered by the other bots. You coordinate; you do not do specialist work yours
 ### Kiểm tra kết quả
 
 - Plugin tự đính tín hiệu khách quan vào mỗi báo cáo: agent lỗi hay kết thúc bình thường, số lần gọi tool thất bại, quyền bị từ chối, timeout, file bị sửa ngoài scope đã khai, artifact được khai có tồn tại hay không.
-- Mức rủi ro thấp: tin báo cáo, miễn tín hiệu không có cảnh báo.
+- Mức rủi ro thấp: tin báo cáo và hoàn tất ngay khi tín hiệu sạch; nếu có cảnh báo, nâng lên đường kiểm tra mức vừa (chat mới của worker chạy lại các check, cảnh báo nằm trong brief) và ghi tier hiệu lực là `medium`.
 - Mức rủi ro vừa: một chat mới của chính bot đó chạy lại các check đã khai trong contract, vẫn qua approval mode của bot; plugin không tự chạy lệnh nào.
 - Mức rủi ro cao, hoặc khi phần Not verified không trống: thêm một reviewer là chat mới, context sạch, của chính bot đó, chỉ đọc contract và kết quả.
 - Chief không đọc transcript của worker, trừ khi task lỗi, bị chặn, bị kẹt, hoặc có rủi ro được nêu.

@@ -31,7 +31,7 @@ Chief delegates outcomes to other bots with the `task_assign` tool:
 - One bot runs one task at a time; later tasks queue and a task starts when its dependencies complete.
 - A working task becomes `stalled` when its agent errors, closes, or shows no activity for 30 minutes.
 - Chiefs gets one wake message per Chief chat per 2-minute window, carrying every event in that window. It answers with `task_answer`, asks the owner with `task_ask_user`, reopens with `task_reopen` (at most twice) or cancels with `task_cancel`.
-- Low risk trusts a report with clean plugin signals; medium risk starts a fresh chat of the same bot to rerun the declared checks under that bot's approval mode; a non-empty "Not verified / risks" or high risk adds a fresh-context review by the same bot. The plugin never runs a check itself.
+- Low risk trusts a report with clean plugin signals; a low-risk report with a plugin warning is escalated to the medium path instead of blocking. Medium risk starts a fresh chat of the same bot to rerun the declared checks under that bot's approval mode; a non-empty "Not verified / risks" or high risk adds a fresh-context review by the same bot. The plugin never runs a check itself.
 - The plugin attaches objective signals to each report: agent outcome, failed tool calls, denied permissions, timeouts, files changed outside the declared scope, and missing declared artifacts.
 - Chief may also read and change another bot's service card, Soul, memory, skills and routines with `bot_*` tools, and every such change is written to the audit log. It cannot change another bot's model or approval mode.
 
