@@ -16,6 +16,7 @@ import {
   finishWorkerTurn,
   notePermissionDenied,
   overviewFor,
+  archiveTask,
   reconcileTasks,
   setTaskNotifier,
   stopWakes,
@@ -183,6 +184,8 @@ export default function contribute(server: PluginServerContext) {
     }
     return overviewFor(paseo);
   });
+
+  handle(rpc.taskArchive, ({ taskId }, { paseo }) => archiveTask(paseo, taskId));
 
   handle(rpc.skillList, ({ botId }) => ({ skills: listSkills(botId) }));
   handle(rpc.skillSave, ({ botId, skill, previousName }) => {

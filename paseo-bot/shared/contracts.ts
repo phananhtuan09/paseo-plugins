@@ -368,6 +368,8 @@ export const taskSchema = z.object({
   startedAt: z.string().nullable(),
   endedAt: z.string().nullable(),
   history: z.array(taskHistorySchema),
+  /** Set when the owner deleted the task; it stays in the ledger file but is hidden everywhere. */
+  archivedAt: z.string().nullable().optional(),
 });
 export type Task = z.infer<typeof taskSchema>;
 
@@ -384,6 +386,12 @@ export const taskOverview = defineRpc({
   name: "task.overview",
   input: z.object({}),
   output: z.object({ tasks: z.array(taskSchema), chats: z.array(chiefChatSchema) }),
+});
+
+export const taskArchive = defineRpc({
+  name: "task.archive",
+  input: z.object({ taskId: z.string() }),
+  output: z.object({ taskId: z.string(), archivedChats: z.number().int(), failedChats: z.array(z.string()) }),
 });
 
 export const chiefRestore = defineRpc({

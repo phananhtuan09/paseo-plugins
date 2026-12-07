@@ -18,6 +18,8 @@ import {
   TASK_STATUSES,
   transition,
   verificationTier,
+  harnessBlocked,
+  visibleTasks,
 } from "./task-logic.ts";
 
 function task(overrides: Partial<Task> = {}): Task {
@@ -147,7 +149,8 @@ test("low risk with warnings uses the medium verification path", () => {
       at: "2026-12-06T10:10:00.000Z",
     },
   });
-  assert.equal(verificationTier(flagged, clean), "high");
+  assert.equal(verificationTier(flagged, clean), "low");
+  assert.equal(verificationTier({ ...flagged, risk: "medium" }, clean), "medium");
 });
 
 test("a task can be reopened at most twice", () => {
@@ -342,4 +345,23 @@ test("numbered contracts cover all criteria even when the worker text differs", 
     ],
   });
   assert.equal(contractAutoApproves(long, missing), false);
+});
+
+test("a tool call the harness blocked before running is not a failed tool call", () => {
+  const blocked = {
+    type: "tool_result",
+    content: "<tool_use_error>Blocked: standalone sleep 45. To wait for a condition, use Monitor.</tool_use_error>",
+    is_error: true,
+  };
+  assert.equal(harnessBlocked(blocked), true);
+  assert.equal(harnessBlocked(blocked.content), true);
+  assert.equal(harnessBlocked({ type: "tool_result", content: "Exit code 1\nnpm ERR!", is_error: true }), false);
+  assert.equal(harnessBlocked({ type: "tool_result", content: "<tool_use_error>InputValidationError: x</tool_use_error>" }), false);
+  assert.equal(harnessBlocked(null), false);
+});
+
+test("deleted tasks are hidden from the visible list", () => {
+  const kept = task({ id: "T-1" });
+  const deleted = task({ id: "T-2", status: "completed", archivedAt: "2026-12-07T15:00:00.000Z" });
+  assert.deepEqual(visibleTasks([kept, deleted]).map((entry) => entry.id), ["T-1"]);
 });

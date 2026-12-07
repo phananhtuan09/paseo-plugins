@@ -10,7 +10,9 @@ import type { Task, TaskSignals } from "../shared/contracts.ts";
 process.env.PASEO_HOME = mkdtempSync(join(tmpdir(), "paseo-bot-verify-test-"));
 
 const { createBotRecord, ROOT } = await import("./store.ts");
-const { beginVerification, readTasks, recordContract } = await import("./tasks.ts");
+const { archiveTask, beginVerification, readTasks, recordContract } = await import("./tasks.ts");
+const { waitForRun } = await import("./routines.ts");
+const { writeRuns, readRuns } = await import("./store.ts");
 
 function task(botId: string, overrides: Partial<Task> = {}): Task {
   return {
@@ -171,4 +173,113 @@ test("low risk with clean signals still completes directly", async () => {
   assert.equal(stored.verifyAgentId, null);
   assert.equal(fake.created.length, 0);
   assert.equal(stored.history.some((entry) => entry.to === "blocked"), false);
+});
+
+test("low risk with a Not verified note and clean signals still completes directly", async () => {
+  const dev = bot();
+  const base = task(dev.id, { status: "working" });
+  const current = task(dev.id, { status: "working", report: { ...base.report!, notVerified: "Only checked on macOS" } });
+  ledger([current]);
+  const fake = fakePaseo();
+
+  await beginVerification(fake.paseo, current.id, signals([]));
+
+  const stored = readTasks()[0];
+  assert.equal(stored.status, "completed");
+  assert.equal(stored.verification.tier, "low");
+  assert.equal(fake.created.length, 0, "no verify or review chat");
+});
+
+function archivingPaseo(failing: string[] = []) {
+  const archived: string[] = [];
+  const paseo = {
+    agents: {
+      ref: (id: string) => ({
+        archive: async () => {
+          if (failing.includes(id)) throw new Error("archive failed");
+          archived.push(id);
+          return { archivedAt: "now" };
+        },
+      }),
+    },
+  } as unknown as PaseoApi;
+  return { paseo, archived };
+}
+
+test("deleting a completed task hides it and archives its worker, verify and review chats", async () => {
+  const dev = bot();
+  const done = task(dev.id, { status: "completed", verifyAgentId: "verify-1", reviewAgentId: "review-1" });
+  ledger([done]);
+  const fake = archivingPaseo();
+
+  const result = await archiveTask(fake.paseo, done.id);
+
+  assert.deepEqual(fake.archived.sort(), ["review-1", "verify-1", "worker-1"]);
+  assert.equal(result.archivedChats, 3);
+  assert.deepEqual(result.failedChats, []);
+  const stored = readTasks()[0];
+  assert.equal(stored.status, "completed");
+  assert.ok(stored.archivedAt, "kept in the ledger with archivedAt");
+});
+
+test("deleting still hides the task when a chat cannot be archived, and reports that chat", async () => {
+  const dev = bot();
+  const done = task(dev.id, { status: "canceled" });
+  ledger([done]);
+  const fake = archivingPaseo(["worker-1"]);
+
+  const result = await archiveTask(fake.paseo, done.id);
+
+  assert.deepEqual(result.failedChats, ["worker-1"]);
+  assert.ok(readTasks()[0].archivedAt);
+});
+
+test("an active task cannot be deleted", async () => {
+  const dev = bot();
+  const active = task(dev.id, { status: "working" });
+  ledger([active]);
+  const fake = archivingPaseo();
+
+  await assert.rejects(archiveTask(fake.paseo, active.id), /Cancel it first/);
+  assert.equal(fake.archived.length, 0);
+  assert.equal(readTasks()[0].archivedAt, undefined);
+});
+
+test("routine_wait waits for the run's chat and returns its last message", async () => {
+  const dev = bot();
+  writeRuns(dev.id, [
+    {
+      id: "run-1",
+      routineId: "r-1",
+      routineName: "Daily",
+      startedAt: "2026-12-07T14:44:00.000Z",
+      endedAt: null,
+      status: "running",
+      agentId: "run-chat",
+      note: null,
+    },
+  ]);
+  const waits: number[] = [];
+  const paseo = {
+    agents: {
+      ref: () => ({
+        waitForFinish: async (ms: number) => {
+          waits.push(ms);
+          return { status: "idle", final: null, error: null, lastMessage: "6 repos" };
+        },
+        refresh: async () => ({ id: "run-chat" }),
+        archivedAt: null,
+        pendingPermissions: [],
+        status: "idle",
+      }),
+    },
+  } as unknown as PaseoApi;
+
+  const result = await waitForRun(paseo, dev.id, "run-1", 120_000);
+
+  assert.equal(waits[0], 120_000, "waits for the run, not a fixed sleep");
+  assert.equal(result.finished, true);
+  assert.equal(result.run.status, "done");
+  assert.equal(result.lastMessage, "6 repos");
+  assert.equal(readRuns(dev.id)[0].status, "done");
 });

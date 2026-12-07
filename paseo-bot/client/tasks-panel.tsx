@@ -5,17 +5,18 @@ import {
   useRpc,
 } from "@getpaseo/plugin/client";
 import { Icon, ScrollView } from "@getpaseo/plugin/client/ui";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Pressable, Text, View, type ScrollView as NativeScrollView } from "react-native";
 import { z } from "zod";
-import { taskOverview, type Task, type TaskStatus } from "../shared/contracts";
+import { taskArchive, taskOverview, type Task, type TaskStatus } from "../shared/contracts";
 import { getPluginClient } from "./client-ref";
 import { openTasksPanel } from "./tasks-nav";
 import { focusTask, subscribeTaskFocus, taskFocusFor } from "./tasks-focus";
 import {
   Badge,
   Body,
+  ConfirmModal,
   IconButton,
   Muted,
   UiContext,
@@ -59,6 +60,7 @@ function TaskCard({
   onToggle,
   onRef,
   onOpenChat,
+  onDelete,
 }: {
   task: Task;
   expanded: boolean;
@@ -66,6 +68,7 @@ function TaskCard({
   onToggle: () => void;
   onRef: (y: number) => void;
   onOpenChat?: () => void;
+  onDelete?: () => void;
 }) {
   const { theme, compact } = useUi();
   const state = STATE[task.status];
@@ -139,6 +142,12 @@ function TaskCard({
           />
           {task.reworkCount > 0 ? <Muted small>Reworked {task.reworkCount}×</Muted> : null}
           <View style={{ flex: 1 }} />
+          {onDelete ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={`Delete task ${task.id}`} onPress={onDelete} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 4 }}>
+              <Icon name="Trash2" size={12} color={theme.colors.foregroundMuted} />
+              <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>Delete</Text>
+            </Pressable>
+          ) : null}
           {onOpenChat ? (
             <Pressable accessibilityRole="button" accessibilityLabel={`Open ${task.botName} chat`} onPress={onOpenChat} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 4 }}>
               <Icon name="ExternalLink" size={12} color={theme.colors.foregroundMuted} />
@@ -222,7 +231,16 @@ export function TasksPanel(props: PluginAgentPanelProps) {
   const { theme, layout, workspaceId, params, tab, navigation } = props;
   const ui = useMemo(() => ({ theme, compact: layout.compact }), [theme, layout.compact]);
   const read = useRpc(taskOverview);
+  const archive = useRpc(taskArchive);
   const overview = useQuery({ queryKey: ["paseo-bot", "tasks"], queryFn: () => read({}), refetchInterval: 3000 });
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const remove = useMutation({
+    mutationFn: (taskId: string) => archive({ taskId }),
+    onSuccess: (result) => {
+      if (result.failedChats.length === 0) setDeleting(null);
+      void overview.refetch();
+    },
+  });
   const agentId = params.agentId;
   const focusState = useSyncExternalStore(
     subscribeTaskFocus,
@@ -295,6 +313,7 @@ export function TasksPanel(props: PluginAgentPanelProps) {
               positions.current[task.id] = y;
             }}
             onOpenChat={task.workerAgentId && navigation ? () => navigation.openAgent({ agentId: task.workerAgentId as string }) : undefined}
+            onDelete={task.status === "completed" || task.status === "canceled" ? () => setDeleting(task.id) : undefined}
           />
         ))
       ) : (
@@ -324,6 +343,24 @@ export function TasksPanel(props: PluginAgentPanelProps) {
           {renderGroup("Active", groups.active)}
           {renderGroup("Done", groups.done)}
         </ScrollView>
+        <ConfirmModal
+          open={deleting !== null}
+          title={`Delete task ${deleting ?? ""}?`}
+          message="The task disappears from this panel and from Chief's task list, and its worker, verify and review chats are archived."
+          confirmLabel="Delete task"
+          pending={remove.isPending}
+          error={
+            remove.error ??
+            (remove.data && remove.data.failedChats.length > 0
+              ? new Error(`The task was deleted, but ${remove.data.failedChats.length} of its chats could not be archived.`)
+              : undefined)
+          }
+          onConfirm={() => deleting && remove.mutate(deleting)}
+          onClose={() => {
+            setDeleting(null);
+            remove.reset();
+          }}
+        />
       </View>
     </UiContext.Provider>
   );

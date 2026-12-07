@@ -81,6 +81,9 @@ export const groupOf = (status: TaskStatus): "attention" | "active" | "done" => 
 export const isTerminal = (status: TaskStatus): boolean =>
   status === "completed" || status === "canceled";
 
+/** Tasks the owner has not deleted; deleted tasks stay in the ledger file only. */
+export const visibleTasks = (tasks: readonly Task[]): Task[] => tasks.filter((task) => !task.archivedAt);
+
 export function nextTaskId(ids: readonly string[]): string {
   let max = 0;
   for (const id of ids) {
@@ -116,10 +119,26 @@ export function effectiveRisk(task: Task, asked: TaskRisk): TaskRisk {
   return RISK_RANK[asked] >= RISK_RANK[task.risk] ? asked : task.risk;
 }
 
-/** Low risk is trusted only when the plugin signals are clean; warnings use the medium verification path. */
+/**
+ * The tier follows the task's risk. Low risk is trusted only when the plugin signals are clean;
+ * warnings use the medium verification path. "Not verified" goes to Chief and does not raise it.
+ */
 export function verificationTier(task: Task, signals: TaskSignals): TaskRisk {
-  const tier: TaskRisk = task.report?.notVerified ? "high" : task.risk;
-  return tier === "low" && signals.warnings.length > 0 ? "medium" : tier;
+  return task.risk === "low" && signals.warnings.length > 0 ? "medium" : task.risk;
+}
+
+/**
+ * A tool call the agent harness refused before running it, such as Claude Code blocking a
+ * standalone `sleep`. Nothing ran, so it is not a failed tool call.
+ */
+export function harnessBlocked(error: unknown): boolean {
+  const text =
+    typeof error === "string"
+      ? error
+      : error && typeof error === "object" && typeof (error as { content?: unknown }).content === "string"
+        ? (error as { content: string }).content
+        : "";
+  return /^\s*<tool_use_error>\s*Blocked:/.test(text);
 }
 
 export function summarizeTasks(tasks: readonly Task[]) {

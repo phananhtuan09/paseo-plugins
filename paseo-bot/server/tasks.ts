@@ -24,6 +24,8 @@ import {
   criterionText,
   effectiveRisk,
   groupOf,
+  harnessBlocked,
+  isTerminal,
   nextTaskId,
   parseTaskReport,
   planWake,
@@ -34,6 +36,7 @@ import {
   summarizeTasks,
   transition,
   verificationTier,
+  visibleTasks,
 } from "./task-logic";
 
 const TASKS_FILE = join(ROOT, "tasks.json");
@@ -560,7 +563,7 @@ export async function collectSignals(
       for (const entry of page.entries) {
         if (entry.timestamp < since) continue;
         if (entry.item.type === "tool_call") {
-          if (entry.item.status === "failed") failed += 1;
+          if (entry.item.status === "failed" && !harnessBlocked(entry.item.error)) failed += 1;
           const detail = entry.item.detail;
           const filePath = detail.type === "edit" || detail.type === "write" ? detail.filePath : null;
           if (filePath) {
@@ -768,7 +771,7 @@ export async function recordVerification(
     },
     updatedAt: new Date().toISOString(),
   }));
-  if (passed.verification.tier === "high" || passed.report?.notVerified) {
+  if (passed.verification.tier === "high") {
     await startReview(paseo, passed);
     return getTask(passed.id);
   }
@@ -984,6 +987,36 @@ export async function cancelTask(paseo: PaseoApi | null, taskId: string): Promis
   return updateTask(taskId, (current) => ({ ...transition(current, "canceled", "Canceled by the owner", new Date()), needsUser: false }));
 }
 
+/**
+ * Deletes a finished task for the owner: it is hidden from the panel, the pill and task_list but
+ * stays in the ledger file, and the worker, verify and review chats the plugin opened for it are
+ * archived.
+ */
+export async function archiveTask(
+  paseo: PaseoApi | null,
+  taskId: string,
+): Promise<{ taskId: string; archivedChats: number; failedChats: string[] }> {
+  const task = getTask(taskId);
+  if (task.archivedAt) return { taskId, archivedChats: 0, failedChats: [] };
+  if (!isTerminal(task.status)) {
+    throw new UsageError(`${taskId} is ${task.status}; only a completed or canceled task can be deleted. Cancel it first.`);
+  }
+  const chats = [...new Set([task.workerAgentId, task.verifyAgentId, task.reviewAgentId].filter((id): id is string => Boolean(id)))];
+  const failedChats: string[] = [];
+  for (const agentId of chats) {
+    try {
+      if (paseo) await paseo.agents.ref(agentId).archive();
+      else await paseoCli(["archive", agentId]);
+    } catch (error) {
+      failedChats.push(agentId);
+      logEvent({ event: "task.archive-chat", botId: task.botId, ok: false, taskId, agentId, error: errorMessage(error) });
+    }
+  }
+  await updateTask(taskId, (current) => ({ ...current, archivedAt: new Date().toISOString() }));
+  logEvent({ event: "task.archive", botId: task.botId, ok: true, taskId, archivedChats: chats.length - failedChats.length });
+  return { taskId, archivedChats: chats.length - failedChats.length, failedChats };
+}
+
 // ---- stall detection and overview
 
 export async function reconcileTasks(paseo: PaseoApi | null): Promise<void> {
@@ -1031,7 +1064,7 @@ async function agentState(paseo: PaseoApi | null, agentId: string): Promise<Agen
 
 export function overviewFor(paseo: PaseoApi | null): Promise<{ tasks: Task[]; chats: ChiefChat[] }> {
   return (async () => {
-    const tasks = readTasks();
+    const tasks = visibleTasks(readTasks());
     const chats: ChiefChat[] = [];
     if (paseo) {
       try {

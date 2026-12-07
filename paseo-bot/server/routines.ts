@@ -191,6 +191,31 @@ export async function reconcileRuns(paseo: PaseoApi, botId: string): Promise<voi
   }
 }
 
+/**
+ * Waits up to `timeoutMs` for a run's chat to finish its turn, then refreshes the run. Returns the
+ * run, the chat's last message, and whether it is still running.
+ */
+export async function waitForRun(
+  paseo: PaseoApi,
+  botId: string,
+  runId: string,
+  timeoutMs: number,
+): Promise<{ run: Run; finished: boolean; lastMessage: string | null }> {
+  const find = () => readRuns(botId).find((r) => r.id === runId);
+  const run = find();
+  if (!run) throw new UsageError(`Run not found: ${runId}`);
+  let lastMessage: string | null = null;
+  if (run.agentId) {
+    const wait = ACTIVE.has(run.status) ? timeoutMs : 2000;
+    const result = await paseo.agents.ref(run.agentId).waitForFinish(wait).catch(() => null);
+    lastMessage = result?.lastMessage ?? null;
+    await reconcileRuns(paseo, botId);
+  }
+  const fresh = find() ?? run;
+  const text = lastMessage && lastMessage.length > 6000 ? `…${lastMessage.slice(-6000)}` : lastMessage;
+  return { run: fresh, finished: !ACTIVE.has(fresh.status), lastMessage: text };
+}
+
 export async function fireRoutine(paseo: PaseoApi | null, botId: string, routineId: string): Promise<Run> {
   const routine = readRoutines(botId).find((r) => r.id === routineId);
   if (!routine) throw new UsageError("Routine not found");

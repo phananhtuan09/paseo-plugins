@@ -14,6 +14,7 @@ The plugin also ships one built-in **Chief** bot that leads the other bots.
 - Routines (cron with time zone, every 1 to 1440 minutes, or once) start a new chat per run and skip a run while the previous one is still working or waiting for approval.
   They fire on schedule with no app open, also right after `paseo plugin reload`.
   Every bot chat also gets `routine_*` and `skill_*` agent tools (added by the plugin's `agent.open.before` hook), so a bot creates, changes, runs and checks its own routines and edits its own skills.
+  After `routine_run_now`, a bot waits with `routine_wait`, which returns when the run's chat finishes (up to 300 seconds per call) with the run and the chat's last message, instead of sleeping in the shell.
   Until Paseo hands the plugin a daemon handle, a due routine starts through the `paseo` CLI (`paseo run`), and the plugin's `agent.create.before` hook adds the bot's system prompt to that agent.
 
 ## Chief
@@ -31,10 +32,11 @@ Chief delegates outcomes to other bots with the `task_assign` tool:
   A worker may raise the risk level but not lower it.
 - One bot runs one task at a time; later tasks queue and a task starts when its dependencies complete.
 - A working task becomes `stalled` when its agent errors, closes, or shows no activity for 30 minutes.
-- Chiefs gets one wake message per Chief chat per 2-minute window, carrying every event in that window. It answers with `task_answer`, asks the owner with `task_ask_user`, reopens with `task_reopen` (at most twice) or cancels with `task_cancel`.
-- Low risk trusts a report with clean plugin signals; a low-risk report with a plugin warning is escalated to the medium path instead of blocking. Medium risk starts a fresh chat of the same bot to rerun the declared checks under that bot's approval mode; a non-empty "Not verified / risks" or high risk adds a fresh-context review by the same bot. The plugin never runs a check itself.
+- Chiefs gets one wake message per Chief chat per 2-minute window, carrying every event in that window. It answers with `task_answer`, asks the owner with `task_ask_user`, reopens with `task_reopen` (at most twice), cancels with `task_cancel`, or deletes a completed or canceled task with `task_archive` when the owner asks.
+- Low risk trusts a report with clean plugin signals; a low-risk report with a plugin warning is escalated to the medium path instead of blocking. Medium risk starts a fresh chat of the same bot to rerun the declared checks under that bot's approval mode; high risk adds a fresh-context review by the same bot. A non-empty "Not verified / risks" does not raise the tier; it reaches Chief with the completion, and Chief decides whether to reopen. The plugin never runs a check itself.
 - The plugin attaches objective signals to each report: agent outcome, failed tool calls, denied permissions, timeouts, files changed outside the declared scope, and missing declared artifacts.
-- Chief may also read and change another bot's service card, Soul, memory, skills and routines with `bot_*` tools, and every such change is written to the audit log. It cannot change another bot's model or approval mode.
+  A tool call the agent harness refused before running it (such as Claude Code blocking a standalone `sleep`) is not counted as a failed tool call.
+- Chief may also read and change another bot's service card, Soul, memory, skills and routines with `bot_*` tools, and read another bot's routine runs and their chat ids with `bot_routine_runs`; and every such change is written to the audit log. It cannot change another bot's model or approval mode.
 
 Each bot has a service card at `memory/service-card.md`: what it can do, the inputs it needs, the checks it must run and its working folders.
 Chief picks bots from these cards (or from the bot name and first Soul line when a bot has none), and the owner edits the card in the bot's Memory tab.
@@ -42,6 +44,7 @@ A bot without a card writes one on its first task and lists only checks it has a
 The plugin rejects `task_report` with a tool error until the card exists and is not empty, so the task stays `working` and Chief is not woken; the bot's first accepted report names the card.
 
 Chief's chats show only its prose. The **Tasks** header button, the composer pill ("N tasks · N active · N needs answer") and task ids in a reply open the Tasks panel as an Explorer tab, always grouped Needs attention / Active / Done with an empty line in a group that has no tasks; each card shows the state, id, bot, update time, objective, verification line, rework count and an open-chat button, and expands to the report, evidence and history.
+  A completed or canceled card has a **Delete** button that asks for confirmation, then hides the task from the panel, the pill and Chief's `task_list` and archives the task's worker, verify and review chats; the task stays in `tasks.json`.
 On a phone the panel covers the chat.
 Task chats appear in the bot list like any other chat and contain no task card.
 The owner is notified only through Chief, never by a worker task chat.

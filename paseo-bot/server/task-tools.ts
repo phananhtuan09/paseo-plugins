@@ -7,6 +7,7 @@ import { UsageError } from "./errors";
 import { logEvent } from "./log";
 import {
   answerWorker,
+  archiveTask,
   askUser,
   assignTask,
   cancelTask,
@@ -24,6 +25,8 @@ import {
 import {
   deleteRoutine,
   listRoutines,
+  listRuns,
+  reconcileRuns,
   saveRoutine,
   setPaused,
 } from "./routines";
@@ -39,6 +42,7 @@ import {
   saveSkill,
 } from "./store";
 import { routineInputSchema, skillSchema } from "../shared/contracts";
+import { visibleTasks } from "./task-logic";
 
 const botRef = z.string().describe("Bot id or exact bot name");
 const taskId = z.string().describe("Task id such as T-41");
@@ -99,7 +103,7 @@ export function chiefTools(agentId: string, notify: Parameters<typeof askUser>[2
       execute: (_input, { agent }) =>
         audited(CHIEF_ID, agent.id, "task_list", async () =>
           json(
-            readTasks()
+            visibleTasks(readTasks())
               .filter((task) => task.chiefAgentId === agent.id)
               .map((task) => ({
                 id: task.id,
@@ -181,6 +185,14 @@ export function chiefTools(agentId: string, notify: Parameters<typeof askUser>[2
       input: z.object({ taskId }),
       execute: (input, { agent, paseo }) =>
         audited(CHIEF_ID, agent.id, "task_cancel", async () => json(await cancelTask(paseo, input.taskId))),
+    }),
+    defineAgentTool({
+      name: "task_archive",
+      description:
+        "Delete a completed or canceled task when the owner asks: it disappears from task_list and the Tasks panel (the ledger file keeps it), and the worker, verify and review chats of the task are archived. Cancel an active task first with task_cancel.",
+      input: z.object({ taskId }),
+      execute: (input, { agent, paseo }) =>
+        audited(CHIEF_ID, agent.id, "task_archive", async () => json(await archiveTask(paseo, input.taskId))),
     }),
     defineAgentTool({
       name: "bot_list",
@@ -268,6 +280,18 @@ export function chiefTools(agentId: string, notify: Parameters<typeof askUser>[2
       input: z.object({ bot: botRef }),
       execute: (input, { agent }) =>
         audited(CHIEF_ID, agent.id, "bot_routine_list", async () => json(listRoutines(resolveBot(input.bot).id))),
+    }),
+    defineAgentTool({
+      name: "bot_routine_runs",
+      description:
+        "List another bot's recent routine runs, newest first, with status, the run chat's agentId (open it in Paseo to see the session) and an error note.",
+      input: z.object({ bot: botRef, limit: z.number().int().min(1).max(50).optional() }),
+      execute: (input, { agent, paseo }) =>
+        audited(CHIEF_ID, agent.id, "bot_routine_runs", async () => {
+          const bot = resolveBot(input.bot);
+          await reconcileRuns(paseo, bot.id);
+          return json(listRuns(bot.id).slice(0, input.limit ?? 10));
+        }),
     }),
     defineAgentTool({
       name: "bot_routine_save",

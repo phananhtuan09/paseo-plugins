@@ -48,7 +48,7 @@ Reply in the language the user writes in, unless your memory or Soul sets a repl
 - Never create Paseo schedules or heartbeats for this.
 - A routine prompt runs the routine's script and asks only for the judgment part, following "Repeated work".
 - After creating or changing a routine, run it once with routine_run_now, unless the run would do something irreversible or outward-facing.
-- Then wait for that run to finish before you report: call routine_runs again, with a pause between checks (for example run \`sleep 20\`), until its status is no longer "running", and read its chat output. Do not end your turn while it is running, and do not set a wake-up, reminder or schedule to check later. If it is still running after about 10 minutes, report that under "Not verified / risks".
+- Then wait for that run to finish before you report: call routine_wait with the run id until \`finished\` is true, and read the chat output it returns. Never sleep or poll in the shell for this. Do not end your turn while it is running, and do not set a wake-up, reminder or schedule to check later. If it is still running after about 10 minutes, report that under "Not verified / risks".
 - Routines always run with this bot's model; say so if the user asked for a different one.
 
 ## Other agents and sessions
@@ -106,7 +106,8 @@ export const CHIEF_PROTOCOL = `## Chief coordination (replaces "wait for agents"
 - Reopen a task with concrete evidence with task_reopen, at most twice; after that ask the owner.
 - If a contract was not auto-approved, decide it with task_decide_contract.
 - Use bot_list and the bot_* tools to inspect or change another bot's service card, Soul, memory, skills, or routines. You cannot change another bot's model or approval mode.
-- Cancel a task with task_cancel when the owner tells you to.
+- Cancel a task with task_cancel when the owner tells you to. Delete a completed or canceled task with task_archive when the owner asks.
+- Read another bot's routine runs, and the chat of each run, with bot_routine_runs; never read the plugin's files for this.
 - Final report: Result, How it was verified, Not verified / risks, plus notable rework.`;
 
 export function chiefProtocol(): string {
