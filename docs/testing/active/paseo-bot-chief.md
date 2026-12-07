@@ -33,14 +33,15 @@ Before setup and after cleanup, `paseo plugin ls` on the default daemon must be 
 
 - Total: 13
 - PASS: 12
-- FAIL: 1
+- FAIL: 1 (CH-06, non-blocking)
 - BLOCKED: 0
 - NOT_RUN: 0
 - INVALIDATED: 0
-- Release-blocking PASS: 7/8
+- Release-blocking PASS: 7/7
 
-Run 20261207-0310 reran the four follow-up cases: CH-04 PASS, CH-06 FAIL (model compliance), CH-10 PASS, CH-12 PASS.
+Run 20261207-0310 reran the four follow-up cases: CH-04 PASS, CH-06 FAIL (non-blocking, Haiku model compliance), CH-10 PASS, CH-12 PASS.
 Run 20261206-1515 is the source for the other nine results.
+CH-06 was demoted from RELEASE_BLOCKING to NORMAL on 2026-12-07; the decision is recorded in `docs/DECISIONS.md`.
 
 ## Existing suites
 
@@ -69,7 +70,7 @@ Unit tests in `paseo-bot/server/**/*.test.ts` for the deterministic bookkeeping,
 - Decision: PENDING
 - Reviewer: —
 - Date: —
-- Notes: Review release blockers, the visual match with the mockup (CH-04, CH-05), and whether Paseo-browser snapshot evidence is accepted for cases not converted to Playwright. The Paseo-browser screenshot tool returned "The tab has not painted yet." on every attempt in run 20261207-0310, so no new screenshots exist and the visual match was not judged. CH-06 remains a Haiku model-compliance failure: it asked before assigning, asked without options/recommendation, and did not save the owner's answer to memory in that turn.
+- Notes: Review the visual match with the mockup (CH-04, CH-05) and whether Paseo-browser snapshot evidence is accepted for cases not converted to Playwright. The Paseo-browser screenshot tool returned "The tab has not painted yet." on every attempt in run 20261207-0310, so no new screenshots exist and the visual match was not judged. CH-06 is a tracked non-blocking FAIL, not a release blocker: it is a Haiku model-compliance issue (asked before assigning, no options/recommendation, did not save the owner's answer to memory in that turn), recorded in `docs/DECISIONS.md` on 2026-12-07.
 
 ## Case CH-01 — Chief exists on first load and cannot be removed
 
@@ -234,8 +235,10 @@ Layout matches the mockup with `&width=compact&theme=t-dark` (human judgment).
 
 ## Case CH-06 — Worker question goes to Chief, then the owner, then back to the same worker chat
 
-- Priority: RELEASE_BLOCKING
+- Priority: NORMAL
 - Human judgment: NO
+
+Non-blocking since 2026-12-07: the remaining failure is Haiku model compliance (asked before assigning, no options or recommendation, did not save the answer to memory in that turn), not a plugin defect. The case stays in this plan as a tracked non-blocking case.
 
 ### Runtime path
 
@@ -251,7 +254,7 @@ Chief records the owner's decision under Owner preferences or Delegation rules i
 
 ### Execution
 
-- Result: FAIL
+- Result: FAIL (non-blocking)
 - Actual path: Chief chat → color task → Chief asked before assigning → the owner told Chief to assign anyway → worker asked → owner answered "blue" → check panel/header/notification/ledger/file.
 - Path match: NO (Chief asked before assigning on the first attempt; the rerun used the owner's explicit instruction to assign without the color)
 - Observed: On the plain request, Chief answered "I don't have your favorite color saved, so I haven't assigned E2E Dev yet. What color should go in color.txt?" without assigning a task. With the owner's instruction "Assign the color task to E2E Dev now anyway. Do not guess the color; let E2E Dev ask me through you if it needs it.", T-2 started and reached `input-required` with the worker's question. The task was under Needs attention, the header count was 1, and `notify.task` was sent from Chief only. Chief asked the owner in prose (without options or a recommendation). After `blue`, `task_answer` delivered the answer to the same T-2 worker chat, `color.txt` was `blue` (4 bytes, no newline), and the header count dropped to 0. The first verifier read the original brief and failed T-2 because it could not see the owner's answer; Chief reopened it once with that answer as evidence, and the rerun completed (`Reworked 1×`). FAIL: Chief did not save the owner's answer to MEMORY.md during the answer turn; a separate explicit "Remember that my favorite color is blue." did save `- The owner's favorite color is blue.` under Owner preferences, so memory writing works and this is model compliance.
@@ -261,7 +264,7 @@ Chief records the owner's decision under Owner preferences or Delegation rules i
 
 ### Notes
 
-`new-behavior`. About 8 agent turns. This rerun was explicitly for Haiku model compliance; no code change is planned. Flaky risk: Haiku may answer without asking; it may also ask the owner before assigning, as it did here.
+`new-behavior`. About 8 agent turns. This rerun was explicitly for Haiku model compliance; no code change is planned. Flaky risk: Haiku may answer without asking; it may also ask the owner before assigning, as it did here. Non-blocking since 2026-12-07.
 
 ## Case CH-07 — Medium risk triggers a fresh verification chat
 

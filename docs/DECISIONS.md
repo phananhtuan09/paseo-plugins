@@ -25,6 +25,15 @@ Source: Human request, YYYY-MM-DD: <one-line summary>
 
 ## Entries
 
+## Chief E2E CH-06 is non-blocking
+
+Date: 2026-12-07 · Status: Active
+Source: Human request, 2026-12-07: the owner accepted that CH-06 is not release-blocking for PR #12 because its remaining failure is Haiku model compliance, not a plugin defect.
+
+- Decision: CH-06 (the needs-answer round trip through Chief) stays in the Chief E2E plan as a tracked non-blocking case. Its remaining failure — asking before assigning, no options or recommendation, and not saving the owner's answer to memory during that turn — is model compliance on Haiku, not a code defect, so Chief's prompt and code do not change for it.
+- Why: The plugin behavior in that path is verified (input-required state, Chief notification, answer routed to the same worker chat, completion); only the model's handling of the answer turn is short.
+- Constraints: The Chief E2E release-blocking set excludes CH-06: 7 release-blocking cases, all PASS, with CH-06 reported separately as a non-blocking FAIL.
+
 ## Paseo Bot Chief
 
 Date: 2026-12-06 · Status: Active

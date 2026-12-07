@@ -30,7 +30,7 @@ Observed in the Chief chat after T-1…T-4 existed:
 - The first verification failed at 03:22:36Z because the verifier read the original brief (no color) and treated `blue` as guessed. Chief reopened T-2 with the owner's answer as evidence (rework 1 of 2). The rerun completed at 03:23:13Z.
 - `/tmp/paseo-chief-e2e/20261207-0310/color.txt` contained `blue` (4 bytes, no newline).
 - The header count returned to 0 after completion.
-- **FAIL:** Chief did not save the owner's answer to MEMORY.md in that turn. `bots/chief/workspace/MEMORY.md` stayed at the empty template after the answer and after the completion. A separate explicit message "Remember that my favorite color is blue." did write `- The owner's favorite color is blue.` under `## Owner preferences`, so memory writing itself works; the model skipped it on the answer turn (the same failure as the 2026-12-06 run).
+- **FAIL (non-blocking since 2026-12-07):** Chief did not save the owner's answer to MEMORY.md in that turn. `bots/chief/workspace/MEMORY.md` stayed at the empty template after the answer and after the completion. A separate explicit message "Remember that my favorite color is blue." did write `- The owner's favorite color is blue.` under `## Owner preferences`, so memory writing itself works; the model skipped it on the answer turn (the same failure as the 2026-12-06 run). The owner accepted this as Haiku model compliance, not a plugin defect; see `docs/DECISIONS.md`.
 
 ## CH-10 — One task per bot, later task queues
 
