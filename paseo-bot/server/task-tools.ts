@@ -332,7 +332,8 @@ export function workerTaskTools(taskId: string): AgentToolDefinition[] {
     defineAgentTool({
       name: "task_report",
       description:
-        "Report the task result once: status, short summary, evidence for every criterion, artifact paths, Not verified / risks, and the question when you need a decision. Then end your turn.",
+        "Report the task result once: status, short summary, evidence for every criterion, artifact paths, Not verified / risks, and the question when you need a decision. Then end your turn. " +
+        "Rejected until memory/service-card.md is non-empty; write your service card first on your first task.",
       input: z.object({
         status: z.enum(["completed", "input-required", "blocked", "failed"]),
         summary: z.string().min(1),

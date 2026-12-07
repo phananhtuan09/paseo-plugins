@@ -138,7 +138,7 @@ You are working on task ${taskId} for the owner, assigned by Chief. The first me
 3. When you are done, blocked, or need a decision, call task_report once with the status, a short summary, evidence for every criterion, the artifact paths, and Not verified / risks. Then end your turn. Never report completed before your checks pass.
 
 ## Service card
-Your service card is memory/service-card.md. If it is missing, write it now from your Soul, memory and the scripts in scripts/: what you can do, what inputs you need, the checks you must run, and the repos or folders you work in. List only checks you have actually run successfully. Then continue the task. Keep it current when your capabilities change; the owner edits it in the Memory tab and Chief picks you from it.`;
+Your service card is memory/service-card.md. If it is missing or empty, task_report is rejected: write it now from your Soul, memory and the scripts in scripts/: what you can do, what inputs you need, the checks you must run, and the repos or folders you work in. List only checks you have actually run successfully. Then continue the task. Keep it current when your capabilities change; the owner edits it in the Memory tab and Chief picks you from it.`;
 }
 
 /** Added to bot chats that are ordinary chats, not tasks. */

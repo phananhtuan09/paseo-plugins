@@ -431,6 +431,15 @@ export function recordReport(
     const task = tasks.find((entry) => entry.workerAgentId === agentId);
     if (!task) throw new UsageError("This chat is not a worker task chat");
     if (task.status === "completed" || task.status === "canceled") throw new UsageError(`Task ${task.id} is already ${task.status}`);
+    if (readServiceCard(task.botId).content.trim().length === 0) {
+      throw new UsageError(
+        "Service card missing: memory/service-card.md is empty. Write it first with what you can do, the inputs you need, " +
+          "the checks you must run and your working folders (list only checks you have actually run), then call task_report again.",
+      );
+    }
+    const firstAcceptedReport = !tasks.some(
+      (entry) => entry.botId === task.botId && entry.id !== task.id && entry.report !== null && entry.status !== "canceled",
+    );
     const report: TaskReport = {
       summary: input.summary.trim(),
       criteria: (input.criteria ?? []).map((entry) => ({
@@ -441,6 +450,7 @@ export function recordReport(
       artifacts: (input.artifacts ?? []).map((entry) => entry.trim()).filter(Boolean),
       notVerified: (input.notVerified ?? "").trim(),
       question: (input.question ?? "").trim(),
+      serviceCard: firstAcceptedReport ? "memory/service-card.md" : "",
       at: new Date().toISOString(),
     };
     let next: Task = {

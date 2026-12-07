@@ -298,6 +298,8 @@ export const taskReportSchema = z.object({
   artifacts: z.array(z.string()),
   notVerified: z.string(),
   question: z.string(),
+  /** Set on a bot's first accepted report, so the card it must keep current is named there. */
+  serviceCard: z.string().default(""),
   at: z.string(),
 });
 export type TaskReport = z.infer<typeof taskReportSchema>;
