@@ -38,8 +38,9 @@ Chief delegates outcomes to other bots with the `task_assign` tool:
 Each bot has a service card at `memory/service-card.md`: what it can do, the inputs it needs, the checks it must run and its working folders.
 Chief picks bots from these cards (or from the bot name and first Soul line when a bot has none), and the owner edits the card in the bot's Memory tab.
 A bot without a card writes one on its first task and lists only checks it has actually run.
+The plugin rejects `task_report` with a tool error until the card exists and is not empty, so the task stays `working` and Chief is not woken; the bot's first accepted report names the card.
 
-Chief's chats show only its prose. The **Tasks** header button, the composer pill ("N tasks · N active · N needs answer") and task ids in a reply open the Tasks panel in the Explorer, grouped Needs attention / Active / Done; each card shows the state, id, bot, update time, objective, verification line, rework count and an open-chat button, and expands to the report, evidence and history.
+Chief's chats show only its prose. The **Tasks** header button, the composer pill ("N tasks · N active · N needs answer") and task ids in a reply open the Tasks panel as an Explorer tab, always grouped Needs attention / Active / Done with an empty line in a group that has no tasks; each card shows the state, id, bot, update time, objective, verification line, rework count and an open-chat button, and expands to the report, evidence and history.
 On a phone the panel covers the chat.
 Task chats appear in the bot list like any other chat and contain no task card.
 The owner is notified only through Chief, never by a worker task chat.
@@ -53,7 +54,7 @@ When a bot tool hits an unexpected error, the bot gets `paseo-bot plugin error e
 
 - The Paseo daemon runs on this machine, and the daemon process can run the `paseo` CLI (through `$PASEO_CLI` or `PATH`); scheduled routines use it when no app is open.
 - Node.js and npm are installed.
-- The daemon version satisfies `requirements.paseo` in `paseo-plugin.json` (`>=0.18.2`); check it with `paseo daemon status --json`.
+- The daemon version satisfies `requirements.paseo` in `paseo-plugin.json` (`>=0.19.0`; `workspaceLayout` and the panel tab id, the newest APIs the plugin uses, first appear there); check it with `paseo daemon status --json`.
 - Plugins are enabled on the daemon: the root `"pluginsEnabled": true` field in `<daemon home>/config.json`.
   If it is false or missing, ask the human before enabling it, because plugins are trusted, unsandboxed code.
   After enabling, run `paseo reload --json` and require `pluginsEnabled` in `appliedPaths`.

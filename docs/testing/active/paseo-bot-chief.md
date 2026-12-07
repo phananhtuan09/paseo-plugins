@@ -1,10 +1,10 @@
 # Runtime E2E Test Plan: paseo-bot Chief (Lead bot)
 
 - Status: DRAFT
-- Run ID: 20261206-1515
-- Environment: isolated E2E daemon `127.0.0.1:6801`, home `/tmp/paseo-e2e-home`, `PASEO_CLI` set, started with `docs/testing/suites/paseo-bot/scripts/e2e-daemons.sh start` from a normal terminal; test bots on provider `claude` with `claude-haiku-5-5` (Sonnet 5.5 only if Haiku cannot finish a flow)
-- Tested revisions: `paseo-bot` working tree on branch `paseo-bot/chief`; Paseo CLI/daemon 0.19.2; web UI served by the isolated daemon
-- Last updated: 2026-12-06T16:07:00Z
+- Run ID: 20261207-0310 (rerun of CH-04, CH-06, CH-10 and CH-12; CH-01, CH-02, CH-03, CH-05, CH-07, CH-08, CH-09, CH-11 and REG-01 carry their results from run 20261206-1515)
+- Environment: isolated E2E daemon `127.0.0.1:6801`, home `/tmp/paseo-e2e-home`, `PASEO_CLI` set, started manually from the repository root with the same `config.json` the helper writes; test bots on provider `claude` with `claude-haiku-5-5` (Sonnet 5.5 only if Haiku cannot finish a flow)
+- Tested revisions: `paseo-bot` working tree on branch `paseo-bot/chief` with the follow-up changes; Paseo CLI/daemon and app 0.19.3; web UI served by the isolated daemon
+- Last updated: 2026-12-07T03:35:00Z
 
 ## Scope
 
@@ -20,6 +20,7 @@ Out of scope: Codex and OpenCode as Chief or worker, the native mobile app, the 
 
 Execution: the human asked on 2026-12-06 for the run to be driven through the Paseo browser on the E2E daemon's web UI (`http://127.0.0.1:6801/`).
 Project rules in `docs/testing/README.md` require native Playwright scripts for a `PASS`; before execution, the runner either converts each case into a tagged test under `docs/testing/suites/paseo-bot-chief/` with a `suite.json`, or records each case as observed through the Paseo browser with screenshots plus a CLI or ledger observation, and the human decides at sign-off whether that evidence is accepted.
+In run 20261207-0310 the Paseo browser screenshot tool returned `The tab has not painted yet.` for every attempt, including after a reload and in a new tab, so the UI observations are transcribed from `browser_snapshot` and paired with the ledger, plugin log and files under `docs/testing/evidence/paseo-bot/chief/run-20261207-observations.md`.
 Never run these cases against the human's daemon at `127.0.0.1:6767`.
 
 Agent-turn budget: about 40 Haiku turns in total (Chief, workers and verifiers), above the 2-turn default in `project-runtime.md`; it needs the human's approval before the run.
@@ -31,17 +32,20 @@ Before setup and after cleanup, `paseo plugin ls` on the default daemon must be 
 ## Run summary
 
 - Total: 13
-- PASS: 9
-- FAIL: 4
+- PASS: 12
+- FAIL: 1
 - BLOCKED: 0
 - NOT_RUN: 0
 - INVALIDATED: 0
-- Release-blocking PASS: 5/8
+- Release-blocking PASS: 7/8
+
+Run 20261207-0310 reran the four follow-up cases: CH-04 PASS, CH-06 FAIL (model compliance), CH-10 PASS, CH-12 PASS.
+Run 20261206-1515 is the source for the other nine results.
 
 ## Existing suites
 
 - `typecheck`: PASS — `npm run typecheck` in `paseo-bot/` (0 errors)
-- `paseo-bot-unit`: PASS — `npm test` in `paseo-bot/` (25 tests, 25 pass, 0 fail)
+- `paseo-bot-unit`: PASS — `npm test` in `paseo-bot/` (28 tests, 28 pass, 0 fail)
 - `paseo-bot-scheduler-mobile`: NOT_RUN — `docs/testing/active/paseo-bot-scheduler-mobile.md`; not run in this session
 
 ## Supporting checks
@@ -58,13 +62,14 @@ Unit tests in `paseo-bot/server/**/*.test.ts` for the deterministic bookkeeping,
 - One task per bot at a time; later tasks queue; a dependent task unlocks when its dependency completes: PASS — `a completed dependency unlocks a queued task`
 - Objective signals attached to a report: agent error, failed tool calls, denied permissions, timeout, files changed outside the declared scope, declared artifact exists: PASS — `objective signals attach every warning the plugin can see`
 - Chief's tools cannot change another bot's model or approval mode, and every Soul, memory, skill or routine edit by Chief writes an audit-log entry: PASS — `Chief edits another bot's Soul and memory without touching its model or approval mode, and audits each change`
+- `task_report` is rejected with a clear tool error until the worker bot's `memory/service-card.md` is non-empty, the task stays `working` without a Chief wake, and the first accepted report names the card: PASS — `task-report.test.ts` (3 tests)
 
 ## Human sign-off
 
 - Decision: PENDING
 - Reviewer: —
 - Date: —
-- Notes: Review release blockers, the visual match with the mockup (CH-04, CH-05), and whether Paseo-browser evidence is accepted for cases not converted to Playwright.
+- Notes: Review release blockers, the visual match with the mockup (CH-04, CH-05), and whether Paseo-browser snapshot evidence is accepted for cases not converted to Playwright. The Paseo-browser screenshot tool returned "The tab has not painted yet." on every attempt in run 20261207-0310, so no new screenshots exist and the visual match was not judged. CH-06 remains a Haiku model-compliance failure: it asked before assigning, asked without options/recommendation, and did not save the owner's answer to memory in that turn.
 
 ## Case CH-01 — Chief exists on first load and cannot be removed
 
@@ -174,25 +179,28 @@ After CH-03 and CH-06 have left at least one completed and one needs-answer task
 The header button shows the count of tasks that need the owner's answer, matching the ledger.
 The composer pill reads like "<total> tasks · <active> active · <needs answer> needs answer", with numbers matching the ledger.
 Clicking a task id opens the panel scrolled to and highlighting that task.
-The panel groups tasks under Needs attention, Active and Done; each card shows state, id, bot, update time, objective, Verify line, rework count and an open-chat button.
+The panel always shows the Needs attention, Active and Done group headings; a group with no tasks shows an empty line (`No tasks.`).
+Each card shows state, id, bot, update time, objective, Verify line, rework count and an open-chat button.
 An expanded card shows the report, evidence per criterion and history.
 "Open chat" opens that worker's `T-<n>` chat.
-The panel, button and pill appear only in Chief's chats, not in other bots' chats; nothing is added to the sidebar and no new tab exists.
+The panel opens as an Explorer tab (`Files / Changes / Tasks`) beside the chat, which is the accepted surface; the panel, button and pill appear only in Chief's chats, not in other bots' chats, and nothing is added to the sidebar.
 Layout matches `docs/mockups/paseo-bot-chief/index.html?screen=chief&panel=1` in light and dark themes (human judgment).
 
 ### Execution
 
-- Result: FAIL
-- Actual path: After CH-03, CH-06 and later tasks: header "Tasks", composer pill, task-id chip, card expand, open-chat button, then an E2E Dev chat.
+- Result: PASS
+- Actual path: After CH-03, CH-06, CH-10 and CH-12 in run 20261207-0310: header "Tasks", composer pill, task-id chip, card expand, open-chat button, then the T-4 worker chat.
 - Path match: YES
-- Observed: The header button and composer pill opened the panel; the pill read `14 tasks · 0 active` and the header count matched the ledger (0 needing an answer). Clicking `T-14` opened the panel at T-14. Cards showed state, id, bot, update time, objective, risk/Verify badges, rework count and Open E2E Dev chat, and expanded to report, per-criterion evidence and history. Open chat opened the `T-14 · ...` worker chat. No Tasks button or pill appeared in the E2E Dev chat, nothing was added to the sidebar, and the browser console had no errors. FAIL: the `Active` group heading was absent when no task was active, and the panel itself is a tab in the Explorer (`Files / Changes / Tasks`), which conflicts with the expected "no new tab exists"; this is the closest surface the tested Paseo app offers for an agent panel.
-- Evidence: `docs/testing/evidence/paseo-bot/chief/CH-04-desktop-light.png`; `CH-04-desktop-dark.png`; `CH-06-header-count-desktop-dark.png`; `ledger-snapshot.json`; no console errors.
+- Observed: The panel opened as a tab in the Explorer (`Files / Changes / Tasks`), with nothing added to the sidebar. The header button read `Tasks · 1` while T-2 needed an answer and `Tasks` after all tasks completed; the pill read `2 tasks · 0 active · 1 needs answer`, then `2 tasks · 0 active`, then `4 tasks · 0 active`, matching the ledger.
+  `Needs attention`, `Active` and `Done` were always present; each empty group showed `No tasks.`. Clicking `T-4` in Chief's reply opened the panel at T-4 and expanded it. Cards showed state, id, bot, update time, objective, risk/Verify badges, rework count and Open E2E Dev chat; the expanded T-1 card showed `Service card memory/service-card.md` with the report, per-criterion evidence, files, risks, signals and history. Open chat opened the `T-4 · ...` worker chat, which had no Tasks button or pill and no task card. The browser console had no errors.
+  While the panel stayed open in the unfocused browser tab, its polling paused and its list was stale until it was refocused or reopened; the header button and pill stayed current. Screenshots were unavailable (`The tab has not painted yet.`), so the visual match with the mockup is not judged here.
+- Evidence: `docs/testing/evidence/paseo-bot/chief/run-20261207-observations.md`; `ledger-snapshot-20261207.json`; `plugin-events-20261207.jsonl`; `agents-all-20261207.json`.
 - Cleanup: E2E home/daemon removed.
 - Can-fail: NOT_EVALUATED
 
 ### Notes
 
-`new-behavior`. No extra agent turns. Screenshot names: `paseo-bot-chief-CH-04-desktop-<theme>.png`.
+`new-behavior`. No extra agent turns. The panel being an Explorer tab is accepted in `docs/DECISIONS.md`.
 
 ## Case CH-05 — Phone width: Bots list and full-screen Tasks panel
 
@@ -244,16 +252,16 @@ Chief records the owner's decision under Owner preferences or Delegation rules i
 ### Execution
 
 - Result: FAIL
-- Actual path: Chief chat → color task → worker asks → owner answers → check panel/header/notification/ledger/file.
-- Path match: YES
-- Observed: E2E Dev asked through `task_report` (T-5 and T-6), Chief asked the owner in prose, the tasks were `input-required` in the ledger and under Needs attention, and the header count reached 1. `notify.task` from Chief was sent for T-6 (the worker chats sent none). After "blue", the answer went to the same T-5 chat, `color.txt` was `blue`, T-5 completed, and the header count dropped. FAIL: Chief did not save "favorite color is blue" to MEMORY.md during the answer turn; it did so only after a separate explicit prompt. The duplicate T-6 also failed verification because its verifier could not confirm the earlier question exchange, while the file itself was correct.
-- Evidence: `docs/testing/evidence/paseo-bot/chief/CH-06-header-count-desktop-dark.png`; `ledger-snapshot.json` (T-5, T-6, needsUser, question, memory edit); `plugin-events.jsonl` (`notify.task`); `color.txt` observed as `blue` during the run.
+- Actual path: Chief chat → color task → Chief asked before assigning → the owner told Chief to assign anyway → worker asked → owner answered "blue" → check panel/header/notification/ledger/file.
+- Path match: NO (Chief asked before assigning on the first attempt; the rerun used the owner's explicit instruction to assign without the color)
+- Observed: On the plain request, Chief answered "I don't have your favorite color saved, so I haven't assigned E2E Dev yet. What color should go in color.txt?" without assigning a task. With the owner's instruction "Assign the color task to E2E Dev now anyway. Do not guess the color; let E2E Dev ask me through you if it needs it.", T-2 started and reached `input-required` with the worker's question. The task was under Needs attention, the header count was 1, and `notify.task` was sent from Chief only. Chief asked the owner in prose (without options or a recommendation). After `blue`, `task_answer` delivered the answer to the same T-2 worker chat, `color.txt` was `blue` (4 bytes, no newline), and the header count dropped to 0. The first verifier read the original brief and failed T-2 because it could not see the owner's answer; Chief reopened it once with that answer as evidence, and the rerun completed (`Reworked 1×`). FAIL: Chief did not save the owner's answer to MEMORY.md during the answer turn; a separate explicit "Remember that my favorite color is blue." did save `- The owner's favorite color is blue.` under Owner preferences, so memory writing works and this is model compliance.
+- Evidence: `docs/testing/evidence/paseo-bot/chief/run-20261207-observations.md`; `ledger-snapshot-20261207.json` (T-2 question, answer, reopen, completion); `plugin-events-20261207.jsonl` (`notify.task`, `chief.wake`, verification); `color.txt` observed as `blue`.
 - Cleanup: E2E bots/chats archived and deleted; run directory removed.
 - Can-fail: NOT_EVALUATED
 
 ### Notes
 
-`new-behavior`. About 6 agent turns. Flaky risk: Haiku may answer without asking; if so, rerun once and record both attempts.
+`new-behavior`. About 8 agent turns. This rerun was explicitly for Haiku model compliance; no code change is planned. Flaky risk: Haiku may answer without asking; it may also ask the owner before assigning, as it did here.
 
 ## Case CH-07 — Medium risk triggers a fresh verification chat
 
@@ -353,21 +361,22 @@ In one message to Chief, ask for two tasks for E2E Dev: write `a.txt` with `a`, 
 ### Expected
 
 While the first task is `working`, the second is `queued` and no second worker chat is running for E2E Dev.
-When the first completes, the plugin starts the second without waking Chief in between; both end `completed` and both files exist.
+When the first completes, the plugin starts the second without any Chief action and without waiting for a Chief turn.
+Chief may be woken for the first completion, as the spec allows; both tasks end `completed` and both files exist.
 
 ### Execution
 
-- Result: FAIL
+- Result: PASS
 - Actual path: One message: two low-risk E2E Dev tasks, the second with `dependsOn` the first.
 - Path match: YES
-- Observed: T-10 was `working` and T-11 `queued` on the same bot; only one worker chat was running. When T-10 completed the plugin started T-11 without any Chief action; both ended `completed` and `a.txt`/`b.txt` existed with `a`/`b`. FAIL: the plugin sent a Chief wake at 15:49:16 between the two completions (the spec requires a wake on every completion), so "without waking Chief in between" was not met; no Chief turn was needed to start T-11.
-- Evidence: `ledger-snapshot.json` (T-10/T-11 dependsOn and history); `plugin-events.jsonl` (`chief.wake` 15:49:16, T-10/T-11 start/complete); `agents-all.json`.
+- Observed: T-3 started and T-4 stayed `queued` with no worker agent while T-3 was `working`; only one worker chat was running. T-3 completed at 03:26:00.191Z, and T-4 changed to `working` at the same timestamp with its worker chat created at 03:26:00.220Z, with no Chief turn in between. The plugin sent one Chief wake at 03:26:36Z carrying both completions, after both had finished. Both tasks ended `completed`; `a.txt` contained `a` and `b.txt` contained `b`.
+- Evidence: `docs/testing/evidence/paseo-bot/chief/run-20261207-observations.md`; `ledger-snapshot-20261207.json` (T-3/T-4 dependsOn and history); `plugin-events-20261207.jsonl` (`chief.wake` with 2 events, T-3/T-4 start/complete); `agents-all-20261207.json`.
 - Cleanup: E2E home removed.
 - Can-fail: NOT_EVALUATED
 
 ### Notes
 
-`new-behavior`. About 6 agent turns.
+`new-behavior`. About 5 agent turns. The case now allows a Chief wake for the first completion, as the spec does.
 
 ## Case CH-11 — Ledger and a running task survive a plugin reload
 
@@ -412,22 +421,23 @@ Open E2E Writer → Memory tab.
 ### Expected
 
 Chief picks E2E Writer from its name and the first Soul line.
-The task completes; `memory/service-card.md` now exists and is visible and editable in the Memory tab, with the four sections (what it does, required inputs, required checks, working directory); required checks list only commands it ran successfully.
-The task report mentions the card in one line.
+Before the card exists, `task_report` is rejected with a tool error naming `memory/service-card.md`; the task stays `working` and Chief is not woken.
+After the worker writes the card, the task completes; `memory/service-card.md` now exists and is visible and editable in the Memory tab, with the four sections (what it does, required inputs, required checks, working directory); required checks list only commands it ran successfully.
+The first accepted report names the card: the expanded task card shows a `Service card` line with `memory/service-card.md`.
 
 ### Execution
 
-- Result: FAIL
+- Result: PASS
 - Actual path: Create E2E Writer (Haiku, Auto) with a short-note Soul and no service card → Chief writes a one-line note → Writer Memory tab.
 - Path match: YES
-- Observed: Chief chose E2E Writer by name/first Soul line, the task completed, `note.txt` contained `hello from Writer`, and the report did not mention a service card. FAIL: `memory/service-card.md` did not exist for E2E Writer after the first task, and the Memory tab showed an empty service-card editor. The four required sections and successful-check list were therefore absent.
-- Evidence: `docs/testing/evidence/paseo-bot/chief/CH-12-writer-memory-light.png`; `ledger-snapshot.json` (T-13 report); `agents-all.json`.
+- Observed: Chief chose E2E Writer by name/first Soul line. E2E Writer had no `memory/service-card.md` at task start and wrote it before reporting; no rejected `task_report` was logged in this run, so the rejection path is proven by the unit test rather than observed here. T-1 completed, and its recorded report carries `serviceCard: "memory/service-card.md"`, shown in the expanded card as `Service card memory/service-card.md`; the summary says "Also wrote the missing service card memory/service-card.md, which task_report requires." The Memory tab shows the card in the editable Service card field with `What I do`, `Inputs I need`, `Checks I run` and `Repos and folders`, listing only checks the worker ran. `note.txt` contained `hello from Writer`.
+- Evidence: `docs/testing/evidence/paseo-bot/chief/run-20261207-observations.md`; `ledger-snapshot-20261207.json` (T-1 report with `serviceCard`); `plugin-events-20261207.jsonl`; `agents-all-20261207.json`; `bots/70cb335b-.../workspace/memory/service-card.md`.
 - Cleanup: E2E Writer deleted with its chats; home removed.
 - Can-fail: NOT_EVALUATED
 
 ### Notes
 
-`new-behavior`. About 4 agent turns.
+`new-behavior`. About 3 agent turns. The rejection path is covered by `server/task-report.test.ts`.
 
 ## Case REG-01 — Direct chat with a bot stays outside the ledger
 
@@ -458,4 +468,5 @@ The chat works as before the change, has a normal title (no `T-<n>` prefix), and
 
 ## Cleanup
 
-Archive and delete E2E Dev, E2E Writer and their chats; run `e2e-daemons.sh stop`; `rm -rf /tmp/paseo-chief-e2e/<run id>`; confirm `paseo plugin ls` on the default daemon is unchanged.
+Archive and delete E2E Dev, E2E Writer and their chats; stop the isolated daemon and remove `/tmp/paseo-e2e-home`; `rm -rf /tmp/paseo-chief-e2e/<run id>`; confirm `paseo plugin ls` on the default daemon is unchanged.
+In run 20261207-0310 the evidence files were copied to `docs/testing/evidence/paseo-bot/chief/` before cleanup.

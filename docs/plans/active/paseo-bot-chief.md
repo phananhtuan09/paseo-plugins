@@ -78,7 +78,10 @@ delivered by the other bots. You coordinate; you do not do specialist work yours
 - Card là file `memory/service-card.md` trong memory của bot; bot tự cập nhật, người dùng xem và sửa qua tab Memory có sẵn, không có tab hay mục cài đặt riêng.
 - Chief chọn bot dựa trên danh sách bot do plugin dựng từ các card (mỗi bot một dòng, kèm trạng thái rảnh hay bận), không đọc SOUL của từng bot.
 - Bot chưa có card vẫn nhận việc được; Chief dựa vào tên bot và dòng đầu SOUL.
-  Ở task đầu tiên, bot soạn card từ SOUL, memory và các script trong `scripts/`, chỉ ghi vào "check bắt buộc" những lệnh nó đã chạy thành công, lưu card, ghi một dòng vào báo cáo task rồi làm tiếp.
+  Ở task đầu tiên, bot soạn card từ SOUL, memory và các script trong `scripts/`, chỉ ghi vào "check bắt buộc" những lệnh nó đã chạy thành công, lưu card, rồi làm tiếp.
+- Plugin chặn `task_report` bằng một tool error rõ ràng cho tới khi `memory/service-card.md` tồn tại và không rỗng.
+  Trong lúc bị chặn, task vẫn ở `working` và Chief không được đánh thức.
+  Báo cáo đầu tiên được chấp nhận của mỗi bot có một dòng ghi tên card; plugin tự thêm dòng này.
 
 ### Giao việc và contract
 
@@ -123,8 +126,8 @@ Mockup HTML: `docs/mockups/paseo-bot-chief/index.html`.
 - Trạng thái task nằm trong panel "Tasks" cạnh chat của Chief (agent panel), mở bằng nút "Tasks" trên header có số việc cần anh trả lời, hoặc bằng pill tóm tắt ngay trên ô nhập tin ("6 tasks · 2 active · 1 needs answer").
   Bấm mã task (ví dụ `T-41`) trong câu trả lời của Chief cũng mở panel tại đúng task đó.
   Trên điện thoại panel phủ toàn màn hình chat.
-- Panel nhóm task theo Needs attention, Active, Done; mỗi task là một thẻ cập nhật tại chỗ: trạng thái, mã task, bot, thời điểm cập nhật, mục tiêu, dòng Verify, số lần làm lại, nút mở chat của worker; bấm thẻ để xem báo cáo, bằng chứng từng tiêu chí và lịch sử.
-- Không thêm gì vào sidebar và không có tab riêng.
+- Panel luôn hiện đủ ba nhóm Needs attention, Active, Done, và mỗi nhóm trống vẫn có một dòng trống; mỗi task là một thẻ cập nhật tại chỗ: trạng thái, mã task, bot, thời điểm cập nhật, mục tiêu, dòng Verify, số lần làm lại, nút mở chat của worker; bấm thẻ để xem báo cáo, bằng chứng từng tiêu chí và lịch sử.
+- Không thêm gì vào sidebar. Panel mở như một tab trong Explorer (`Files / Changes / Tasks`), không phải aside riêng; đây là bề mặt agent panel của Paseo đã chốt.
 - Trong danh sách Bots, Chief nổi bật: thẻ riêng có nền và viền màu accent, avatar hình vương miện, badge "Lead" nền đặc, và dòng tóm tắt task đang chạy thay cho đoạn SOUL.
 - Chat của task hiện trong danh sách Bots như mọi chat khác của bot (tên, trạng thái), với tên chat là `T-41 · <mục tiêu>`.
 - Chat của worker không có thẻ task riêng; brief là tin nhắn đầu tiên của chat.
@@ -147,7 +150,7 @@ Mockup HTML: `docs/mockups/paseo-bot-chief/index.html`.
 
 Các điểm dưới đây là cách làm thực tế, không đổi hành vi đã chốt ở trên:
 
-- Agent panel `Tasks` dùng `addAgentPanel`; trên bản Paseo đã test, panel mở trong Explorer (cạnh chat) chứ không có API aside riêng, và trên điện thoại nó phủ toàn màn hình.
+- Agent panel `Tasks` dùng `addAgentPanel`; trên bản Paseo đã test, panel mở thành tab trong Explorer (cạnh chat) chứ không có API aside riêng, và trên điện thoại nó phủ toàn màn hình. Đây là cách hiển thị đã chốt trong `docs/DECISIONS.md`.
 - Nút "Tasks" trên header và pill trên composer được đăng ký theo từng chat của Chief bằng polling RPC, vì SDK 0.19.2 chưa có composer pill khai báo theo agent.
 - Mã task trong câu trả lời của Chief nằm ở một dòng timeline do plugin thêm ngay dưới câu trả lời (Markdown của Paseo không mở được panel từ chữ trong câu).
 - Cửa sổ gộp sự kiện 2 phút gửi sự kiện đầu ngay và gộp các sự kiện sau vào cuối cửa sổ.
