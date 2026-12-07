@@ -104,3 +104,46 @@ test("@opencode-go shows OpenCode Go usage and context pills without runtime err
   });
   await page.screenshot({ path: info.outputPath(`usage-pill-opencode-go-${info.project.name}.png`) });
 });
+
+// Requires one fixture agent on the "claude" provider and one on a "claude-2" profile whose
+// CLAUDE_CONFIG_DIR is signed in to a different account. Emails come from the environment only.
+const accountCases = [
+  { workspace: process.env.E2E_WORKSPACE_NAME, email: process.env.E2E_CLAUDE_EMAIL },
+  { workspace: process.env.E2E_CLAUDE2_WORKSPACE_NAME, email: process.env.E2E_CLAUDE2_EMAIL },
+];
+
+test("@claude-accounts shows each Claude agent the usage of its own account", async ({ page }, info) => {
+  test.skip(
+    accountCases.some((item) => !item.workspace || !item.email),
+    "E2E_WORKSPACE_NAME, E2E_CLAUDE2_WORKSPACE_NAME, E2E_CLAUDE_EMAIL and E2E_CLAUDE2_EMAIL are required",
+  );
+
+  const observed: { case: number; usageLabel: string; matchesOwnAccount: boolean; showsOtherAccount: boolean }[] = [];
+  for (const [index, item] of accountCases.entries()) {
+    await openWorkspace(page, item.workspace!);
+    const usagePill = page.getByText(/^Claude \d+%\/\d+%$/);
+    await expect(usagePill).toBeVisible({ timeout: 30_000 });
+    const usageButton = page.getByRole("button", { name: /^Claude/ }).last();
+    const description = await usageButton.evaluate(
+      (element) => element.getAttribute("aria-label") ?? element.getAttribute("title") ?? element.textContent ?? "",
+    );
+    const other = accountCases[1 - index].email!;
+    observed.push({
+      case: index + 1,
+      usageLabel: (await usagePill.innerText()).trim(),
+      matchesOwnAccount: description.includes(item.email!),
+      showsOtherAccount: description.includes(other),
+    });
+    await page.screenshot({ path: info.outputPath(`usage-pill-claude-account-${index + 1}-${info.project.name}.png`) });
+  }
+
+  // Emails are redacted from evidence; only whether each pill names its own account is recorded.
+  await info.attach("claude-accounts-checkpoint.json", {
+    contentType: "application/json",
+    body: JSON.stringify({ check: "claude-accounts", observed }),
+  });
+  for (const item of observed) {
+    expect(item.matchesOwnAccount).toBe(true);
+    expect(item.showsOtherAccount).toBe(false);
+  }
+});

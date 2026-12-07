@@ -2,6 +2,8 @@
 
 Composer pills showing the agent provider's plan usage (session/weekly %) and the agent's context-window use.
 For OMP agents, the usage pill reads quota from the `omp usage --json` CLI on the daemon machine.
+For Claude and Codex, including custom provider profiles such as a second Claude account (`"extends": "claude"` with its own `CLAUDE_CONFIG_DIR`), the usage pill shows the quota of the account that the agent's provider is signed in to.
+It reads that account's email from `<CLAUDE_CONFIG_DIR or ~>/.claude.json` or `<CODEX_HOME or ~/.codex>/auth.json` on the daemon machine.
 For OpenCode Go agents, the usage pill reads the rolling 5-hour, weekly and monthly allowance from Paseo's built-in `opencode-go-usage-source`, using the daemon machine's OpenCode login.
 
 ## Prerequisites
