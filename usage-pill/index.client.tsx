@@ -49,8 +49,11 @@ function levelIcon(name: string, level: Level) {
   return component;
 }
 
+const ACCOUNT_SUFFIX = /\([^()]*@[^()]*\)\s*$/;
+
 // A provider family with several logins reports one entry per account, so pick the
-// account the agent's provider is signed in to; without a known account keep the first match.
+// account the agent's provider is signed in to. Entries without an email in their name
+// stay usable; only entries that name a different account are never shown.
 function findUsage(usage: UsageResult | null, provider: string, account: Account | undefined) {
   const key = (account?.family ?? provider).toLowerCase();
   const matches =
@@ -59,7 +62,10 @@ function findUsage(usage: UsageResult | null, provider: string, account: Account
     ) ?? [];
   if (!account?.email) return matches[0];
   const email = `(${account.email.toLowerCase()})`;
-  return matches.find((entry) => entry.displayName.toLowerCase().endsWith(email));
+  return (
+    matches.find((entry) => entry.displayName.toLowerCase().endsWith(email)) ??
+    matches.find((entry) => !ACCOUNT_SUFFIX.test(entry.displayName))
+  );
 }
 
 function formatReset(resetsAt: string | null | undefined) {
