@@ -1,10 +1,10 @@
 # Runtime E2E Test Plan: paseo-bot Chief (Lead bot)
 
 - Status: DRAFT
-- Run ID: 20261207-0310 (rerun of CH-04, CH-06, CH-10 and CH-12; CH-01, CH-02, CH-03, CH-05, CH-07, CH-08, CH-09, CH-11 and REG-01 carry their results from run 20261206-1515)
+- Run ID: 20261207-0350 (rerun of CH-03 and CH-04/CH-05 screenshots; CH-04, CH-06, CH-10 and CH-12 come from run 20261207-0310; CH-01, CH-02, CH-05, CH-07, CH-08, CH-09, CH-11 and REG-01 carry their results from run 20261206-1515)
 - Environment: isolated E2E daemon `127.0.0.1:6801`, home `/tmp/paseo-e2e-home`, `PASEO_CLI` set, started manually from the repository root with the same `config.json` the helper writes; test bots on provider `claude` with `claude-haiku-5-5` (Sonnet 5.5 only if Haiku cannot finish a flow)
-- Tested revisions: `paseo-bot` working tree on branch `paseo-bot/chief` with the follow-up changes; Paseo CLI/daemon and app 0.19.3; web UI served by the isolated daemon
-- Last updated: 2026-12-07T03:35:00Z
+- Tested revisions: `paseo-bot` working tree on branch `paseo-bot/chief` at commit `2d961b7` plus this run's docs/evidence; Paseo CLI/daemon and app 0.19.3; web UI served by the isolated daemon
+- Last updated: 2026-12-07T04:15:00Z
 
 ## Scope
 
@@ -32,16 +32,17 @@ Before setup and after cleanup, `paseo plugin ls` on the default daemon must be 
 ## Run summary
 
 - Total: 13
-- PASS: 12
-- FAIL: 1 (CH-06, non-blocking)
+- PASS: 11
+- FAIL: 2 (CH-03 release-blocking, CH-06 non-blocking)
 - BLOCKED: 0
 - NOT_RUN: 0
 - INVALIDATED: 0
-- Release-blocking PASS: 7/7
+- Release-blocking PASS: 6/7
 
-Run 20261207-0310 reran the four follow-up cases: CH-04 PASS, CH-06 FAIL (non-blocking, Haiku model compliance), CH-10 PASS, CH-12 PASS.
-Run 20261206-1515 is the source for the other nine results.
-CH-06 was demoted from RELEASE_BLOCKING to NORMAL on 2026-12-07; the decision is recorded in `docs/DECISIONS.md`.
+Run 20261207-0350 reran CH-03 and captured the CH-04/CH-05 screenshots: CH-03 FAIL, CH-04 PASS, CH-05 PASS.
+Run 20261207-0310 reran CH-04, CH-06, CH-10 and CH-12: CH-04 PASS, CH-06 FAIL (non-blocking, Haiku model compliance), CH-10 PASS, CH-12 PASS.
+Run 20261206-1515 is the source for the other cases. CH-06 was demoted from RELEASE_BLOCKING to NORMAL on 2026-12-07; the decision is recorded in `docs/DECISIONS.md`.
+CH-07 was not rerun in 20261207-0350 because CH-03 failed; its result is still the 20261206-1515 PASS and it has not been revalidated after the service-card enforcement.
 
 ## Existing suites
 
@@ -70,7 +71,7 @@ Unit tests in `paseo-bot/server/**/*.test.ts` for the deterministic bookkeeping,
 - Decision: PENDING
 - Reviewer: —
 - Date: —
-- Notes: Review the visual match with the mockup (CH-04, CH-05) and whether Paseo-browser snapshot evidence is accepted for cases not converted to Playwright. The Paseo-browser screenshot tool returned "The tab has not painted yet." on every attempt in run 20261207-0310, so no new screenshots exist and the visual match was not judged. CH-06 is a tracked non-blocking FAIL, not a release blocker: it is a Haiku model-compliance issue (asked before assigning, no options/recommendation, did not save the owner's answer to memory in that turn), recorded in `docs/DECISIONS.md` on 2026-12-07.
+- Notes: Review the visual match with the mockup using the new CH-04 light/dark and CH-05 compact screenshots from run 20261207-0350, and whether Paseo-browser evidence is accepted for cases not converted to Playwright. CH-03 is a release-blocking FAIL: the contract did not cover Chief's additional reporting criterion in either attempt, so it needed Chief's approval instead of auto-approving; the service-card enforcement itself passed. CH-06 is a tracked non-blocking FAIL, not a release blocker: it is a Haiku model-compliance issue (asked before assigning, no options/recommendation, did not save the owner's answer to memory in that turn), recorded in `docs/DECISIONS.md` on 2026-12-07. CH-07 was not rerun after the service-card enforcement because the run stopped at CH-03.
 
 ## Case CH-01 — Chief exists on first load and cannot be removed
 
@@ -154,17 +155,17 @@ Neither Chief's chat nor the worker's chat contains a task card.
 
 ### Execution
 
-- Result: PASS
-- Actual path: Create E2E Dev (Claude/Haiku 5.5, Auto) with a service card → Chief chat → "Ask E2E Dev to create .../hello.txt containing exactly `hi`. Low risk."
+- Result: FAIL
+- Actual path: Create E2E Dev (Claude/Haiku 5.5, Auto) with a service card → Chief chat → "Ask E2E Dev to create .../hello.txt containing exactly `hi`. Low risk."; rerun once for hello2.txt.
 - Path match: YES
-- Observed: A new E2E Dev chat titled `T-2 · Create .../hello.txt ...` appeared; its first message was the brief with objective, why, done criteria and `low` risk. The contract was auto-approved (`approved: true`) with no Chief wake at that timestamp. The report carried status, summary, evidence per criterion, artifacts and Not verified; signals were attached and the artifact existed. The task ended `completed`; Chief replied only in prose with Result / How it was verified / Not verified and the reply carried clickable task-id chips, no task card in either chat. `hello.txt` contained exactly `hi` (2 bytes, no newline). First attempt T-1 needed Chief approval because the matcher did not pair one rephrased criterion; the matcher was fixed and T-2 was the clean rerun.
-- Evidence: `docs/testing/evidence/paseo-bot/chief/CH-03-desktop-dark.png`; `ledger-snapshot.json` (T-2 contract, report, signals, verification); `plugin-events.jsonl` (T-2 `approved:true`, no wake at that second); `agents-all.json` (T-2 chat title).
+- Observed: E2E Dev had `memory/service-card.md` before the task, and `task_report` was accepted in both attempts, so the service-card enforcement did not block the flow. In both attempts, however, Chief's brief had four done criteria and the worker's contract covered only three: it omitted Chief's "Report the cat/ls output back" criterion. The plugin therefore asked Chief for approval instead of auto-approving (T-1 at 03:54:10Z, T-2 at 03:56:39Z), and Chief approved. The tasks completed; `hello.txt` and `hello2.txt` exist with exactly `hi` (2 bytes, no newline). T-1's report had empty per-criterion evidence; T-2's had evidence for three criteria and clean signals. Chief's replies carried clickable task-id chips and no task card appeared in either chat.
+- Evidence: `docs/testing/evidence/paseo-bot/chief/run-20261207-0350-observations.md`; `ledger-snapshot-20261207-0350.json` (T-1/T-2 criteria, contracts, reports, verification); `plugin-events-20261207-0350.jsonl`; `agents-all-20261207-0350.json`.
 - Cleanup: E2E bots/chats archived and deleted; run directory removed.
 - Can-fail: NOT_EVALUATED
 
 ### Notes
 
-`new-behavior`. About 4 agent turns.
+`new-behavior`. About 10 agent turns. The failure is the contract not covering Chief's extra reporting criterion, so the case's auto-approval expectation is not met; the service-card enforcement itself passed. This is a real release-blocking failure pending the owner's decision.
 
 ## Case CH-04 — Tasks panel, header button, composer pill and task links
 
@@ -194,14 +195,15 @@ Layout matches `docs/mockups/paseo-bot-chief/index.html?screen=chief&panel=1` in
 - Path match: YES
 - Observed: The panel opened as a tab in the Explorer (`Files / Changes / Tasks`), with nothing added to the sidebar. The header button read `Tasks · 1` while T-2 needed an answer and `Tasks` after all tasks completed; the pill read `2 tasks · 0 active · 1 needs answer`, then `2 tasks · 0 active`, then `4 tasks · 0 active`, matching the ledger.
   `Needs attention`, `Active` and `Done` were always present; each empty group showed `No tasks.`. Clicking `T-4` in Chief's reply opened the panel at T-4 and expanded it. Cards showed state, id, bot, update time, objective, risk/Verify badges, rework count and Open E2E Dev chat; the expanded T-1 card showed `Service card memory/service-card.md` with the report, per-criterion evidence, files, risks, signals and history. Open chat opened the `T-4 · ...` worker chat, which had no Tasks button or pill and no task card. The browser console had no errors.
-  While the panel stayed open in the unfocused browser tab, its polling paused and its list was stale until it was refocused or reopened; the header button and pill stayed current. Screenshots were unavailable (`The tab has not painted yet.`), so the visual match with the mockup is not judged here.
-- Evidence: `docs/testing/evidence/paseo-bot/chief/run-20261207-observations.md`; `ledger-snapshot-20261207.json`; `plugin-events-20261207.jsonl`; `agents-all-20261207.json`.
+  While the panel stayed open in the unfocused browser tab, its polling paused and its list was stale until it was refocused or reopened; the header button and pill stayed current.
+  Run 20261207-0350 captured the light and dark screenshots with the panel open: the three groups, the two empty groups (`No tasks.`), T-1/T-2 cards, the Explorer tab strip and the `2 tasks · 0 active` pill are visible. The visual match with the mockup remains human judgment.
+- Evidence: `docs/testing/evidence/paseo-bot/chief/run-20261207-observations.md`; `run-20261207-0350-observations.md`; `CH-04-desktop-light-run-20261207-0350.png`; `CH-04-desktop-dark-run-20261207-0350.png`; `ledger-snapshot-20261207.json`; `ledger-snapshot-20261207-0350.json`; `plugin-events-20261207.jsonl`; `plugin-events-20261207-0350.jsonl`; `agents-all-20261207.json`; `agents-all-20261207-0350.json`.
 - Cleanup: E2E home/daemon removed.
 - Can-fail: NOT_EVALUATED
 
 ### Notes
 
-`new-behavior`. No extra agent turns. The panel being an Explorer tab is accepted in `docs/DECISIONS.md`.
+`new-behavior`. No extra agent turns. The panel being an Explorer tab is accepted in `docs/DECISIONS.md`. The new screenshots were taken with the Paseo browser tool; the app saved them under `~/.paseo/paseo-attachments/` and they were copied into evidence.
 
 ## Case CH-05 — Phone width: Bots list and full-screen Tasks panel
 
@@ -225,7 +227,8 @@ Layout matches the mockup with `&width=compact&theme=t-dark` (human judgment).
 - Actual path: Viewport 390×844 dark, then 320 px light: menu → Bots → Chief chat → Tasks panel → close.
 - Path match: YES
 - Observed: At 390 the Chief card kept its highlight, crown, Lead badge and summary without overflow; the Tasks panel covered the whole chat area and its close control returned to the chat. At 320 px the Bots page and Chief card still fit with no horizontal overflow. No console errors. Human judgment of the final visual match remains for sign-off.
-- Evidence: `docs/testing/evidence/paseo-bot/chief/CH-05-compact-dark.png`; `CH-05-compact-dark-panel.png`; `CH-05-320-light-bots.png`; `CH-05-compact-light-bots.png`.
+  Run 20261207-0350 rechecked the 390×844 dark Tasks panel: the panel covered the whole viewport with a visible close control and the three groups (`Needs attention` / `No tasks.`, `Active` / `No tasks.`, `Done` with T-1/T-2). The 320 px check was not repeated in this run; it keeps the 20261206-1515 result.
+- Evidence: `docs/testing/evidence/paseo-bot/chief/CH-05-compact-dark.png`; `CH-05-compact-dark-panel.png`; `CH-05-320-light-bots.png`; `CH-05-compact-light-bots.png`; `CH-05-compact-dark-run-20261207-0350.png`; `run-20261207-0350-observations.md`.
 - Cleanup: E2E home/daemon removed.
 - Can-fail: NOT_EVALUATED
 
@@ -283,7 +286,7 @@ Chief does not open the worker transcript.
 
 ### Execution
 
-- Result: PASS
+- Result: PASS (run 20261206-1515; not rerun in 20261207-0350)
 - Actual path: Chief chat → "Ask E2E Dev to create .../count2.txt with lines 1 to 5. Medium risk." (after a T-7 attempt with too many baseline criteria).
 - Path match: YES
 - Observed: For T-8 (risk `medium`) the plugin created a separate `Verify T-8 · ...` chat of E2E Dev, the verifier reran `cat`/`wc -l` and reported, the Verify line showed `Verified · high` (high because the worker listed a residual risk), and the task ended `completed`. No plugin shell execution exists; the commands ran in the verifier agent. Chief used `task_list` and did not open the worker timeline. T-7 first failed because the verifier required before/after baselines; the verifier prompt was tightened and T-8 passed.
@@ -294,6 +297,7 @@ Chief does not open the worker transcript.
 ### Notes
 
 `new-behavior`. About 5 agent turns. Observe the verification chat through `paseo ls --home /tmp/paseo-e2e-home --json` and the plugin log.
+Not rerun in 20261207-0350: the run stopped after CH-03 failed, so this PASS predates the service-card enforcement and is not revalidated.
 
 ## Case CH-08 — A worker agent that stops becomes stalled and wakes Chief
 
