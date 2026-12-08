@@ -29,6 +29,7 @@ Chief delegates outcomes to other bots with the `task_assign` tool:
 - The plugin opens a new chat of the receiving bot titled `T-<n> · <objective>` and gives it `task_contract` and `task_report` tools.
   The brief numbers the done criteria, and `task_contract` references each by its 1-based number with at least one check; optional criterion text is not used for approval.
   A contract is auto-approved when every done criterion number has a check and no risky action is declared; otherwise Chief is woken to decide.
+  A `completed` report is rejected until the contract is approved.
   A worker may raise the risk level but not lower it.
 - One bot runs one task at a time; later tasks queue and a task starts when its dependencies complete.
 - A working task becomes `stalled` when its agent errors, closes, or shows no activity for 30 minutes.

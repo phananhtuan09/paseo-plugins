@@ -181,10 +181,17 @@ export function chiefTools(agentId: string, notify: Parameters<typeof askUser>[2
     }),
     defineAgentTool({
       name: "task_cancel",
-      description: "Cancel a task and stop its worker chat, when the owner asks.",
+      description:
+        "Cancel an unfinished task and stop its chats, when the owner asks. waitingOnThis lists queued tasks that depend on it and will never start; cancel or reassign them.",
       input: z.object({ taskId }),
       execute: (input, { agent, paseo }) =>
-        audited(CHIEF_ID, agent.id, "task_cancel", async () => json(await cancelTask(paseo, input.taskId))),
+        audited(CHIEF_ID, agent.id, "task_cancel", async () => {
+          const task = await cancelTask(paseo, input.taskId);
+          const waitingOnThis = readTasks()
+            .filter((entry) => entry.status === "queued" && entry.dependsOn.includes(task.id))
+            .map((entry) => entry.id);
+          return json({ ...task, waitingOnThis });
+        }),
     }),
     defineAgentTool({
       name: "task_archive",

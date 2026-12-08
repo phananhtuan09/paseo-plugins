@@ -450,6 +450,11 @@ export function recordReport(
           "the checks you must run and your working folders (list only checks you have actually run), then call task_report again.",
       );
     }
+    if (input.status === "completed" && task.contract?.status !== "approved") {
+      throw new UsageError(
+        `Task ${task.id} has no approved contract. Call task_contract first; if it needs Chief's approval, end your turn and wait.`,
+      );
+    }
     const firstAcceptedReport = !tasks.some(
       (entry) => entry.botId === task.botId && entry.id !== task.id && entry.report !== null && entry.status !== "canceled",
     );
@@ -521,7 +526,7 @@ function inScope(path: string, task: Task): boolean {
   const artifacts = (task.report?.artifacts ?? []).map((artifact) =>
     isAbsolute(artifact) ? relativePath(task.botId, artifact) : artifact,
   );
-  if (artifacts.some((artifact) => artifact === path || path.endsWith(artifact))) return true;
+  if (artifacts.some((artifact) => artifact === path || path.endsWith(`/${artifact}`))) return true;
   return scope.some((entry) => {
     const clean = entry.replace(/^\.\//, "");
     if (clean.endsWith("/")) return path.startsWith(clean);
@@ -635,12 +640,14 @@ export async function finishWorkerTurn(
   if (!current.report) {
     if (outcome === "failed" || outcome === "canceled") {
       const to = outcome === "canceled" ? "stalled" : "failed";
-      const failed = transition(
-        current,
-        to,
-        outcome === "canceled" ? "The worker turn was stopped" : "The worker turn failed",
-      );
-      writeTasks(saveTask(readTasks(), failed));
+      let applied = false;
+      await updateTask(current.id, (latest) => {
+        // The task may have been canceled, reported or moved on while the timeline was read.
+        if (isTerminal(latest.status) || latest.status === "failed" || latest.report) return latest;
+        applied = true;
+        return transition(latest, to, outcome === "canceled" ? "The worker turn was stopped" : "The worker turn failed");
+      });
+      if (!applied) return;
       wakeChief(
         paseo,
         current.chiefAgentId,
@@ -665,7 +672,7 @@ export async function finishTaskChatTurn(
   const task = readTasks().find((entry) =>
     role === "verify" ? entry.verifyAgentId === agentId : entry.reviewAgentId === agentId,
   );
-  if (!task || task.verification.state !== "running") return;
+  if (!task || task.verification.state !== "running" || isTerminal(task.status)) return;
   if (role === "verify" && task.reviewAgentId) return;
   const label = role === "verify" ? "Verifier" : "Reviewer";
   const failed = await updateTask(task.id, (current) =>
@@ -680,14 +687,19 @@ export async function finishTaskChatTurn(
 
 export async function beginVerification(paseo: PaseoApi | null, taskId: string, signals: TaskSignals): Promise<void> {
   const fresh = getTask(taskId);
+  if (isTerminal(fresh.status)) return;
   const tier = verificationTier(fresh, signals);
-  const withSignals: Task = {
-    ...fresh,
-    signals,
-    verification: { ...fresh.verification, tier, state: "none", note: "" },
-    updatedAt: new Date().toISOString(),
-  };
-  writeTasks(saveTask(readTasks(), withSignals));
+  const withSignals = await updateTask(taskId, (current) =>
+    isTerminal(current.status)
+      ? current
+      : {
+          ...current,
+          signals,
+          verification: { ...current.verification, tier, state: "none", note: "" },
+          updatedAt: new Date().toISOString(),
+        },
+  );
+  if (isTerminal(withSignals.status)) return;
   if (tier === "low") {
     await completeTask(paseo, taskId, "Low risk; report trusted with clean signals");
     return;
@@ -701,16 +713,22 @@ export async function beginVerification(paseo: PaseoApi | null, taskId: string, 
       title: `Verify ${task.id} · ${task.objective}`,
       task: { id: task.id, role: "verify" },
     });
-    const running: Task = {
-      ...getTask(taskId),
+    const running = await updateTask(taskId, (current) => ({
+      ...current,
       verifyAgentId: agentId,
-      verification: { tier, state: "running", note: `Rerunning checks in a fresh ${bot.name} chat`, evidence: [] },
-      note: "Verifying with a fresh chat",
+      ...(isTerminal(current.status)
+        ? {}
+        : {
+            verification: { tier, state: "running" as const, note: `Rerunning checks in a fresh ${bot.name} chat`, evidence: [] },
+            note: "Verifying with a fresh chat",
+          }),
       updatedAt: new Date().toISOString(),
-    };
-    writeTasks(saveTask(readTasks(), running));
+    }));
+    // Canceled while the chat was being created.
+    if (isTerminal(running.status)) await stopChat(paseo, running, agentId);
     logEvent({ event: "task.verify.start", botId: bot.id, ok: true, taskId, agentId, tier });
   } catch (error) {
+    if (isTerminal(getTask(taskId).status)) return;
     const failed = transition(getTask(taskId), "blocked", `Could not start verification: ${errorMessage(error)}`);
     writeTasks(saveTask(readTasks(), failed));
     wakeChief(paseo, failed.chiefAgentId, `${taskId} could not start verification: ${errorMessage(error)}`);
@@ -741,6 +759,7 @@ export async function recordVerification(
 ): Promise<Task> {
   const task = readTasks().find((entry) => entry.verifyAgentId === agentId);
   if (!task) throw new UsageError("This chat is not a verification chat");
+  if (isTerminal(task.status)) throw new UsageError(`Task ${task.id} is already ${task.status}`);
   const evidence = input.evidence.map((entry) => entry.trim()).filter(Boolean);
   if (!input.pass) {
     const failed = await updateTask(task.id, (current) =>
@@ -801,14 +820,17 @@ async function startReview(paseo: PaseoApi | null, task: Task): Promise<void> {
       title: `Review ${task.id} · ${task.objective}`,
       task: { id: task.id, role: "review" },
     });
-    const next: Task = {
-      ...getTask(task.id),
+    const next = await updateTask(task.id, (current) => ({
+      ...current,
       reviewAgentId: agentId,
-      verification: { ...getTask(task.id).verification, state: "running", note: `Fresh review by ${bot.name}` },
+      ...(isTerminal(current.status)
+        ? {}
+        : { verification: { ...current.verification, state: "running" as const, note: `Fresh review by ${bot.name}` } }),
       updatedAt: new Date().toISOString(),
-    };
-    writeTasks(saveTask(readTasks(), next));
+    }));
+    if (isTerminal(next.status)) await stopChat(paseo, next, agentId);
   } catch (error) {
+    if (isTerminal(getTask(task.id).status)) return;
     const blocked = transition(getTask(task.id), "blocked", `Could not start review: ${errorMessage(error)}`);
     writeTasks(saveTask(readTasks(), blocked));
     wakeChief(paseo, blocked.chiefAgentId, `${task.id} could not start its review: ${errorMessage(error)}`);
@@ -822,6 +844,7 @@ export async function recordReview(
 ): Promise<Task> {
   const task = readTasks().find((entry) => entry.reviewAgentId === agentId);
   if (!task) throw new UsageError("This chat is not a review chat");
+  if (isTerminal(task.status)) throw new UsageError(`Task ${task.id} is already ${task.status}`);
   const evidence = [input.note.trim(), ...input.risks.map((risk) => risk.trim())].filter(Boolean);
   if (!input.pass) {
     const failed = await updateTask(task.id, (current) =>
@@ -849,8 +872,11 @@ export async function recordReview(
 async function completeTask(paseo: PaseoApi | null, taskId: string, note: string): Promise<void> {
   const task = readTasks().find((entry) => entry.id === taskId);
   if (!task) return;
-  const completed = await updateTask(taskId, (current) =>
-    transition(
+  let applied = false;
+  await updateTask(taskId, (current) => {
+    if (isTerminal(current.status)) return current;
+    applied = true;
+    return transition(
       {
         ...current,
         needsUser: false,
@@ -858,8 +884,9 @@ async function completeTask(paseo: PaseoApi | null, taskId: string, note: string
       },
       "completed",
       note,
-    ),
-  );
+    );
+  });
+  if (!applied) return;
   logEvent({ event: "task.complete", botId: task.botId, ok: true, taskId, tier: task.verification.tier });
   wakeChief(
     paseo,
@@ -966,8 +993,11 @@ export async function reopenTask(
     });
   }
   return updateTask(taskId, (current) => {
+    const pastChatIds = [...(current.pastChatIds ?? []), current.verifyAgentId, current.reviewAgentId].filter(
+      (id): id is string => Boolean(id),
+    );
     const next = transition(
-      { ...current, workerAgentId, reworkCount: current.reworkCount + 1, report: null, signals: null, verification: { ...current.verification, state: "none", note: "" } },
+      { ...current, workerAgentId, verifyAgentId: null, reviewAgentId: null, pastChatIds, reworkCount: current.reworkCount + 1, report: null, signals: null, verification: { ...current.verification, state: "none", note: "" } },
       "working",
       reason,
     );
@@ -975,16 +1005,25 @@ export async function reopenTask(
   });
 }
 
-export async function cancelTask(paseo: PaseoApi | null, taskId: string): Promise<Task> {
-  const task = getTask(taskId);
-  if (task.workerAgentId) {
-    try {
-      await paseo?.agents.ref(task.workerAgentId).reload();
-    } catch (error) {
-      logEvent({ event: "task.cancel", botId: task.botId, ok: false, taskId, error: errorMessage(error) });
-    }
+async function stopChat(paseo: PaseoApi | null, task: Task, agentId: string): Promise<void> {
+  try {
+    await paseo?.agents.ref(agentId).reload();
+  } catch (error) {
+    logEvent({ event: "task.cancel", botId: task.botId, ok: false, taskId: task.id, agentId, error: errorMessage(error) });
   }
-  return updateTask(taskId, (current) => ({ ...transition(current, "canceled", "Canceled by the owner", new Date()), needsUser: false }));
+}
+
+export async function cancelTask(paseo: PaseoApi | null, taskId: string): Promise<Task> {
+  // Mark it canceled before stopping the chats, so their turn hooks see a finished task.
+  const canceled = await updateTask(taskId, (current) => {
+    if (isTerminal(current.status)) throw new UsageError(`${taskId} is already ${current.status}`);
+    return { ...transition(current, "canceled", "Canceled by the owner", new Date()), needsUser: false };
+  });
+  const checker = canceled.verification.state === "running" ? (canceled.reviewAgentId ?? canceled.verifyAgentId) : null;
+  for (const agentId of [canceled.workerAgentId, checker]) {
+    if (agentId) await stopChat(paseo, canceled, agentId);
+  }
+  return canceled;
 }
 
 /**
@@ -1001,7 +1040,7 @@ export async function archiveTask(
   if (!isTerminal(task.status)) {
     throw new UsageError(`${taskId} is ${task.status}; only a completed or canceled task can be deleted. Cancel it first.`);
   }
-  const chats = [...new Set([task.workerAgentId, task.verifyAgentId, task.reviewAgentId].filter((id): id is string => Boolean(id)))];
+  const chats = [...new Set([task.workerAgentId, task.verifyAgentId, task.reviewAgentId, ...(task.pastChatIds ?? [])].filter((id): id is string => Boolean(id)))];
   const failedChats: string[] = [];
   for (const agentId of chats) {
     try {
@@ -1023,12 +1062,18 @@ export async function reconcileTasks(paseo: PaseoApi | null): Promise<void> {
   const tasks = readTasks();
   for (const task of tasks) {
     if (task.status !== "working") continue;
-    const agentId = task.verification.state === "running" ? (task.verifyAgentId ?? task.reviewAgentId) : task.workerAgentId;
+    const agentId = task.verification.state === "running" ? (task.reviewAgentId ?? task.verifyAgentId) : task.workerAgentId;
     if (!agentId) continue;
     const agent = await agentState(paseo, agentId);
     const reason = stallReason(task, agent);
     if (!reason) continue;
-    const stalled = await updateTask(task.id, (current) => transition(current, "stalled", reason));
+    let applied = false;
+    const stalled = await updateTask(task.id, (current) => {
+      if (current.status !== "working") return current;
+      applied = true;
+      return transition(current, "stalled", reason);
+    });
+    if (!applied) continue;
     wakeChief(paseo, stalled.chiefAgentId, `${task.id} (${task.botName}) is stalled: ${reason}`);
   }
   await startReadyTasks(paseo);

@@ -89,6 +89,8 @@ delivered by the other bots. You coordinate; you do not do specialist work yours
 - Plugin tạo một chat mới ở bot nhận việc; chat đó sống suốt vòng đời task.
 - Brief đánh số các tiêu chí outcome (1-based). Trước khi làm, worker khai contract: kế hoạch ngắn, scope, và ít nhất một check cho mỗi tiêu chí, tham chiếu tiêu chí bằng số thứ tự; phần chữ của tiêu chí chỉ để đọc và không dùng để duyệt. Số ngoài phạm vi bị từ chối bằng tool error rõ ràng.
 - Plugin tự duyệt contract khi mọi số tiêu chí đều có check và không có hành động rủi ro; nếu không, plugin đánh thức Chief.
+- Plugin từ chối báo cáo `completed` khi contract chưa được duyệt.
+- Chỉ hủy được task chưa kết thúc; kết quả đến muộn từ chat verify/review không đổi task đã hủy, và `task_cancel` trả về các task đang chờ task đó.
 - Chief đặt mức rủi ro; worker được nâng lên nhưng không được hạ xuống.
 - Mỗi bot làm một task tại một thời điểm; task sau xếp hàng.
 - Task có thể phụ thuộc task khác; plugin tự mở khoá khi task phụ thuộc xong.

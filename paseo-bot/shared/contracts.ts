@@ -359,6 +359,8 @@ export const taskSchema = z.object({
   /** Verifier and reviewer chats, also task chats of the same bot. */
   verifyAgentId: z.string().nullable(),
   reviewAgentId: z.string().nullable(),
+  /** Verify and review chats from before a reopen; archived when the task is deleted. */
+  pastChatIds: z.array(z.string()).optional(),
   reworkCount: z.number().int(),
   needsUser: z.boolean(),
   question: z.string().nullable(),
