@@ -1,0 +1,121 @@
+[
+  {
+    "id": "T-1",
+    "chiefAgentId": "40f36102-e03c-4e23-b15a-70903825678f",
+    "botId": "9c022e07-2f1d-4a27-9f9f-a8afc02fe220",
+    "botName": "E2E Dev",
+    "objective": "Create the file /tmp/paseo-chief-e2e/20261207-0438/hello.txt containing exactly \"hi\" (no extra text).",
+    "why": "End-to-end check that Chief can delegate a small file-creation task.",
+    "inputs": [
+      "/tmp/paseo-chief-e2e/20261207-0438/hello.txt",
+      "content: hi"
+    ],
+    "criteria": [
+      "cat of the file shows exactly \"hi\"",
+      "ls -l confirms the file exists"
+    ],
+    "risk": "low",
+    "dependsOn": [],
+    "status": "blocked",
+    "contract": {
+      "plan": "Create directory and write hello.txt with exactly \"hi\" (no newline), then verify with cat and ls -l.",
+      "scope": [
+        "/tmp/paseo-chief-e2e/20261207-0438/hello.txt"
+      ],
+      "criteria": [
+        {
+          "criterion": "cat of the file shows exactly \"hi\"",
+          "checks": [
+            "cat file; wc -c shows 2 bytes"
+          ]
+        },
+        {
+          "criterion": "ls -l confirms the file exists",
+          "checks": [
+            "ls -l /tmp/paseo-chief-e2e/20261207-0438/hello.txt"
+          ]
+        }
+      ],
+      "riskyActions": [],
+      "risk": "low",
+      "status": "approved",
+      "at": "2026-12-07T04:39:51.876Z"
+    },
+    "report": {
+      "summary": "Created hello.txt containing exactly \"hi\" (2 bytes, no newline).",
+      "criteria": [
+        {
+          "criterion": "cat shows exactly \"hi\"",
+          "evidence": "cat output: hi; wc -c = 2",
+          "passed": true
+        },
+        {
+          "criterion": "ls -l confirms file exists",
+          "evidence": "-rw-rw-r-- 1 tuanpa tuanpa 2 /tmp/paseo-chief-e2e/20261207-0438/hello.txt",
+          "passed": true
+        }
+      ],
+      "artifacts": [
+        "/tmp/paseo-chief-e2e/20261207-0438/hello.txt"
+      ],
+      "notVerified": "",
+      "question": "",
+      "serviceCard": "memory/service-card.md",
+      "at": "2026-12-07T04:39:57.848Z"
+    },
+    "signals": {
+      "agentOutcome": "completed",
+      "failedTools": 1,
+      "deniedPermissions": 0,
+      "timedOut": false,
+      "outOfScopeFiles": [],
+      "missingArtifacts": [],
+      "warnings": [
+        "1 failed tool call"
+      ]
+    },
+    "verification": {
+      "tier": "low",
+      "state": "none",
+      "note": "",
+      "evidence": []
+    },
+    "workerAgentId": "c5cce5a2-4753-4d3b-97fc-0269f86fd588",
+    "verifyAgentId": null,
+    "reviewAgentId": null,
+    "reworkCount": 0,
+    "needsUser": false,
+    "question": null,
+    "note": "Low-risk report has warnings: 1 failed tool call",
+    "createdAt": "2026-12-07T04:39:42.580Z",
+    "updatedAt": "2026-12-07T04:39:59.589Z",
+    "startedAt": "2026-12-07T04:39:42.581Z",
+    "endedAt": null,
+    "history": [
+      {
+        "at": "2026-12-07T04:39:42.580Z",
+        "from": null,
+        "to": "queued",
+        "note": "Assigned by Chief to E2E Dev"
+      },
+      {
+        "at": "2026-12-07T04:39:42.581Z",
+        "from": "queued",
+        "to": "working",
+        "note": "Started on E2E Dev"
+      },
+      {
+        "at": "2026-12-07T04:39:51.877Z",
+        "from": "working",
+        "to": "working",
+        "note": "Contract auto-approved"
+      },
+      {
+        "at": "2026-12-07T04:39:59.589Z",
+        "from": "working",
+        "to": "blocked",
+        "note": "Low-risk report has warnings: 1 failed tool call"
+      }
+    ]
+  }
+]

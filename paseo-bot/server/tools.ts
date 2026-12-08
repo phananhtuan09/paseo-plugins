@@ -9,18 +9,19 @@ import {
   reconcileRuns,
   saveRoutine,
   setPaused,
+  waitForRun,
 } from "./routines";
 import { UsageError } from "./errors";
 import { appendBugReport, BUG_REPORTS, errorMessage, logError, logEvent } from "./log";
 import { deleteSkill, getBot, listSkills, saveSkill } from "./store";
 
-const json = (value: unknown) => ({ text: JSON.stringify(value, null, 2) });
+export const json = (value: unknown) => ({ text: JSON.stringify(value, null, 2) });
 
 /**
  * Runs a tool body and audits it. A UsageError goes back to the bot to fix its call; any other
  * error is a plugin bug, logged with its stack under an id the bot can report.
  */
-async function audited(
+export async function audited(
   botId: string,
   agentId: string,
   tool: string,
@@ -136,13 +137,26 @@ export function routineTools(botId: string): AgentToolDefinition[] {
     defineAgentTool({
       name: "routine_run_now",
       description:
-        "Run a routine of this bot once now. It starts a new chat and returns the run; check it later with routine_runs.",
+        "Run a routine of this bot once now. It starts a new chat and returns the run; wait for it with routine_wait.",
       input: z.object({ id: z.string() }),
       execute: ({ id }, { agent, paseo }) =>
         audited(botId, agent.id, "routine_run_now", async () => {
           activeGuard();
           return json(await fireRoutine(paseo, botId, id));
         }),
+    }),
+    defineAgentTool({
+      name: "routine_wait",
+      description:
+        "Wait for one of this bot's routine runs to finish, then return the run and the last message of its chat. " +
+        "Use it after routine_run_now instead of sleeping or polling. Waits up to timeoutSeconds (default 120, max 300); " +
+        "if `finished` is false the run is still going, so call routine_wait again.",
+      input: z.object({
+        runId: z.string().describe("The run id returned by routine_run_now or routine_runs"),
+        timeoutSeconds: z.number().int().min(5).max(300).optional(),
+      }),
+      execute: ({ runId, timeoutSeconds }, { agent, paseo }) =>
+        audited(botId, agent.id, "routine_wait", async () => json(await waitForRun(paseo, botId, runId, (timeoutSeconds ?? 120) * 1000))),
     }),
     defineAgentTool({
       name: "routine_runs",

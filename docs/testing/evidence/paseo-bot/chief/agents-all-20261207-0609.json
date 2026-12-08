@@ -1,0 +1,72 @@
+[
+  {
+    "id": "fb985aae-4b80-4030-a7f4-1bbefa0d4762",
+    "shortId": "fb985aa",
+    "name": "T-2 · Create the file /tmp/paseo-chief-e2e/20261207-0609/hello2.txt containing exactly \"hi\" (no extra text).",
+    "provider": "claude-2/claude-sonnet-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/d1fed628-9798-4136-b3c4-6c6458f96702/workspace",
+    "created": "4 minutes ago",
+    "createdAt": "2026-12-07T06:18:59.951Z",
+    "updatedAt": "2026-12-07T06:20:45.327Z",
+    "lastUserMessageAt": "2026-12-07T06:20:39.535Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "d1fed628-9798-4136-b3c4-6c6458f96702",
+      "paseo-bot-task": "T-2",
+      "paseo-bot-task-role": "worker"
+    },
+    "workspaceId": "wks_5132c80302c5e75b"
+  },
+  {
+    "id": "f39c6c92-29a9-4a44-87be-a47b18b3b600",
+    "shortId": "f39c6c9",
+    "name": "T-1 · Create the file /tmp/paseo-chief-e2e/20261207-0609/hello.txt containing exactly \"hi\" (no extra text).",
+    "provider": "claude-2/claude-sonnet-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/d1fed628-9798-4136-b3c4-6c6458f96702/workspace",
+    "created": "7 minutes ago",
+    "createdAt": "2026-12-07T06:16:28.217Z",
+    "updatedAt": "2026-12-07T06:16:47.638Z",
+    "lastUserMessageAt": "2026-12-07T06:16:39.609Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "d1fed628-9798-4136-b3c4-6c6458f96702",
+      "paseo-bot-task": "T-1",
+      "paseo-bot-task-role": "worker"
+    },
+    "workspaceId": "wks_5132c80302c5e75b"
+  },
+  {
+    "id": "44e47cf4-5bd2-4ebe-924a-3a2bfa8149e3",
+    "shortId": "44e47cf",
+    "name": "Chief",
+    "provider": "claude-2/claude-sonnet-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/chief/workspace",
+    "created": "7 minutes ago",
+    "createdAt": "2026-12-07T06:16:04.599Z",
+    "updatedAt": "2026-12-07T06:22:38.727Z",
+    "lastUserMessageAt": "2026-12-07T06:22:36.807Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "chief"
+    },
+    "workspaceId": "wks_1a54d93b831c5025"
+  }
+]

@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>paseo-bot · Chief mockup</title>
+<style>
+:root{
+  --ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;
+}
+/* Paseo default theme, limited to the PluginTheme.colors tokens a plugin receives. */
+.t-light{--s0:#ffffff;--s1:#fafafa;--s2:#f4f4f5;--fg:#1a1a1e;--muted:#71717a;--border:#e4e4e7;--accent:#20744A;--accentfg:#ffffff;--ok:#3e704a;--bad:#9d433b;--warn:#7b5d39;--sidebar:#f4f4f5;--sel:#20744A33}
+.t-dark{--s0:#181B1A;--s1:#1E2120;--s2:#272A29;--fg:#fafafa;--muted:#A1A5A4;--border:#2f3534;--accent:#20744A;--accentfg:#ffffff;--ok:#6cb17b;--bad:#d8847b;--warn:#c09664;--sidebar:#141716;--sel:#20744A66}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--ui);background:var(--sidebar);color:var(--fg);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+::selection{background:var(--sel)}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--fg);outline-offset:2px;border-radius:6px}
+*{scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;display:block}
+svg.i.s14{width:14px;height:14px}
+.spin{animation:spin 1.1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.mono{font-family:var(--mono);font-size:12.5px}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- mockup chrome ---------- */
+.app{display:grid;grid-template-rows:auto 1fr;height:100vh}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--s0)}
+.bar h1{font-size:13px;font-weight:600;margin:0 6px 0 0;white-space:nowrap}
+.bar h1 span{color:var(--muted);font-weight:400}
+.grp{display:flex;align-items:center;gap:6px}
+.grp>label{font-size:12px;color:var(--muted)}
+.seg{display:inline-flex;background:var(--s2);border-radius:8px;padding:2px}
+.seg button{border:0;background:transparent;padding:4px 10px;border-radius:6px;font-size:12px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--s0);color:var(--fg);box-shadow:0 1px 2px #0000001f}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:0}
+.canvas{display:flex;justify-content:center;padding:20px;min-height:0;overflow:hidden}
+.side{border-left:1px solid var(--border);background:var(--s0);overflow:auto}
+.side section{padding:14px 16px;border-bottom:1px solid var(--border)}
+.side h2{font-size:12px;font-weight:600;margin:0 0 8px}
+.side ul{margin:0;padding-left:16px;color:var(--muted);font-size:12.5px;display:grid;gap:4px}
+.side li b{color:var(--fg);font-weight:600}
+@media (max-width:900px){.stage{grid-template-columns:1fr}.side{border-left:0;border-top:1px solid var(--border)}}
+
+/* ---------- Paseo frame ---------- */
+.frame{width:min(920px,100%);height:100%;background:var(--s0);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 24px -12px #0000002e}
+.frame.compact{width:390px}
+.fhead{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border);min-height:52px}
+.fhead .title{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fhead .prov{font-size:12px;color:var(--muted);margin-left:auto;white-space:nowrap}
+.scroll{flex:1;overflow:auto}
+.view{display:none}.view.on{display:flex;flex-direction:column;min-height:0;flex:1}
+
+/* shared atoms, mirroring client/ui.tsx */
+.avatar{width:28px;height:28px;border-radius:8px;flex:none;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--accentfg)}
+.av-chief{background:var(--accent)}
+.av-dev{background:#4b5f8a}.av-writer{background:#8a5a4b}.av-ops{background:#5b7a52}
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 8px;border:1px solid currentColor;font-size:11px;font-weight:600;white-space:nowrap}
+.badge.muted{color:var(--muted)}.badge.accent{color:var(--accent)}.badge.warn{color:var(--warn)}
+.t-dark .badge.accent{color:#5fb48a}
+.btn{height:32px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--s2);border-radius:6px;padding:0 10px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--s1)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accentfg)}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.ghost:hover{background:var(--s2)}
+.btn.danger{background:transparent;color:var(--bad);border-color:var(--bad)}
+.btn[disabled]{opacity:.5;cursor:default}
+.ib{width:40px;height:40px;border:0;background:transparent;border-radius:8px;display:grid;place-items:center;color:var(--muted);cursor:pointer}
+.ib:hover{background:var(--s2)}
+.ib.accent{color:var(--accent)}
+.t-dark .ib.accent{color:#5fb48a}
+.muted{color:var(--muted)}
+.small{font-size:12px;line-height:16px}
+
+/* ---------- chat timeline ---------- */
+.tl{padding:18px 0 28px}
+.tl-inner{max-width:760px;margin:0 auto;padding:0 20px;display:flex;flex-direction:column;gap:10px}
+.compact .tl-inner{padding:0 12px}
+.user{align-self:flex-end;background:var(--s2);border-radius:14px;padding:8px 12px;max-width:80%;margin-top:14px}
+.user:first-child{margin-top:0}
+.prose{font-size:14px;line-height:1.6}
+.prose p{margin:0 0 6px}.prose p:last-child{margin:0}
+.prose code{font-family:var(--mono);font-size:12.5px;background:var(--s2);padding:1px 4px;border-radius:4px}
+.prose h4{font-size:13px;margin:10px 0 2px}
+.composer{border-top:1px solid var(--border);padding:10px 14px}
+.composer div{border:1px solid var(--border);border-radius:12px;padding:10px 12px;color:var(--muted);font-size:13.5px}
+
+/* ---------- task card ---------- */
+.task{border:1px solid var(--border);background:var(--s1);border-radius:10px;overflow:hidden}
+.task.st-working{border-color:color-mix(in srgb,var(--accent) 50%,var(--border))}
+.task.st-input{border-color:color-mix(in srgb,var(--warn) 55%,var(--border))}
+.task.st-failed,.task.st-stalled{border-color:color-mix(in srgb,var(--bad) 45%,var(--border))}
+.thd{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;width:100%;padding:10px 12px;cursor:pointer}
+.thd:hover{background:var(--s2)}
+.state{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;white-space:nowrap}
+.st-queued .state,.st-canceled .state{color:var(--muted)}
+.st-working .state{color:var(--fg)}
+.st-input .state,.st-blocked .state{color:var(--warn)}
+.st-failed .state,.st-stalled .state{color:var(--bad)}
+.st-done .state{color:var(--ok)}
+.tmeta{display:flex;align-items:center;gap:8px;min-width:0;font-size:12px;color:var(--muted)}
+.tmeta .who{display:inline-flex;align-items:center;gap:6px;color:var(--fg);font-weight:500;white-space:nowrap}
+.tmeta .who i{width:16px;height:16px;border-radius:5px;display:inline-block}
+.when{font-size:12px;color:var(--muted);white-space:nowrap}
+.chev{color:var(--muted);transition:transform .15s}
+.task.open .chev{transform:rotate(90deg)}
+.tbody{padding:0 12px 12px;display:grid;gap:6px}
+.goal{font-size:14px;line-height:1.45}
+.st-canceled .goal{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--muted)}
+.line{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--muted)}
+.line .k{color:var(--muted)}
+.chk{display:inline-flex;align-items:center;gap:4px;color:var(--fg)}
+.chk.ok svg{color:var(--ok)}.chk.bad{color:var(--bad)}
+.warnline{display:flex;align-items:flex-start;gap:6px;font-size:12.5px;color:var(--fg)}
+.warnline svg{color:var(--warn);margin-top:1px}
+.warnline.bad svg{color:var(--bad)}
+.ask{background:var(--s0);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.5}
+.ask .from{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
+.thd.static{cursor:default}.thd.static:hover{background:none}.thd.static .chev{visibility:hidden}
+.tfoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
+.tfoot .sp{flex:1}
+.detail{display:none;border-top:1px solid var(--border);padding:10px 12px 12px;background:var(--s0);gap:10px}
+.task.open .detail{display:grid}
+.detail .dh{margin:0;font-size:12px;font-weight:600}
+.crit{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.crit li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:8px;font-size:13px}
+.crit li .ev{grid-column:2;font-family:var(--mono);font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.crit li.ok>svg{color:var(--ok)}.crit li.bad>svg{color:var(--bad)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12.5px;margin:0}
+.kv dt{color:var(--muted)}.kv dd{margin:0;overflow-wrap:anywhere}
+.compact .thd{grid-template-columns:auto minmax(0,1fr) auto;row-gap:2px}
+.compact .thd .when{display:none}
+
+/* ---------- settings / lists ---------- */
+.page{padding:24px;display:grid;gap:16px;max-width:880px;width:100%;margin:0 auto}
+.compact .page{padding:16px}
+.phead{display:flex;align-items:center;gap:10px}
+.phead h2{margin:0;font-size:20px;font-weight:600}
+.compact .phead h2{font-size:18px}
+.tabs{display:flex;border-bottom:1px solid var(--border);overflow-x:auto}
+.tabs button{all:unset;min-height:40px;padding:0 12px;display:flex;align-items:center;font-size:14px;color:var(--muted);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--fg);font-weight:600;border-bottom-color:var(--accent)}
+.card{border:1px solid var(--border);border-radius:10px;background:var(--s1)}
+.card>*+*{border-top:1px solid var(--border)}
+.field{padding:12px 16px;display:grid;gap:6px}
+.field>label,.field>.lab{font-size:14px;font-weight:500}
+.inp{width:100%;background:var(--s0);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:14px;line-height:20px;resize:vertical}
+textarea.inp{min-height:96px}
+.inp.mono{font-family:var(--mono);font-size:13px}
+.srow{padding:12px 16px;display:flex;align-items:center;gap:12px}
+.srow .txt{flex:1;min-width:0}
+.srow .txt b{display:block;font-size:14px;font-weight:500}
+.banner{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--border);border-radius:8px;padding:10px 12px;background:var(--s1);font-size:13px}
+.banner svg{color:var(--muted);margin-top:1px}
+.cmds{list-style:none;margin:0;padding:0}
+.cmds li{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 12px;border:1px solid var(--border);border-radius:8px;background:var(--s0);margin-top:6px}
+.cmds li code{flex:1;font-family:var(--mono);font-size:13px}
+.addrow{display:flex;gap:8px;margin-top:8px}
+.addrow .inp{flex:1}
+.empty{border:1px dashed var(--border);border-radius:8px;padding:12px;font-size:13px;color:var(--muted);text-align:center}
+.sectionhd{display:flex;align-items:baseline;gap:8px;padding:0 2px}
+.sectionhd h3{margin:0;font-size:15px;font-weight:600}
+.botrow{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.botrow .txt{flex:1;min-width:0}
+.botrow .name{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.botrow .soul{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.compact .botrow .hide-c{display:none}
+.lock{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+pre.proto{margin:0;font-family:var(--mono);font-size:12px;line-height:1.55;white-space:pre-wrap;color:var(--fg);background:var(--s0);border:1px solid var(--border);border-radius:8px;padding:10px 12px;max-height:220px;overflow:auto}
+
+/* ---------- chat + tasks panel ---------- */
+.chatwrap{display:flex;flex:1;min-height:0;position:relative}
+.chatcol{flex:1;min-width:0;display:flex;flex-direction:column}
+.hbtn{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--border);border-radius:6px;background:var(--s0);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.hbtn:hover{background:var(--s2)}
+.hbtn[aria-pressed=true]{background:var(--s2)}
+.hbtn .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--warn);color:var(--s0);font-size:11px;font-weight:700}
+.fhead .prov{margin-left:0}
+.tref{all:unset;cursor:pointer;font-family:var(--mono);font-size:12.5px;padding:1px 5px;border-radius:4px;background:var(--s2);color:var(--fg)}
+.tref:hover{background:var(--border)}
+.tref:focus-visible{outline:2px solid var(--fg);outline-offset:1px}
+.rep{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0 0;font-size:13.5px}
+.rep dt{color:var(--muted)}.rep dd{margin:0}
+.pill{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;margin:0 0 8px;border:1px solid var(--border);border-radius:999px;background:var(--s1);font-size:12.5px;cursor:pointer}
+.pill:hover{background:var(--s2)}
+.pill .w{color:var(--warn);display:inline-flex;align-items:center;gap:4px;font-weight:600}
+.composer{display:flex;flex-direction:column}
+.tpanel{width:340px;flex:none;border-left:1px solid var(--border);background:var(--s0);display:flex;flex-direction:column;min-height:0}
+.tpanel[hidden]{display:none}
+.tphead{display:flex;align-items:center;gap:8px;padding:10px 8px 10px 16px;border-bottom:1px solid var(--border);min-height:52px}
+.tphead h2{margin:0;font-size:14px;font-weight:600}
+.tphead .sum{font-size:12px;color:var(--muted)}
+.tphead .ib{margin-left:auto}
+.tplist{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.tplist>*{flex:none}
+.tpgroup{font-size:12px;font-weight:600;color:var(--muted);margin:6px 2px 0}
+.tpgroup:first-child{margin-top:0}
+.tpanel .thd{padding:8px 10px;gap:8px}
+.tpanel .tbody{padding:0 10px 10px}
+.tpanel .goal{font-size:13px}
+.tpanel .tmeta .who i{width:14px;height:14px}
+.task.flash{box-shadow:0 0 0 2px var(--fg)}
+.compact .fhead .prov{display:none}
+.compact .tpanel{position:absolute;inset:0;width:auto;border-left:0;z-index:2}
+/* ---------- Chief highlight in the bot list ---------- */
+.card.chiefcard{border-color:color-mix(in srgb,var(--accent) 55%,var(--border));background:color-mix(in srgb,var(--accent) 9%,var(--s1))}
+.t-dark .card.chiefcard{background:color-mix(in srgb,var(--accent) 16%,var(--s1))}
+.chiefcard .botrow{padding:14px 12px}
+.chiefcard .avatar{width:36px;height:36px;border-radius:10px}
+.chiefcard .avatar svg.i{width:20px;height:20px;color:var(--accentfg)}
+.chiefcard .name{font-size:15px}
+.badge.solid{background:var(--accent);border-color:var(--accent);color:var(--accentfg)}
+.chiefcard .soul{color:var(--fg);opacity:.8}
+</style>
+</head>
+<body class="t-light">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></symbol>
+  <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.3-2.5 3.6"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-blocked" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-tick" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 4.2 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z"/><path d="M12 9.5v4M12 17h.01"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></symbol>
+  <symbol id="i-chat-plus" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/><path d="M12 7v6M9 10h6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 7.5 7.5 12 12 5l4.5 7L21 7.5 19 18H5Z"/><path d="M5 21h14"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="bar">
+    <h1>paseo-bot · Chief <span>mockup</span></h1>
+    <div class="grp"><label>Screen</label>
+      <div class="seg" id="screen">
+        <button aria-pressed="true" data-v="chat">Chief chat</button>
+        <button aria-pressed="false" data-v="list">Bots list</button>
+        <button aria-pressed="false" data-v="chief">Chief settings</button>
+      </div>
+    </div>
+    <div class="grp"><label>Theme</label>
+      <div class="seg" id="theme"><button aria-pressed="true" data-v="t-light">Light</button><button aria-pressed="false" data-v="t-dark">Dark</button></div>
+    </div>
+    <div class="grp"><label>Width</label>
+      <div class="seg" id="width"><button aria-pressed="true" data-v="wide">Desktop</button><button aria-pressed="false" data-v="compact">Phone</button></div>
+    </div>
+  </header>
+
+  <div class="stage">
+    <div class="canvas">
+      <div class="frame" id="frame">
+
+<!-- ================= 1. Chief chat ================= -->
+<div class="view on" data-view="chat">
+ <div class="chatwrap">
+  <div class="chatcol">
+  <div class="fhead">
+    <div class="avatar av-chief"><svg class="i s14" style="color:var(--accentfg)"><use href="#i-crown"/></svg></div>
+    <div class="title">Chief · Export CSV đơn hàng</div>
+    <div class="prov">Claude Code · opus</div>
+    <button class="hbtn" id="tasksbtn" aria-pressed="true" aria-controls="tpanel"><svg class="i s14"><use href="#i-list"/></svg>Tasks<span class="cnt" aria-label="1 needs answer">1</span></button>
+  </div>
+  <div class="scroll tl"><div class="tl-inner">
+
+    <div class="user">Thêm API export đơn hàng ra CSV cho shop-api, xong thì viết release note. Song song nhờ Ops kiểm tra lại cron backup tối qua.</div>
+
+    <div class="prose">
+      <p>Đã giao 3 việc:</p>
+      <p><button class="tref" data-t="t41">T-41</button> Dev: API export đơn hàng ra CSV.<br>
+      <button class="tref" data-t="t42">T-42</button> Writer: release note, bắt đầu sau khi T-41 xong.<br>
+      <button class="tref" data-t="t43">T-43</button> Ops: kiểm tra backup tối qua.</p>
+      <p>Có gì cần anh quyết tôi sẽ báo ở đây.</p>
+    </div>
+
+    <div class="prose">
+      <p><b>Cần anh trả lời</b> (<button class="tref" data-t="t43">T-43</button>): backup 02:00 thiếu bảng <code>audit_log</code>, vì bảng này bị loại khỏi config từ tuần trước. Có thêm lại không?</p>
+      <p>a) Không, giữ như hiện tại<br>b) Có, thêm lại ★ (bảng này cần cho đối soát)<br>c) Có, nhưng backup riêng hằng tuần</p>
+    </div>
+
+    <div class="prose">
+      <p><button class="tref" data-t="t41">T-41</button> xong.</p>
+      <dl class="rep">
+        <dt>Result</dt><dd>Có <code>GET /orders/export</code> trả CSV, gồm cả đơn đã huỷ và cột status.</dd>
+        <dt>Verified</dt><dd>Dev chạy lại <code>npm test</code> ở chat mới: 24/24 pass; curl trả <code>text/csv</code>; không sửa file ngoài scope.</dd>
+        <dt>Risks</dt><dd>Chưa thử với hơn 100k đơn, có thể chậm.</dd>
+        <dt>Rework</dt><dd>Lần đầu Dev sửa auth ngoài scope làm hỏng 1 test; đã trả lại, Dev sửa và ghi bài học.</dd>
+      </dl>
+      <p>Writer đang viết release note (<button class="tref" data-t="t42">T-42</button>).</p>
+    </div>
+
+  </div></div>
+  <div class="composer">
+    <button class="pill" id="taskpill" aria-controls="tpanel"><svg class="i s14"><use href="#i-list"/></svg>6 tasks · 2 active<span class="w"><svg class="i s14"><use href="#i-question"/></svg>1 needs answer</span></button>
+    <div>Message Chief…</div>
+  </div>
+  </div>
+
+  <aside class="tpanel" id="tpanel" aria-label="Tasks">
+    <div class="tphead"><h2>Tasks</h2><span class="sum">this chat</span>
+      <button class="ib" id="tpclose" aria-label="Close tasks"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="tplist">
+      <div class="tpgroup">Needs attention</div>
+    <article class="task st-input" id="t43">
+      <button class="thd" aria-expanded="false">
+        <span class="state"><svg class="i s14"><use href="#i-question"/></svg>Needs answer</span>
+        <span class="tmeta"><span class="mono num">T-43</span><span class="who"><i class="av-ops"></i>Ops</span></span>
+        <span class="when num">10:38</span>
+        <svg class="i s14 chev"><use href="#i-chev"/></svg>
+      </button>
+      <div class="tbody">
+        <div class="goal">Xác nhận bản backup tối qua của database chạy đủ và khôi phục được</div>
+        <div class="ask"><span class="from">Ops asked · Chief could not decide</span>
+          Backup 02:00 thiếu bảng <code class="mono">audit_log</code> vì bảng này bị loại trong config từ tuần trước. Có thêm lại vào backup không?</div>
+        <div class="tfoot"><span class="small muted">Answer in the Chief chat; it replies to Ops.</span><span class="sp"></span>
+          <button class="btn ghost"><svg class="i s14"><use href="#i-open"/></svg>Open Ops chat</button></div>
+      </div>
+    </article>
+    <article class="task st-stalled" id="t39">
+      <button class="thd" aria-expanded="false">
+        <span class="state"><svg class="i s14"><use href="#i-pause"/></svg>Stalled</span>
+        <span class="tmeta"><span class="mono num">T-39</span><span class="who"><i class="av-dev"></i>Dev</span></span>
+        <span class="when num">09:58</span>
+        <svg class="i s14 chev"><use href="#i-chev"/></svg>
+      </button>
+      <div class="tbody">
+        <div class="goal">Nâng cấp Node 22 cho shop-api</div>
+        <div class="warnline bad"><svg class="i s14"><use href="#i-alert"/></svg><span>No activity for 30 min after <code class="mono">npm install</code>; agent still open.</span></div>
+        <div class="tfoot"><span class="small muted">Chief is checking the Dev chat.</span><span class="sp"></span>
+          <button class="btn ghost"><svg class="i s14"><use href="#i-open"/></svg>Open Dev chat</button></div>
+      </div>
+    </article>
+      <div class="tpgroup">Active</div>
+    <article class="task st-working" id="t42">
+      <button class="thd" aria-expanded="false">
+        <span class="state"><svg class="i s14 spin"><use href="#i-loader"/></svg>Working</span>
+        <span class="tmeta"><span class="mono num">T-42</span><span class="who"><i class="av-writer"></i>Writer</span></span>
+        <span class="when num">10:43</span>
+        <svg class="i s14 chev"><use href="#i-chev"/></svg>
+      </button>
+      <div class="tbody">
+        <div class="goal">Release note cho tính năng export CSV</div>
+        <div class="line"><span class="badge muted">Low risk</span><span>Started after T-41 completed</span></div>
+        <div class="tfoot"><span class="sp"></span><button class="btn ghost"><svg class="i s14"><use href="#i-open"/></svg>Open Writer chat</button></div>
+      </div>
+    </article>
+    <article class="task st-queued" id="t44">
+      <button class="thd" aria-expanded="false">
+        <span class="state"><svg class="i s14"><use href="#i-clock"/></svg>Queued</span>
+        <span class="tmeta"><span class="mono num">T-44</span><span class="who"><i class="av-dev"></i>Dev</span></span>
+        <span class="when num">10:44</span>
+        <svg class="i s14 chev"><use href="#i-chev"/></svg>
+      </button>
+      <div class="tbody">
+        <div class="goal">Thêm phân trang cho GET /orders</div>
+        <div class="line"><span>Waits for Dev to finish T-39</span></div>
+      </div>
+    </article>
+      <div class="tpgroup">Done</div>
+    <article class="task st-done" id="t41">
+      <button class="thd" aria-expanded="false" aria-controls="t41d">
+        <span class="state"><svg class="i s14"><use href="#i-check"/></svg>Completed</span>
+        <span class="tmeta"><span class="mono num">T-41</span><span class="who"><i class="av-dev"></i>Dev</span></span>
+        <span class="when num">10:42</span>
+        <svg class="i s14 chev"><use href="#i-chev"/></svg>
+      </button>
+      <div class="tbody">
+        <div class="goal">Người dùng tải được danh sách đơn hàng dạng CSV từ shop-api</div>
+        <div class="line"><span class="badge muted">Medium risk</span>
+          <span class="chk ok"><svg class="i s14"><use href="#i-tick"/></svg><code class="mono">npm test</code> rerun</span>
+          <span class="chk ok"><svg class="i s14"><use href="#i-tick"/></svg>scope</span>
+          <span class="chk ok"><svg class="i s14"><use href="#i-tick"/></svg>3/3 criteria</span>
+        </div>
+        <div class="tfoot"><span class="small muted">Reworked once: auth edit outside scope</span><span class="sp"></span>
+          <button class="btn ghost"><svg class="i s14"><use href="#i-open"/></svg>Open Dev chat</button></div>
+      </div>
+      <div class="detail" id="t41d">
+        <h3 class="dh">Report from Dev</h3>
+        <ul class="crit">
+          <li class="ok"><svg class="i s14"><use href="#i-tick"/></svg><span>GET /orders/export returns a CSV file</span><span class="ev">curl -H "Authorization: $TEST_TOKEN" :3000/orders/export → 200 text/csv</span></li>
+          <li class="ok"><svg class="i s14"><use href="#i-tick"/></svg><span>Includes cancelled orders with a status column</span><span class="ev">tests/orders-export.test.ts › includes cancelled rows</span></li>
+          <li class="ok"><svg class="i s14"><use href="#i-tick"/></svg><span>Nothing existing breaks</span><span class="ev">npm test → 24/24 pass (rerun by a fresh Dev chat)</span></li>
+        </ul>
+        <dl class="kv">
+          <dt>Files</dt><dd class="mono">src/orders/export.ts, src/orders/routes.ts, tests/orders-export.test.ts</dd>
+          <dt>Not verified</dt><dd>Large exports (&gt;100k orders) may be slow.</dd>
+          <dt>History</dt><dd>Contract auto-approved · reopened 10:21 (npm test exit 1, src/auth/middleware.ts outside scope) · completed 10:42</dd>
+        </dl>
+      </div>
+    </article>
+    <article class="task st-canceled" id="t40">
+      <button class="thd" aria-expanded="false">
+        <span class="state"><svg class="i s14"><use href="#i-ban"/></svg>Canceled</span>
+        <span class="tmeta"><span class="mono num">T-40</span><span class="who"><i class="av-writer"></i>Writer</span></span>
+        <span class="when num">09:30</span>
+        <svg class="i s14 chev"><use href="#i-chev"/></svg>
+      </button>
+      <div class="tbody"><div class="goal">Viết lại README cho shop-api</div></div>
+    </article>
+    </div>
+  </aside>
+ </div>
+</div>
+
+<!-- ================= 2. Bots list ================= -->
+<div class="view" data-view="list">
+  <div class="scroll"><div class="page">
+    <div class="phead"><h2>Bots</h2><span style="flex:1"></span><button class="btn primary"><svg class="i s14"><use href="#i-plus"/></svg>New bot</button></div>
+    <div class="card chiefcard">
+      <div class="botrow">
+        <div class="avatar av-chief"><svg class="i"><use href="#i-crown"/></svg></div>
+        <div class="txt">
+          <div class="name">Chief <span class="badge solid"><svg class="i s14" style="width:12px;height:12px"><use href="#i-crown"/></svg>Lead</span><span class="badge warn"><svg class="i s14" style="width:12px;height:12px"><use href="#i-bell"/></svg>1 needs attention</span></div>
+          <div class="soul">Runs your other bots · 2 active tasks</div>
+        </div>
+        <button class="btn primary hide-c"><svg class="i s14"><use href="#i-plus"/></svg>New chat</button>
+        <button class="ib" aria-label="Pin Chief to the sidebar"><svg class="i"><use href="#i-pin"/></svg></button>
+        <button class="ib" aria-label="Chief settings"><svg class="i"><use href="#i-settings"/></svg></button>
+        <span class="ib" aria-hidden="true"></span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="botrow">
+        <div class="avatar av-dev">D</div>
+        <div class="txt"><div class="name">Dev <span class="badge accent">1 running</span></div><div class="soul">Code cho shop-api (TS/Node)…</div></div>
+        <button class="btn primary hide-c"><svg class="i s14"><use href="#i-plus"/></svg>New chat</button>
+        <button class="ib" aria-label="Pin Dev"><svg class="i"><use href="#i-pin"/></svg></button>
+        <button class="ib" aria-label="Dev settings"><svg class="i"><use href="#i-settings"/></svg></button>
+        <button class="ib" aria-label="Archive Dev"><svg class="i"><use href="#i-archive"/></svg></button>
+      </div>
+      <div class="botrow">
+        <div class="avatar av-writer">W</div>
+        <div class="txt"><div class="name">Writer <span class="badge accent">1 running</span></div><div class="soul">Docs, release note, changelog…</div></div>
+        <button class="btn primary hide-c"><svg class="i s14"><use href="#i-plus"/></svg>New chat</button>
+        <button class="ib" aria-label="Pin Writer"><svg class="i"><use href="#i-pin"/></svg></button>
+        <button class="ib" aria-label="Writer settings"><svg class="i"><use href="#i-settings"/></svg></button>
+        <button class="ib" aria-label="Archive Writer"><svg class="i"><use href="#i-archive"/></svg></button>
+      </div>
+      <div class="botrow">
+        <div class="avatar av-ops">O</div>
+        <div class="txt"><div class="name">Ops</div><div class="soul">Backup, cron, server health…</div></div>
+        <button class="btn primary hide-c"><svg class="i s14"><use href="#i-plus"/></svg>New chat</button>
+        <button class="ib" aria-label="Pin Ops"><svg class="i"><use href="#i-pin"/></svg></button>
+        <button class="ib" aria-label="Ops settings"><svg class="i"><use href="#i-settings"/></svg></button>
+        <button class="ib" aria-label="Archive Ops"><svg class="i"><use href="#i-archive"/></svg></button>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+<!-- ================= 3. Chief settings ================= -->
+<div class="view" data-view="chief">
+  <div class="scroll"><div class="page">
+    <div class="phead">
+      <button class="ib" aria-label="Back to bots"><svg class="i"><use href="#i-arrow-left"/></svg></button>
+      <div class="avatar av-chief" style="width:36px;height:36px"><svg class="i" style="color:var(--accentfg)"><use href="#i-crown"/></svg></div>
+      <div style="flex:1;min-width:0"><h2>Chief</h2><div class="small muted">claude · opus</div></div>
+      <span class="badge accent">Chief</span>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true">General</button><button role="tab" aria-selected="false">Memory</button>
+      <button role="tab" aria-selected="false">Skills</button><button role="tab" aria-selected="false">Routines</button>
+    </div>
+    <div class="card">
+      <div class="field"><label for="soul">SOUL</label>
+        <span class="small muted">Chief's role and working style. Loaded into every new chat.</span>
+        <textarea class="inp" id="soul" rows="7">You are Chief, the owner's lead bot. You turn the owner's requests into outcomes delivered by the other bots. You coordinate; you do not do specialist work yourself.
+
+- Delegate outcomes, not methods: state the goal, why it matters, what "done" means from the owner's view, and the risk level…</textarea>
+      </div>
+    </div>
+    <div class="card">
+      <div class="srow"><div class="txt"><b>Provider</b></div><span class="muted">Claude Code</span></div>
+      <div class="srow"><div class="txt"><b>Model</b></div><span class="muted">opus</span></div>
+      <div class="srow"><div class="txt"><b>Approval mode</b></div><span class="muted">Auto</span></div>
+    </div>
+    <div class="card">
+      <div class="field"><span class="lab">Work protocol</span>
+        <span class="small muted">Shared protocol plus Chief's coordination rules. Read-only.</span>
+        <pre class="proto">## Chief coordination rules (replace "wait for agents" and "script repeated work")
+- Delegate with task_assign: goal, why, done criteria, risk. Then end your turn.
+- Act only on events the plugin brings you; never poll.
+- Read reports and plugin signals, not worker transcripts, unless a task failed,
+  is blocked or stalled, or lists risks.
+…</pre>
+      </div>
+    </div>
+    <div class="card">
+      <div class="srow">
+        <div class="txt"><b>Restore defaults</b><span class="small muted">Resets SOUL, the starting memory sections, and the model to what the plugin ships. Tasks and memory you added stay.</span></div>
+        <button class="btn"><svg class="i s14"><use href="#i-reset"/></svg>Restore defaults</button>
+      </div>
+      <div class="srow"><span class="lock"><svg class="i s14"><use href="#i-lock"/></svg>Chief is built into the plugin and cannot be archived or deleted.</span></div>
+    </div>
+  </div></div>
+</div>
+
+      </div>
+    </div>
+
+    <aside class="side">
+      <section><h2>What each screen settles</h2>
+        <ul>
+          <li><b>Chief chat:</b> the chat holds only Chief's replies. Task status lives in a <b>Tasks</b> panel beside the chat, opened from the header button or the pill above the composer; task ids in replies open it at that task. On a phone the panel covers the chat.</li>
+          <li><b>Bots list:</b> Chief first in its own tinted card with a crown avatar, a solid "Lead" badge and a live task summary; no archive button, not auto-pinned.</li>
+          <li><b>Chief settings:</b> Restore defaults, read-only coordination protocol, no archive or delete.</li>
+          <li><b>No new settings tab:</b> the service card is <code>memory/service-card.md</code>, edited in the Memory tab; there is no allowlist.</li>
+        </ul>
+      </section>
+      <section><h2>Changed from the spec</h2>
+        <ul>
+          <li>The spec's emoji status marks are drawn icons plus a text label, so status never relies on color.</li>
+          <li>"input-required" reads <b>Needs answer</b>, matching the existing routine run history.</li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+function seg(id, fn){
+  const el=document.getElementById(id);
+  el.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    fn(b.dataset.v);
+  });
+}
+seg('screen',v=>document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.dataset.view===v)));
+seg('theme',v=>{document.body.className=v});
+seg('width',v=>document.getElementById('frame').classList.toggle('compact',v==='compact'));
+document.querySelectorAll('.task').forEach(t=>{
+  const h=t.querySelector('.thd'); const d=t.querySelector('.detail');
+  if(!d){h.classList.add('static');h.removeAttribute('aria-expanded');return}
+  h.addEventListener('click',()=>{const o=t.classList.toggle('open');h.setAttribute('aria-expanded',o)});
+});
+const panel=document.getElementById('tpanel'), tbtn=document.getElementById('tasksbtn');
+function setPanel(open){panel.hidden=!open;tbtn.setAttribute('aria-pressed',open)}
+tbtn.addEventListener('click',()=>setPanel(panel.hidden));
+document.getElementById('taskpill').addEventListener('click',()=>setPanel(true));
+document.getElementById('tpclose').addEventListener('click',()=>setPanel(false));
+document.querySelectorAll('.tref').forEach(r=>r.addEventListener('click',()=>{
+  setPanel(true);const t=document.getElementById(r.dataset.t);if(!t)return;
+  t.scrollIntoView({block:'nearest'});t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),1200);
+}));
+seg('width',v=>setPanel(v!=='compact'));
+// Deep links for review: ?screen=list&theme=t-dark&width=compact&open=t41
+const q=new URLSearchParams(location.search);
+[['screen','screen'],['theme','theme'],['width','width']].forEach(([k,id])=>{const v=q.get(k);if(v){const b=document.querySelector('#'+id+' button[data-v="'+v+'"]');if(b)b.click()}});
+if(q.get('panel')==='1')setPanel(true);
+if(q.get('open')){const t=document.getElementById(q.get('open'));if(t)t.querySelector('.thd').click()}
+</script>
+</body>
+</html>

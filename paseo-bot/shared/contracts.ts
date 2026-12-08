@@ -101,6 +101,7 @@ export type AvailableSkill = z.infer<typeof availableSkillSchema>;
 export const chatSchema = z.object({
   botId: z.string(),
   agentId: z.string(),
+  workspaceId: z.string(),
   title: z.string(),
   status: z.string(),
   waitingPermission: z.boolean(),
@@ -108,6 +109,8 @@ export const chatSchema = z.object({
   needsAnswer: z.boolean(),
   updatedAt: z.string(),
   routineRunId: z.string().nullable(),
+  /** The task this chat works on, or null for an ordinary chat. */
+  taskId: z.string().nullable(),
 });
 export type Chat = z.infer<typeof chatSchema>;
 
@@ -136,7 +139,7 @@ export const botDelete = defineRpc({ name: "bot.delete", input: botId, output: o
 
 export const protocolGet = defineRpc({
   name: "protocol.get",
-  input: z.object({}),
+  input: z.object({ botId: z.string().optional() }),
   output: z.object({ text: z.string() }),
 });
 
@@ -252,6 +255,162 @@ export const runList = defineRpc({
   name: "run.list",
   input: botId,
   output: z.object({ runs: z.array(runSchema) }),
+});
+
+// ---- Chief and tasks
+
+/** The built-in lead bot; its directory id is stable so tools and chats can find it. */
+export const CHIEF_ID = "chief";
+export const TASK_LABEL = "paseo-bot-task";
+/** worker, verify or review: which task chat this agent is. */
+export const TASK_ROLE_LABEL = "paseo-bot-task-role";
+
+export const taskStatusSchema = z.enum([
+  "queued",
+  "working",
+  "input-required",
+  "blocked",
+  "failed",
+  "stalled",
+  "completed",
+  "canceled",
+]);
+export type TaskStatus = z.infer<typeof taskStatusSchema>;
+
+export const taskRiskSchema = z.enum(["low", "medium", "high"]);
+export type TaskRisk = z.infer<typeof taskRiskSchema>;
+
+export const taskContractSchema = z.object({
+  plan: z.string(),
+  scope: z.array(z.string()),
+  /** One entry per outcome criterion, each with at least one check. */
+  criteria: z.array(
+    z.object({
+      /** 1-based index into the task's criteria; older stored contracts may omit it. */
+      number: z.number().int().optional(),
+      /** Optional worker text for readability; display uses the task criterion text. */
+      criterion: z.string().default(""),
+      checks: z.array(z.string()),
+    }),
+  ),
+  riskyActions: z.array(z.string()),
+  risk: taskRiskSchema,
+  status: z.enum(["pending", "approved", "rejected"]),
+  at: z.string(),
+});
+export type TaskContract = z.infer<typeof taskContractSchema>;
+
+export const taskReportSchema = z.object({
+  summary: z.string(),
+  criteria: z.array(z.object({ criterion: z.string(), evidence: z.string(), passed: z.boolean() })),
+  artifacts: z.array(z.string()),
+  notVerified: z.string(),
+  question: z.string(),
+  /** Set on a bot's first accepted report, so the card it must keep current is named there. */
+  serviceCard: z.string().default(""),
+  at: z.string(),
+});
+export type TaskReport = z.infer<typeof taskReportSchema>;
+
+export const taskSignalsSchema = z.object({
+  agentOutcome: z.string(),
+  failedTools: z.number().int(),
+  deniedPermissions: z.number().int(),
+  timedOut: z.boolean(),
+  outOfScopeFiles: z.array(z.string()),
+  missingArtifacts: z.array(z.string()),
+  warnings: z.array(z.string()),
+});
+export type TaskSignals = z.infer<typeof taskSignalsSchema>;
+
+export const taskVerificationSchema = z.object({
+  tier: taskRiskSchema,
+  state: z.enum(["none", "running", "passed", "failed"]),
+  note: z.string(),
+  evidence: z.array(z.string()),
+});
+export type TaskVerification = z.infer<typeof taskVerificationSchema>;
+
+export const taskHistorySchema = z.object({
+  at: z.string(),
+  from: taskStatusSchema.nullable(),
+  to: taskStatusSchema,
+  note: z.string(),
+});
+
+export const taskSchema = z.object({
+  id: z.string(),
+  /** The Chief chat that assigned the task and receives its events. */
+  chiefAgentId: z.string(),
+  botId: z.string(),
+  botName: z.string(),
+  objective: z.string(),
+  why: z.string(),
+  inputs: z.array(z.string()),
+  criteria: z.array(z.string()),
+  risk: taskRiskSchema,
+  dependsOn: z.array(z.string()),
+  status: taskStatusSchema,
+  contract: taskContractSchema.nullable(),
+  report: taskReportSchema.nullable(),
+  signals: taskSignalsSchema.nullable(),
+  verification: taskVerificationSchema,
+  workerAgentId: z.string().nullable(),
+  /** Verifier and reviewer chats, also task chats of the same bot. */
+  verifyAgentId: z.string().nullable(),
+  reviewAgentId: z.string().nullable(),
+  /** Verify and review chats from before a reopen; archived when the task is deleted. */
+  pastChatIds: z.array(z.string()).optional(),
+  reworkCount: z.number().int(),
+  needsUser: z.boolean(),
+  question: z.string().nullable(),
+  note: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  startedAt: z.string().nullable(),
+  endedAt: z.string().nullable(),
+  history: z.array(taskHistorySchema),
+  /** Set when the owner deleted the task; it stays in the ledger file but is hidden everywhere. */
+  archivedAt: z.string().nullable().optional(),
+});
+export type Task = z.infer<typeof taskSchema>;
+
+export const chiefChatSchema = z.object({
+  agentId: z.string(),
+  workspaceId: z.string(),
+  total: z.number().int(),
+  active: z.number().int(),
+  needsAnswer: z.number().int(),
+});
+export type ChiefChat = z.infer<typeof chiefChatSchema>;
+
+export const taskOverview = defineRpc({
+  name: "task.overview",
+  input: z.object({}),
+  output: z.object({ tasks: z.array(taskSchema), chats: z.array(chiefChatSchema) }),
+});
+
+export const taskArchive = defineRpc({
+  name: "task.archive",
+  input: z.object({ taskId: z.string() }),
+  output: z.object({ taskId: z.string(), archivedChats: z.number().int(), failedChats: z.array(z.string()) }),
+});
+
+export const chiefRestore = defineRpc({
+  name: "chief.restore",
+  input: z.object({}),
+  output: botSchema,
+});
+
+export const serviceCardGet = defineRpc({
+  name: "service-card.get",
+  input: botId,
+  output: z.object({ content: z.string(), revision: z.string(), exists: z.boolean() }),
+});
+export const serviceCardSave = defineRpc({
+  name: "service-card.save",
+  input: botId.extend({ content: z.string(), baseRevision: z.string() }),
+  output: z.object({ status: z.enum(["saved", "conflict"]), revision: z.string() }),
 });
 
 export const MEMORY_MAX_LINES = 200;

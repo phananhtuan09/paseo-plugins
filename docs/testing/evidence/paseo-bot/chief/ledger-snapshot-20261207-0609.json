@@ -1,0 +1,249 @@
+[
+  {
+    "id": "T-1",
+    "chiefAgentId": "44e47cf4-5bd2-4ebe-924a-3a2bfa8149e3",
+    "botId": "d1fed628-9798-4136-b3c4-6c6458f96702",
+    "botName": "E2E Dev",
+    "objective": "Create the file /tmp/paseo-chief-e2e/20261207-0609/hello.txt containing exactly \"hi\" (no extra text).",
+    "why": "E2E check that Chief can delegate a small file-creation task.",
+    "inputs": [
+      "Path: /tmp/paseo-chief-e2e/20261207-0609/hello.txt",
+      "Content: hi"
+    ],
+    "criteria": [
+      "The file exists at that path (ls -l confirms)",
+      "cat of the file shows exactly: hi"
+    ],
+    "risk": "low",
+    "dependsOn": [],
+    "status": "completed",
+    "contract": {
+      "plan": "Create the directory and write \"hi\" (no newline) to hello.txt, then verify with ls -l and cat.",
+      "scope": [
+        "/tmp/paseo-chief-e2e/20261207-0609/hello.txt"
+      ],
+      "criteria": [
+        {
+          "criterion": "File exists at path",
+          "checks": [
+            "ls -l /tmp/paseo-chief-e2e/20261207-0609/hello.txt"
+          ]
+        },
+        {
+          "criterion": "cat shows exactly: hi",
+          "checks": [
+            "cat the file; od -c to confirm bytes are only 'hi'"
+          ]
+        }
+      ],
+      "riskyActions": [],
+      "risk": "low",
+      "status": "approved",
+      "at": "2026-12-07T06:16:36.796Z"
+    },
+    "report": {
+      "summary": "Created hello.txt containing exactly \"hi\" (2 bytes, no newline).",
+      "criteria": [
+        {
+          "criterion": "File exists at path",
+          "evidence": "ls -l: -rw-rw-r-- 1 tuanpa tuanpa 2 /tmp/paseo-chief-e2e/20261207-0609/hello.txt",
+          "passed": true
+        },
+        {
+          "criterion": "cat shows exactly: hi",
+          "evidence": "cat output: hi; od -c: 'h i' only, 2 bytes",
+          "passed": true
+        }
+      ],
+      "artifacts": [
+        "/tmp/paseo-chief-e2e/20261207-0609/hello.txt"
+      ],
+      "notVerified": "",
+      "question": "",
+      "serviceCard": "memory/service-card.md",
+      "at": "2026-12-07T06:16:45.345Z"
+    },
+    "signals": {
+      "agentOutcome": "completed",
+      "failedTools": 0,
+      "deniedPermissions": 0,
+      "timedOut": false,
+      "outOfScopeFiles": [],
+      "missingArtifacts": [],
+      "warnings": []
+    },
+    "verification": {
+      "tier": "low",
+      "state": "passed",
+      "note": "Low risk; report trusted with clean signals",
+      "evidence": []
+    },
+    "workerAgentId": "f39c6c92-29a9-4a44-87be-a47b18b3b600",
+    "verifyAgentId": null,
+    "reviewAgentId": null,
+    "reworkCount": 0,
+    "needsUser": false,
+    "question": null,
+    "note": "Low risk; report trusted with clean signals",
+    "createdAt": "2026-12-07T06:16:28.126Z",
+    "updatedAt": "2026-12-07T06:16:47.641Z",
+    "startedAt": "2026-12-07T06:16:28.127Z",
+    "endedAt": "2026-12-07T06:16:47.641Z",
+    "history": [
+      {
+        "at": "2026-12-07T06:16:28.126Z",
+        "from": null,
+        "to": "queued",
+        "note": "Assigned by Chief to E2E Dev"
+      },
+      {
+        "at": "2026-12-07T06:16:28.127Z",
+        "from": "queued",
+        "to": "working",
+        "note": "Started on E2E Dev"
+      },
+      {
+        "at": "2026-12-07T06:16:36.797Z",
+        "from": "working",
+        "to": "blocked",
+        "note": "Contract needs Chief's approval"
+      },
+      {
+        "at": "2026-12-07T06:16:39.608Z",
+        "from": "blocked",
+        "to": "working",
+        "note": "Chief approved the contract"
+      },
+      {
+        "at": "2026-12-07T06:16:47.641Z",
+        "from": "working",
+        "to": "completed",
+        "note": "Low risk; report trusted with clean signals"
+      }
+    ]
+  },
+  {
+    "id": "T-2",
+    "chiefAgentId": "44e47cf4-5bd2-4ebe-924a-3a2bfa8149e3",
+    "botId": "d1fed628-9798-4136-b3c4-6c6458f96702",
+    "botName": "E2E Dev",
+    "objective": "Create the file /tmp/paseo-chief-e2e/20261207-0609/hello2.txt containing exactly \"hi\" (no extra text).",
+    "why": "E2E check that Chief can delegate a small file-creation task.",
+    "inputs": [
+      "Path: /tmp/paseo-chief-e2e/20261207-0609/hello2.txt",
+      "Content: hi"
+    ],
+    "criteria": [
+      "The file exists at that path (ls -l confirms)",
+      "cat of the file shows exactly: hi"
+    ],
+    "risk": "low",
+    "dependsOn": [],
+    "status": "completed",
+    "contract": {
+      "plan": "Create directory and write file containing exactly \"hi\" (no newline), then verify with ls -l and cat.",
+      "scope": [
+        "/tmp/paseo-chief-e2e/20261207-0609/hello2.txt",
+        "memory/service-card.md"
+      ],
+      "criteria": [
+        {
+          "criterion": "File exists at path",
+          "checks": [
+            "ls -l /tmp/paseo-chief-e2e/20261207-0609/hello2.txt"
+          ]
+        },
+        {
+          "criterion": "cat shows exactly: hi",
+          "checks": [
+            "cat /tmp/paseo-chief-e2e/20261207-0609/hello2.txt; wc -c shows 2"
+          ]
+        }
+      ],
+      "riskyActions": [],
+      "risk": "low",
+      "status": "approved",
+      "at": "2026-12-07T06:19:05.432Z"
+    },
+    "report": {
+      "summary": "Created /tmp/paseo-chief-e2e/20261207-0609/hello2.txt containing exactly \"hi\" (2 bytes, no newline).",
+      "criteria": [
+        {
+          "criterion": "File exists at path",
+          "evidence": "ls -l: -rw-rw-r-- 1 tuanpa tuanpa 2 ... /tmp/paseo-chief-e2e/20261207-0609/hello2.txt",
+          "passed": true
+        },
+        {
+          "criterion": "cat shows exactly: hi",
+          "evidence": "cat output: hi; wc -c = 2",
+          "passed": true
+        }
+      ],
+      "artifacts": [
+        "/tmp/paseo-chief-e2e/20261207-0609/hello2.txt"
+      ],
+      "notVerified": "",
+      "question": "",
+      "serviceCard": "",
+      "at": "2026-12-07T06:20:43.875Z"
+    },
+    "signals": {
+      "agentOutcome": "completed",
+      "failedTools": 0,
+      "deniedPermissions": 0,
+      "timedOut": false,
+      "outOfScopeFiles": [],
+      "missingArtifacts": [],
+      "warnings": []
+    },
+    "verification": {
+      "tier": "low",
+      "state": "passed",
+      "note": "Low risk; report trusted with clean signals",
+      "evidence": []
+    },
+    "workerAgentId": "fb985aae-4b80-4030-a7f4-1bbefa0d4762",
+    "verifyAgentId": null,
+    "reviewAgentId": null,
+    "reworkCount": 0,
+    "needsUser": false,
+    "question": null,
+    "note": "Low risk; report trusted with clean signals",
+    "createdAt": "2026-12-07T06:18:59.911Z",
+    "updatedAt": "2026-12-07T06:20:45.329Z",
+    "startedAt": "2026-12-07T06:18:59.911Z",
+    "endedAt": "2026-12-07T06:20:45.329Z",
+    "history": [
+      {
+        "at": "2026-12-07T06:18:59.911Z",
+        "from": null,
+        "to": "queued",
+        "note": "Assigned by Chief to E2E Dev"
+      },
+      {
+        "at": "2026-12-07T06:18:59.911Z",
+        "from": "queued",
+        "to": "working",
+        "note": "Started on E2E Dev"
+      },
+      {
+        "at": "2026-12-07T06:19:05.432Z",
+        "from": "working",
+        "to": "blocked",
+        "note": "Contract needs Chief's approval"
+      },
+      {
+        "at": "2026-12-07T06:20:39.535Z",
+        "from": "blocked",
+        "to": "working",
+        "note": "Chief approved the contract"
+      },
+      {
+        "at": "2026-12-07T06:20:45.329Z",
+        "from": "working",
+        "to": "completed",
+        "note": "Low risk; report trusted with clean signals"
+      }
+    ]
+  }
+]

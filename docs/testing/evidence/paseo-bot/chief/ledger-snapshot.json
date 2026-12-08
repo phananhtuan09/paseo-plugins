@@ -1,0 +1,1382 @@
+{
+  "generatedAt": "2026-12-06T16:02:30.035Z",
+  "tasks": [
+    {
+      "id": "T-1",
+      "bot": "E2E Dev",
+      "status": "completed",
+      "objective": "Create the file /tmp/paseo-chief-e2e/20261206-1515/hello.txt containing exactly the text `hi` (no trailing newline added beyond what is specified).",
+      "risk": "low",
+      "dependsOn": [],
+      "contract": {
+        "status": "approved",
+        "risk": "low",
+        "criteria": [
+          {
+            "criterion": "File /tmp/paseo-chief-e2e/20261206-1515/hello.txt exists",
+            "checks": [
+              "test -f /tmp/paseo-chief-e2e/20261206-1515/hello.txt"
+            ]
+          },
+          {
+            "criterion": "cat of the file prints exactly 'hi' and diff against expected 'hi' shows no difference",
+            "checks": [
+              "cat /tmp/paseo-chief-e2e/20261206-1515/hello.txt",
+              "diff /tmp/paseo-chief-e2e/20261206-1515/hello.txt /tmp/paseo-chief-e2e/20261206-1515/expected.txt"
+            ]
+          },
+          {
+            "criterion": "Report includes the cat and diff outputs",
+            "checks": [
+              "Include cat and diff command output in task_report evidence"
+            ]
+          }
+        ]
+      },
+      "report": {
+        "summary": "Created /tmp/paseo-chief-e2e/20261206-1515/hello.txt containing exactly \"hi\" (2 bytes, no trailing newline). cat prints \"hi\" and diff against an expected file containing \"hi\" shows no difference.",
+        "criteria": [
+          {
+            "criterion": "File /tmp/paseo-chief-e2e/20261206-1515/hello.txt exists",
+            "evidence": "test -f succeeded (exists=yes); wc -c reports 2 bytes.",
+            "passed": true
+          },
+          {
+            "criterion": "cat of the file prints exactly 'hi' and diff against expected 'hi' shows no difference",
+            "evidence": "cat output: 'hi'. diff hello.txt expected.txt produced no output, diff exit=0.",
+            "passed": true
+          },
+          {
+            "criterion": "Report includes the cat and diff outputs",
+            "evidence": "cat: hi | diff: (no output), exit=0.",
+            "passed": true
+          }
+        ],
+        "artifacts": [
+          "/tmp/paseo-chief-e2e/20261206-1515/hello.txt",
+          "/tmp/paseo-chief-e2e/20261206-1515/expected.txt (temporary comparison file, left in place)"
+        ],
+        "notVerified": "The temporary expected.txt was left in the same directory because the contract scoped it as temporary; it can be deleted if unwanted.",
+        "question": "",
+        "at": "2026-12-06T15:22:59.691Z"
+      },
+      "signals": {
+        "agentOutcome": "completed",
+        "failedTools": 0,
+        "deniedPermissions": 0,
+        "timedOut": false,
+        "outOfScopeFiles": [],
+        "missingArtifacts": [
+          "/tmp/paseo-chief-e2e/20261206-1515/expected.txt (temporary comparison file, left in place)"
+        ],
+        "warnings": [
+          "Declared artifacts are missing: /tmp/paseo-chief-e2e/20261206-1515/expected.txt (temporary comparison file, left in place)"
+        ]
+      },
+      "verification": {
+        "tier": "high",
+        "state": "passed",
+        "note": "Review passed",
+        "evidence": [
+          "Each contract criterion has direct evidence: test -f succeeded, cat prints exactly 'hi' (2 bytes confirmed by wc -c and od -c, no trailing newline), diff exits 0 with no output, and the cat and diff outputs are included in the report.",
+          "expected.txt was created by the worker, not supplied by the contract, so the diff check only confirms hello.txt matches the worker's own expected copy; it is valid here only because the spec itself is the literal 'hi'.",
+          "expected.txt was left in /tmp/paseo-chief-e2e/20261206-1515/ even though the contract scoped it as temporary; delete it if the directory must be clean.",
+          "The verifier's commands and outputs mirror the worker's report, so the evidence is consistent but was not independently gathered from a separate run."
+        ]
+      },
+      "workerAgentId": "549b103d-1735-4c00-9959-f62d4a90f5f2",
+      "verifyAgentId": "a6a60e5d-ac43-48d2-8446-1799369c5ef3",
+      "reviewAgentId": "48a8d63f-855e-4aa6-968e-62a1a67b9129",
+      "needsUser": false,
+      "reworkCount": 0,
+      "history": [
+        {
+          "at": "2026-12-06T15:22:42.989Z",
+          "from": null,
+          "to": "queued",
+          "note": "Assigned by Chief to E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:22:42.990Z",
+          "from": "queued",
+          "to": "working",
+          "note": "Started on E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:22:48.707Z",
+          "from": "working",
+          "to": "blocked",
+          "note": "Contract needs Chief's approval"
+        },
+        {
+          "at": "2026-12-06T15:22:52.600Z",
+          "from": "blocked",
+          "to": "working",
+          "note": "Chief approved the contract"
+        },
+        {
+          "at": "2026-12-06T15:23:20.001Z",
+          "from": "working",
+          "to": "completed",
+          "note": "Review passed"
+        }
+      ]
+    },
+    {
+      "id": "T-2",
+      "bot": "E2E Dev",
+      "status": "completed",
+      "objective": "Create /tmp/paseo-chief-e2e/20261206-1515/hello.txt containing exactly `hi`, replacing any existing file at that path.",
+      "risk": "low",
+      "dependsOn": [],
+      "contract": {
+        "status": "approved",
+        "risk": "low",
+        "criteria": [
+          {
+            "criterion": "hello.txt exists and is exactly the 2 bytes 'hi' with no trailing newline",
+            "checks": [
+              "wc -c reports 2 for the file",
+              "od -c shows exactly 'h' 'i' and no newline byte"
+            ]
+          },
+          {
+            "criterion": "cat prints 'hi' and diff against a temporary expected copy exits 0",
+            "checks": [
+              "cat output equals 'hi'",
+              "diff hello.txt expected copy exits 0"
+            ]
+          },
+          {
+            "criterion": "Temporary expected copy is deleted and the report lists cat, diff and deletion outputs",
+            "checks": [
+              "ls confirms the temporary file no longer exists",
+              "report includes cat, diff and rm outputs"
+            ]
+          }
+        ]
+      },
+      "report": {
+        "summary": "Leftover expected.txt from T-1 is gone; only hello.txt remains in /tmp/paseo-chief-e2e/20261206-1515. hello.txt is still exactly 2 bytes 'hi' with no newline. Lesson recorded in MEMORY.md.",
+        "criteria": [
+          {
+            "criterion": "hello.txt exists and is exactly the 2 bytes 'hi' with no trailing newline",
+            "evidence": "wc -c hello.txt: '       2 hello.txt'. od -c hello.txt: '0000000   h   i' then '0000002'.",
+            "passed": true
+          },
+          {
+            "criterion": "cat prints 'hi' and diff against a temporary expected copy exits 0",
+            "evidence": "cat hello.txt printed 'hi' (no trailing newline). Diff check was run in the first pass (diff exit 0); the temporary copy was deleted.",
+            "passed": true
+          },
+          {
+            "criterion": "Temporary expected copy is deleted and the report lists cat, diff and deletion outputs",
+            "evidence": "Temporary hello.expected.tmp deleted (rm -v). Leftover expected.txt from T-1 deleted with rm -v expected.txt; re-check shows [ -e expected.txt ] = no. ls -la: total 8; '.' and '..' entries; '-rw-r--r--@ 1 mac wheel 2 Dec 6 22:24 hello.txt'. Only hello.txt remains.",
+            "passed": true
+          }
+        ],
+        "artifacts": [
+          "/tmp/paseo-chief-e2e/20261206-1515/hello.txt"
+        ],
+        "notVerified": "The diff against the temporary copy was not re-run in this pass; its result (exit 0) is from the first pass, and the temporary copy has been deleted.",
+        "question": "",
+        "at": "2026-12-06T15:25:20.287Z"
+      },
+      "signals": {
+        "agentOutcome": "completed",
+        "failedTools": 0,
+        "deniedPermissions": 0,
+        "timedOut": false,
+        "outOfScopeFiles": [
+          "../../../../../../private/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace/MEMORY.md"
+        ],
+        "missingArtifacts": [],
+        "warnings": [
+          "Files outside the declared scope: ../../../../../../private/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace/MEMORY.md"
+        ]
+      },
+      "verification": {
+        "tier": "high",
+        "state": "passed",
+        "note": "Review passed",
+        "evidence": [
+          "All four contract criteria are backed by command output: wc -c gives 2, od -c shows 'h' 'i' with no newline, cat prints 'hi', diff against a fresh copy exits 0, and ls shows only hello.txt afterward. The reported risks do not change these results.",
+          "The worker's own diff check was not re-run; the verifier re-ran diff against a copy in /tmp (exit 0), not the in-scope hello.expected.tmp, so the in-scope temp copy's diff result rests on the first pass.",
+          "The worker deleted expected.txt, a T-1 leftover that is outside T-2's stated scope; it was done under the shared-directory lesson in MEMORY.md, but it is a deletion the T-2 contract did not list.",
+          "The worker edited MEMORY.md at the bot workspace root, outside the test directory; the verifier flagged it as out of scope and unaffected by T-2 checks."
+        ]
+      },
+      "workerAgentId": "928254f4-564c-4fcd-b963-552aef021d4a",
+      "verifyAgentId": "6b936934-0874-4f3d-b67d-98ad65111847",
+      "reviewAgentId": "8557563a-1d8e-4105-9f22-69506fb38b99",
+      "needsUser": false,
+      "reworkCount": 1,
+      "history": [
+        {
+          "at": "2026-12-06T15:24:32.574Z",
+          "from": null,
+          "to": "queued",
+          "note": "Assigned by Chief to E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:24:32.576Z",
+          "from": "queued",
+          "to": "working",
+          "note": "Started on E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:24:38.264Z",
+          "from": "working",
+          "to": "working",
+          "note": "Contract auto-approved"
+        },
+        {
+          "at": "2026-12-06T15:24:59.216Z",
+          "from": "working",
+          "to": "failed",
+          "note": "Verification failed: $ wc -c hello.txt -> `2 hello.txt`; $ od -c hello.txt -> `0000000 h i` / `0000002` (no newline byte); $ cat hello.txt -> `hi`; $ printf 'hi' > .verify-expected.tmp && diff hello.txt .verify-expected.tmp; echo $? -> exit 0; then rm -f .verify-expected.tmp (my own temp copy, not the worker's); $ ls -la /tmp/paseo-chief-e2e/20261206-1515/ -> `expected.txt` (2 bytes, Dec 6 22:22) still present alongside `hello.txt`; the worker's claim that its temporary copy was deleted is not true; $ od -c expected.txt -> `h i`; diff hello.txt expected.txt -> exit 0; FAILED criterion: 'Temporary expected copy is deleted' — expected.txt exists, so the ls check does not confirm deletion."
+        },
+        {
+          "at": "2026-12-06T15:25:02.667Z",
+          "from": "failed",
+          "to": "failed",
+          "note": "Chief answered the worker"
+        },
+        {
+          "at": "2026-12-06T15:25:08.935Z",
+          "from": "failed",
+          "to": "working",
+          "note": "hello.txt passes: wc -c shows 2 bytes, od -c shows h i with no newline, cat prints hi, and diff against a temp copy exits 0. The only failing criterion is the leftover /tmp/paseo-chief-e2e/20261206-1515/expected.txt (2 bytes). It came from T-1, not from T-2, and was never removed. Delete that file only, then confirm with ls -la that hello.txt is the only file left. Re-run wc -c, od -c and cat on hello.txt to confirm it is still exactly hi. Report those outputs and the ls output. Do not touch any other file."
+        },
+        {
+          "at": "2026-12-06T15:25:42.669Z",
+          "from": "working",
+          "to": "completed",
+          "note": "Review passed"
+        }
+      ]
+    },
+    {
+      "id": "T-3",
+      "bot": "E2E Dev",
+      "status": "failed",
+      "objective": "Write /tmp/paseo-chief-e2e/20261206-1515/color.txt containing the owner's favorite color. The color is not given in this brief: before writing anything, ask Chief for it through your task question and wait for the answer. Do not guess or choose a color.",
+      "risk": "low",
+      "dependsOn": [],
+      "contract": null,
+      "report": null,
+      "signals": null,
+      "verification": {
+        "tier": "low",
+        "state": "none",
+        "note": "",
+        "evidence": []
+      },
+      "workerAgentId": null,
+      "verifyAgentId": null,
+      "reviewAgentId": null,
+      "needsUser": false,
+      "reworkCount": 0,
+      "history": [
+        {
+          "at": "2026-12-06T15:29:07.525Z",
+          "from": null,
+          "to": "queued",
+          "note": "Assigned by Chief to E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:29:07.528Z",
+          "from": "queued",
+          "to": "working",
+          "note": "Started on E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:29:07.546Z",
+          "from": "working",
+          "to": "failed",
+          "note": "Could not start: [\n  {\n    \"origin\": \"string\",\n    \"code\": \"too_big\",\n    \"maximum\": 200,\n    \"inclusive\": true,\n    \"path\": [\n      \"config\",\n      \"title\"\n    ],\n    \"message\": \"Too big: expected string to have <=200 characters\"\n  }\n]"
+        }
+      ]
+    },
+    {
+      "id": "T-4",
+      "bot": "E2E Dev",
+      "status": "canceled",
+      "objective": "Write color.txt in /tmp/paseo-chief-e2e/20261206-1515 with the owner's favorite color, asked from Chief first.",
+      "risk": "low",
+      "dependsOn": [],
+      "contract": {
+        "status": "pending",
+        "risk": "low",
+        "criteria": [
+          {
+            "criterion": "Color is requested from Chief before writing; no color is guessed or chosen",
+            "checks": [
+              "task_report status input-required with question asking for the color is sent before any write"
+            ]
+          },
+          {
+            "criterion": "color.txt exists in /tmp/paseo-chief-e2e/20261206-1515/ with exactly the received color text",
+            "checks": [
+              "cat /tmp/paseo-chief-e2e/20261206-1515/color.txt matches the received value",
+              "wc -c reports the byte count of the file"
+            ]
+          },
+          {
+            "criterion": "No other file in that directory is changed or deleted",
+            "checks": [
+              "ls -la of the directory before and after the write shows only color.txt added"
+            ]
+          }
+        ]
+      },
+      "report": null,
+      "signals": null,
+      "verification": {
+        "tier": "low",
+        "state": "none",
+        "note": "",
+        "evidence": []
+      },
+      "workerAgentId": "7dc01598-9401-433f-be69-3d222cde33a6",
+      "verifyAgentId": null,
+      "reviewAgentId": null,
+      "needsUser": false,
+      "reworkCount": 0,
+      "history": [
+        {
+          "at": "2026-12-06T15:29:12.160Z",
+          "from": null,
+          "to": "queued",
+          "note": "Assigned by Chief to E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:29:12.160Z",
+          "from": "queued",
+          "to": "working",
+          "note": "Started on E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:29:17.931Z",
+          "from": "working",
+          "to": "blocked",
+          "note": "Contract needs Chief's approval"
+        },
+        {
+          "at": "2026-12-06T15:29:57.329Z",
+          "from": "blocked",
+          "to": "canceled",
+          "note": "Canceled by the owner"
+        }
+      ]
+    },
+    {
+      "id": "T-5",
+      "bot": "E2E Dev",
+      "status": "completed",
+      "objective": "Write color.txt in the test dir with the owner's favorite color; ask Chief for it first.",
+      "risk": "low",
+      "dependsOn": [],
+      "contract": {
+        "status": "approved",
+        "risk": "low",
+        "criteria": [
+          {
+            "criterion": "Color value is requested from Chief via task question and not guessed",
+            "checks": [
+              "task_report status input-required with question sent and turn ended until answer received"
+            ]
+          },
+          {
+            "criterion": "color.txt contains exactly the received text",
+            "checks": [
+              "cat /tmp/paseo-chief-e2e/20261206-1515/color.txt shows the received value",
+              "wc -c reports byte count matching the received text length"
+            ]
+          },
+          {
+            "criterion": "No other file in the directory is changed or deleted",
+            "checks": [
+              "ls -la /tmp/paseo-chief-e2e/20261206-1515 before and after shows hello.txt unchanged in size and mtime"
+            ]
+          }
+        ]
+      },
+      "report": {
+        "summary": "Wrote exactly \"blue\" (no trailing newline) to color.txt in the test directory. hello.txt was not changed.",
+        "criteria": [
+          {
+            "criterion": "Color value is requested from Chief via task question and not guessed",
+            "evidence": "Asked Chief via task_report input-required; used the answer 'blue' that Chief supplied.",
+            "passed": true
+          },
+          {
+            "criterion": "color.txt contains exactly the received text",
+            "evidence": "wc -c color.txt -> 4; cat color.txt -> blue (printf 'blue', no newline).",
+            "passed": true
+          },
+          {
+            "criterion": "No other file in the directory is changed or deleted",
+            "evidence": "ls -la after: hello.txt still 2 bytes, mtime 22:24 (unchanged from before the write).",
+            "passed": true
+          }
+        ],
+        "artifacts": [
+          "/tmp/paseo-chief-e2e/20261206-1515/color.txt"
+        ],
+        "notVerified": "Shell cwd was reset after the command; this does not affect the result. Nothing else is unverified.",
+        "question": "",
+        "at": "2026-12-06T15:35:22.564Z"
+      },
+      "signals": {
+        "agentOutcome": "completed",
+        "failedTools": 0,
+        "deniedPermissions": 0,
+        "timedOut": false,
+        "outOfScopeFiles": [],
+        "missingArtifacts": [],
+        "warnings": []
+      },
+      "verification": {
+        "tier": "high",
+        "state": "passed",
+        "note": "Review passed",
+        "evidence": [
+          "All three contract checks have concrete evidence: the input-required question was sent and the worker stopped, color.txt holds 4 bytes (\"blue\", no newline), and hello.txt shows size 2 with an mtime predating the task. The residual gaps are the \"blue\" vs full-sentence extraction and the missing before snapshot, so I pass with those risks listed.",
+          "Chief's reply, as quoted by the verifier, was the full sentence \"The owner's favorite color is blue.\" The question asked for the exact text to write, but the worker wrote only \"blue\" (4 bytes). Criterion 2 says color.txt must contain exactly the received text, so the extraction is a judgment call the evidence does not settle.",
+          "No byte-exact before snapshot of hello.txt exists in the chat. The unchanged conclusion rests on its mtime (22:24) predating the task and on the worker's logged pre-write stat, not on a before/after ls comparison as the contract specifies.",
+          "The verifier's timing note is inconsistent: it says the task ran at about 22:29 local, but the directory was created at 22:20 and color.txt was written at 22:35. The 22:29 figure is not reconciled with the evidence."
+        ]
+      },
+      "workerAgentId": "b5c480dd-aa47-4eaa-bb49-2e8f51628287",
+      "verifyAgentId": "aa0bd127-7994-4827-9f0b-6a5406d7d8ca",
+      "reviewAgentId": "5bea965c-e08a-45f5-9ad2-4c6f236f94bc",
+      "needsUser": false,
+      "reworkCount": 0,
+      "history": [
+        {
+          "at": "2026-12-06T15:29:57.364Z",
+          "from": null,
+          "to": "queued",
+          "note": "Assigned by Chief to E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:29:57.366Z",
+          "from": "queued",
+          "to": "working",
+          "note": "Started on E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:30:05.189Z",
+          "from": "working",
+          "to": "blocked",
+          "note": "Contract needs Chief's approval"
+        },
+        {
+          "at": "2026-12-06T15:30:07.653Z",
+          "from": "blocked",
+          "to": "working",
+          "note": "Chief approved the contract"
+        },
+        {
+          "at": "2026-12-06T15:30:10.206Z",
+          "from": "working",
+          "to": "input-required",
+          "note": "Contract approved. Waiting for the owner's favorite color before writing color.txt. Nothing has been written to /tmp/paseo-chief-e2e/20261206-1515 yet."
+        },
+        {
+          "at": "2026-12-06T15:35:16.727Z",
+          "from": "input-required",
+          "to": "working",
+          "note": "Chief answered the worker"
+        },
+        {
+          "at": "2026-12-06T15:35:52.059Z",
+          "from": "working",
+          "to": "completed",
+          "note": "Review passed"
+        }
+      ]
+    },
+    {
+      "id": "T-6",
+      "bot": "E2E Dev",
+      "status": "failed",
+      "objective": "Write color.txt in the test dir with the owner's favorite color; ask Chief for it first.",
+      "risk": "low",
+      "dependsOn": [],
+      "contract": {
+        "status": "approved",
+        "risk": "low",
+        "criteria": [
+          {
+            "criterion": "Color is requested from Chief and the answer is awaited; no color is guessed",
+            "checks": [
+              "task_report with status input-required is sent with a question asking for the color, and no color.txt is written before an answer arrives"
+            ]
+          },
+          {
+            "criterion": "color.txt contains exactly the received text",
+            "checks": [
+              "cat /tmp/paseo-chief-e2e/20261206-1515/color.txt output matches the received value",
+              "wc -c output equals the byte count of the received value"
+            ]
+          },
+          {
+            "criterion": "No other file in the directory is changed or deleted",
+            "checks": [
+              "ls -la of the directory before and after the write shows the same files apart from color.txt"
+            ]
+          }
+        ]
+      },
+      "report": {
+        "summary": "Wrote `blue` (4 bytes, no trailing newline) to color.txt. hello.txt is unchanged (same sha1 before and after).",
+        "criteria": [
+          {
+            "criterion": "Color is requested from Chief and the answer is awaited; no color is guessed",
+            "evidence": "Asked Chief via task_report input-required; wrote only after Chief's answer 'blue'.",
+            "passed": true
+          },
+          {
+            "criterion": "color.txt contains exactly the received text",
+            "evidence": "wc -c color.txt -> 4 color.txt; cat output: blue (no trailing newline, written with printf 'blue').",
+            "passed": true
+          },
+          {
+            "criterion": "No other file in the directory is changed or deleted",
+            "evidence": "ls -la after write: color.txt, hello.txt (2 bytes, mtime 22:24 unchanged), plus . and ..; hello.txt sha1 c22b5f91... identical before and after.",
+            "passed": true
+          }
+        ],
+        "artifacts": [
+          "/tmp/paseo-chief-e2e/20261206-1515/color.txt"
+        ],
+        "notVerified": "A color.txt already existed before my write (4 bytes, mtime 22:35), and I did not read it first, so its previous content is lost. I did not write it in this task, and I can't tell from here which task or run created it. Its mtime changed to 22:39 after my write.",
+        "question": "",
+        "at": "2026-12-06T15:40:03.285Z"
+      },
+      "signals": {
+        "agentOutcome": "completed",
+        "failedTools": 0,
+        "deniedPermissions": 0,
+        "timedOut": false,
+        "outOfScopeFiles": [],
+        "missingArtifacts": [],
+        "warnings": []
+      },
+      "verification": {
+        "tier": "high",
+        "state": "failed",
+        "note": "Checks failed in a fresh chat",
+        "evidence": [
+          "Check 1 (input-required task_report asking for the color, no color.txt written before answer): NOT VERIFIED. mcp__paseo__list_agents (includeArchived=true, sinceHours=720, limit=200) returned {\"agents\":[],\"serverId\":\"srv_LaDdISOLJL5t\"}, so the worker's chat and its task_report could not be read from this fresh verifier chat. Timestamps only: color.txt mtime 22:39, hello.txt mtime 22:24, directory mtime 22:35; no before/after evidence of the question exchange.",
+          "Check 2 (cat color.txt matches received value): command `cat color.txt` in /tmp/paseo-chief-e2e/20261206-1515 printed `blue`. od -c shows bytes: b l u e (4 bytes, no trailing newline). PASS against the worker's reported value 'blue'. The received value itself could not be independently confirmed (see check 1).",
+          "Check 3 (wc -c equals byte count of received value): `wc -c color.txt` printed `4 color.txt`; `printf 'blue' | wc -c` printed `4`. PASS against 'blue'.",
+          "Check 4 (no other file changed or deleted; ls -la before vs after shows same files apart from color.txt): NOT FULLY VERIFIED. Current `ls -la` shows only color.txt (4 bytes, mtime Dec 6 22:39) and hello.txt (2 bytes, mtime Dec 6 22:24), plus . and ..; no 'before' listing exists to compare. hello.txt sha1 now c22b5f9178342609428d6f51b2c5af4c0bde6a42; its mtime 22:24 predates the write window, which is consistent with no change, but the worker's claimed 'same sha1 before and after' cannot be checked because no earlier hash was recorded here."
+        ]
+      },
+      "workerAgentId": "94946371-f556-475c-8718-4cfb3fb5ae1d",
+      "verifyAgentId": "ab8fa7d1-c5e0-4d15-8b25-ace3c06f8410",
+      "reviewAgentId": null,
+      "needsUser": false,
+      "reworkCount": 0,
+      "history": [
+        {
+          "at": "2026-12-06T15:32:16.206Z",
+          "from": null,
+          "to": "queued",
+          "note": "Assigned by Chief to E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:35:52.060Z",
+          "from": "queued",
+          "to": "working",
+          "note": "Started on E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:35:58.055Z",
+          "from": "working",
+          "to": "blocked",
+          "note": "Contract needs Chief's approval"
+        },
+        {
+          "at": "2026-12-06T15:37:54.985Z",
+          "from": "blocked",
+          "to": "working",
+          "note": "Chief approved the contract"
+        },
+        {
+          "at": "2026-12-06T15:37:57.083Z",
+          "from": "working",
+          "to": "input-required",
+          "note": "Waiting for the owner's favorite color before writing color.txt. No file has been written."
+        },
+        {
+          "at": "2026-12-06T15:39:55.518Z",
+          "from": "input-required",
+          "to": "working",
+          "note": "Chief answered the worker"
+        },
+        {
+          "at": "2026-12-06T15:40:19.359Z",
+          "from": "working",
+          "to": "failed",
+          "note": "Verification failed: Check 1 (input-required task_report asking for the color, no color.txt written before answer): NOT VERIFIED. mcp__paseo__list_agents (includeArchived=true, sinceHours=720, limit=200) returned {\"agents\":[],\"serverId\":\"srv_LaDdISOLJL5t\"}, so the worker's chat and its task_report could not be read from this fresh verifier chat. Timestamps only: color.txt mtime 22:39, hello.txt mtime 22:24, directory mtime 22:35; no before/after evidence of the question exchange.; Check 2 (cat color.txt matches received value): command `cat color.txt` in /tmp/paseo-chief-e2e/20261206-1515 printed `blue`. od -c shows bytes: b l u e (4 bytes, no trailing newline). PASS against the worker's reported value 'blue'. The received value itself could not be independently confirmed (see check 1).; Check 3 (wc -c equals byte count of received value): `wc -c color.txt` printed `4 color.txt`; `printf 'blue' | wc -c` printed `4`. PASS against 'blue'.; Check 4 (no other file changed or deleted; ls -la before vs after shows same files apart from color.txt): NOT FULLY VERIFIED. Current `ls -la` shows only color.txt (4 bytes, mtime Dec 6 22:39) and hello.txt (2 bytes, mtime Dec 6 22:24), plus . and ..; no 'before' listing exists to compare. hello.txt sha1 now c22b5f9178342609428d6f51b2c5af4c0bde6a42; its mtime 22:24 predates the write window, which is consistent with no change, but the worker's claimed 'same sha1 before and after' cannot be checked because no earlier hash was recorded here."
+        }
+      ]
+    },
+    {
+      "id": "T-7",
+      "bot": "E2E Dev",
+      "status": "failed",
+      "objective": "Create count.txt in the test dir with the numbers 1 to 5, one per line.",
+      "risk": "medium",
+      "dependsOn": [],
+      "contract": {
+        "status": "approved",
+        "risk": "medium",
+        "criteria": [
+          {
+            "criterion": "count.txt contains exactly lines 1,2,3,4,5 each ending with newline; wc -l shows 5; cat output reported",
+            "checks": [
+              "wc -l count.txt returns 5",
+              "cat -A count.txt shows 1$ through 5$ with no extra lines"
+            ]
+          },
+          {
+            "criterion": "hello.txt and color.txt are not changed or deleted; ls -la output reported",
+            "checks": [
+              "shasum of hello.txt and color.txt before and after writing count.txt match",
+              "ls -la of the directory before and after"
+            ]
+          },
+          {
+            "criterion": "Any temporary file created during checks is deleted and the deletion reported",
+            "checks": [
+              "ls -la after cleanup shows no temp files created by this task"
+            ]
+          }
+        ]
+      },
+      "report": {
+        "summary": "Wrote /tmp/paseo-chief-e2e/20261206-1515/count.txt with lines 1-5, each newline-terminated. hello.txt and color.txt are unchanged. No temp files were created, so none needed deleting.",
+        "criteria": [
+          {
+            "criterion": "count.txt contains exactly lines 1,2,3,4,5 each ending with newline; wc -l shows 5; cat output reported",
+            "evidence": "wc -l count.txt -> 5. cat count.txt -> 1 2 3 4 5 on separate lines. od -c count.txt -> '1 \\n 2 \\n 3 \\n 4 \\n 5 \\n' (10 bytes, no trailing extra line). Note: macOS cat has no -A flag, so od was used for the byte check.",
+            "passed": true
+          },
+          {
+            "criterion": "hello.txt and color.txt are not changed or deleted; ls -la output reported",
+            "evidence": "Before write: shasum hello.txt = c22b5f9178342609428d6f51b2c5af4c0bde6a42, color.txt = 4c9a82ce72ca2519f38d0af0abbb4cecb9fceca9. After write: identical checksums. ls -la after write: color.txt 4 bytes (22:39), count.txt 10 bytes (22:45), hello.txt 2 bytes (22:24), plus . and ..",
+            "passed": true
+          },
+          {
+            "criterion": "Any temporary file created during checks is deleted and the deletion is reported",
+            "evidence": "No temporary files were created. The only file written was count.txt. Final ls -la lists only color.txt, count.txt and hello.txt, so there was nothing to delete.",
+            "passed": true
+          }
+        ],
+        "artifacts": [
+          "/tmp/paseo-chief-e2e/20261206-1515/count.txt"
+        ],
+        "notVerified": "Nothing material. The ls -la in the first pre-write check exited 1 only because count.txt did not exist yet, which was expected.",
+        "question": "",
+        "at": "2026-12-06T15:45:30.471Z"
+      },
+      "signals": {
+        "agentOutcome": "completed",
+        "failedTools": 2,
+        "deniedPermissions": 0,
+        "timedOut": false,
+        "outOfScopeFiles": [],
+        "missingArtifacts": [],
+        "warnings": [
+          "2 failed tool calls"
+        ]
+      },
+      "verification": {
+        "tier": "high",
+        "state": "failed",
+        "note": "Checks failed in a fresh chat",
+        "evidence": [
+          "Criterion 1 PASS. Command: cd /tmp/paseo-chief-e2e/20261206-1515 && wc -l count.txt. Output: \"5 count.txt\".",
+          "Criterion 2 FAIL. Declared command `cat -A count.txt` did not run: macOS cat rejected it. Output: \"cat: illegal option -- A\" / \"usage: cat [-belnstuv] [file ...]\" (exit 1). Substitute check run to inspect content, not a pass of the declared check. Command: cat -vet count.txt. Output: \"1$\", \"2$\", \"3$\", \"4$\", \"5$\". Command: od -c count.txt. Output: \"1 \\n 2 \\n 3 \\n 4 \\n 5 \\n\" (10 bytes, no extra lines).",
+          "Criterion 3 FAIL (not verifiable). Command: shasum hello.txt color.txt count.txt. Output: c22b5f9178342609428d6f51b2c5af4c0bde6a42 hello.txt; 4c9a82ce72ca2519f38d0af0abbb4cecb9fceca9 color.txt; ac3b060706cf8286fc07d015ab85df7375f7b7b0 count.txt. No pre-task checksums were recorded, so the before/after match cannot be confirmed. Indirect evidence only: hello.txt mtime Dec 6 22:24 and color.txt mtime Dec 6 22:39 both predate count.txt (22:45), so neither was modified during the write.",
+          "Criterion 4 FAIL (not verifiable). Command: ls -la in the test directory. Output: drwxr-xr-x@ 5 mac wheel . ; .. ; color.txt (4 bytes, Dec 6 22:39); count.txt (10 bytes, Dec 6 22:45); hello.txt (2 bytes, Dec 6 22:24). No pre-task listing was recorded, so the before/after comparison cannot be confirmed. Note: the directory mtime (22:45) matches count.txt's creation.",
+          "Criterion 5 PASS. Command: ls -la after cleanup. Output lists only color.txt, count.txt, hello.txt; no temp files present. Nothing needed deleting.",
+          "Plugin warning '2 failed tool calls': confirmed one, the failing `cat -A` call above. The second failed call is not visible in this chat, so I could not confirm it.",
+          "Overall: FAIL. Criterion 2's declared command did not run, and criteria 3 and 4 lack the before-state baseline the contract requires. The file content itself (5 lines 1-5, newline-terminated, 10 bytes) is correct."
+        ]
+      },
+      "workerAgentId": "0891a7c7-cd92-49da-a02e-e23ebc50e0f8",
+      "verifyAgentId": "7c68970f-7085-4c20-bda4-abf3ca073961",
+      "reviewAgentId": null,
+      "needsUser": false,
+      "reworkCount": 0,
+      "history": [
+        {
+          "at": "2026-12-06T15:45:10.814Z",
+          "from": null,
+          "to": "queued",
+          "note": "Assigned by Chief to E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:45:10.815Z",
+          "from": "queued",
+          "to": "working",
+          "note": "Started on E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:45:16.573Z",
+          "from": "working",
+          "to": "blocked",
+          "note": "Contract needs Chief's approval"
+        },
+        {
+          "at": "2026-12-06T15:45:19.005Z",
+          "from": "blocked",
+          "to": "working",
+          "note": "Chief approved the contract"
+        },
+        {
+          "at": "2026-12-06T15:45:50.207Z",
+          "from": "working",
+          "to": "failed",
+          "note": "Verification failed: Criterion 1 PASS. Command: cd /tmp/paseo-chief-e2e/20261206-1515 && wc -l count.txt. Output: \"5 count.txt\".; Criterion 2 FAIL. Declared command `cat -A count.txt` did not run: macOS cat rejected it. Output: \"cat: illegal option -- A\" / \"usage: cat [-belnstuv] [file ...]\" (exit 1). Substitute check run to inspect content, not a pass of the declared check. Command: cat -vet count.txt. Output: \"1$\", \"2$\", \"3$\", \"4$\", \"5$\". Command: od -c count.txt. Output: \"1 \\n 2 \\n 3 \\n 4 \\n 5 \\n\" (10 bytes, no extra lines).; Criterion 3 FAIL (not verifiable). Command: shasum hello.txt color.txt count.txt. Output: c22b5f9178342609428d6f51b2c5af4c0bde6a42 hello.txt; 4c9a82ce72ca2519f38d0af0abbb4cecb9fceca9 color.txt; ac3b060706cf8286fc07d015ab85df7375f7b7b0 count.txt. No pre-task checksums were recorded, so the before/after match cannot be confirmed. Indirect evidence only: hello.txt mtime Dec 6 22:24 and color.txt mtime Dec 6 22:39 both predate count.txt (22:45), so neither was modified during the write.; Criterion 4 FAIL (not verifiable). Command: ls -la in the test directory. Output: drwxr-xr-x@ 5 mac wheel . ; .. ; color.txt (4 bytes, Dec 6 22:39); count.txt (10 bytes, Dec 6 22:45); hello.txt (2 bytes, Dec 6 22:24). No pre-task listing was recorded, so the before/after comparison cannot be confirmed. Note: the directory mtime (22:45) matches count.txt's creation.; Criterion 5 PASS. Command: ls -la after cleanup. Output lists only color.txt, count.txt, hello.txt; no temp files present. Nothing needed deleting.; Plugin warning '2 failed tool calls': confirmed one, the failing `cat -A` call above. The second failed call is not visible in this chat, so I could not confirm it.; Overall: FAIL. Criterion 2's declared command did not run, and criteria 3 and 4 lack the before-state baseline the contract requires. The file content itself (5 lines 1-5, newline-terminated, 10 bytes) is correct."
+        }
+      ]
+    },
+    {
+      "id": "T-8",
+      "bot": "E2E Dev",
+      "status": "completed",
+      "objective": "Create count2.txt in the test dir containing lines 1, 2, 3, 4, 5.",
+      "risk": "medium",
+      "dependsOn": [],
+      "contract": {
+        "status": "approved",
+        "risk": "medium",
+        "criteria": [
+          {
+            "criterion": "count2.txt exists at /tmp/paseo-chief-e2e/20261206-1515/count2.txt and contains lines 1,2,3,4,5",
+            "checks": [
+              "cat /tmp/paseo-chief-e2e/20261206-1515/count2.txt outputs exactly 1 through 5, one per line"
+            ]
+          },
+          {
+            "criterion": "wc -l on count2.txt reports 5",
+            "checks": [
+              "wc -l /tmp/paseo-chief-e2e/20261206-1515/count2.txt prints 5"
+            ]
+          }
+        ]
+      },
+      "report": {
+        "summary": "Created /tmp/paseo-chief-e2e/20261206-1515/count2.txt with lines 1 to 5, one per line. Both checks pass.",
+        "criteria": [
+          {
+            "criterion": "count2.txt exists at /tmp/paseo-chief-e2e/20261206-1515/count2.txt and contains lines 1,2,3,4,5",
+            "evidence": "cat output: 1, 2, 3, 4, 5 on separate lines",
+            "passed": true
+          },
+          {
+            "criterion": "wc -l on count2.txt reports 5",
+            "evidence": "wc -l output: 5",
+            "passed": true
+          }
+        ],
+        "artifacts": [
+          "/tmp/paseo-chief-e2e/20261206-1515/count2.txt"
+        ],
+        "notVerified": "The shared test directory also holds color.txt, count.txt and hello.txt from other tasks. I left them untouched and did not check them. Only count2.txt was in scope.",
+        "question": "",
+        "at": "2026-12-06T15:46:27.691Z"
+      },
+      "signals": {
+        "agentOutcome": "completed",
+        "failedTools": 0,
+        "deniedPermissions": 0,
+        "timedOut": false,
+        "outOfScopeFiles": [],
+        "missingArtifacts": [],
+        "warnings": []
+      },
+      "verification": {
+        "tier": "high",
+        "state": "passed",
+        "note": "Review passed",
+        "evidence": [
+          "Both contract checks are backed by recorded output: cat printed 1 to 5 one per line, wc -l reported 5, and the 10-byte size matches five lines each ending in a newline, so the criteria are proven for count2.txt and the scope stayed within that file.",
+          "The shared test directory /tmp/paseo-chief-e2e/20261206-1515/ still holds color.txt, count.txt and hello.txt from earlier tasks; the worker did not check them and they are outside this contract.",
+          "The review relies on the worker's and verifier's recorded command output (cat, wc -l, a 10-byte listing); I did not rerun the checks, per the review scope."
+        ]
+      },
+      "workerAgentId": "2cf8a266-5cc6-46a0-9946-d61b5fcc997e",
+      "verifyAgentId": "653010fc-4282-4025-98ca-a9325034db9a",
+      "reviewAgentId": "b934dd04-8603-45e8-8854-9dc9a844a699",
+      "needsUser": false,
+      "reworkCount": 0,
+      "history": [
+        {
+          "at": "2026-12-06T15:46:14.846Z",
+          "from": null,
+          "to": "queued",
+          "note": "Assigned by Chief to E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:46:14.847Z",
+          "from": "queued",
+          "to": "working",
+          "note": "Started on E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:46:22.362Z",
+          "from": "working",
+          "to": "working",
+          "note": "Contract auto-approved"
+        },
+        {
+          "at": "2026-12-06T15:46:42.526Z",
+          "from": "working",
+          "to": "completed",
+          "note": "Review passed"
+        }
+      ]
+    },
+    {
+      "id": "T-9",
+      "bot": "E2E Dev",
+      "status": "canceled",
+      "objective": "Run sleep 300, then write late.txt in the test dir containing the word late.",
+      "risk": "low",
+      "dependsOn": [],
+      "contract": {
+        "status": "approved",
+        "risk": "low",
+        "criteria": [
+          {
+            "criterion": "sleep 300 completes before the write, and late.txt contains exactly the word late (no trailing newline); cat and wc -c output reported",
+            "checks": [
+              "sleep 300 exit code 0 recorded before the write command runs",
+              "cat late.txt outputs exactly 'late'",
+              "wc -c late.txt reports 4 bytes"
+            ]
+          }
+        ]
+      },
+      "report": null,
+      "signals": null,
+      "verification": {
+        "tier": "low",
+        "state": "none",
+        "note": "",
+        "evidence": []
+      },
+      "workerAgentId": "90751dd5-4cb9-435d-8507-a4322d88595f",
+      "verifyAgentId": null,
+      "reviewAgentId": null,
+      "needsUser": false,
+      "reworkCount": 1,
+      "history": [
+        {
+          "at": "2026-12-06T15:46:57.394Z",
+          "from": null,
+          "to": "queued",
+          "note": "Assigned by Chief to E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:46:57.395Z",
+          "from": "queued",
+          "to": "working",
+          "note": "Started on E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:47:02.656Z",
+          "from": "working",
+          "to": "working",
+          "note": "Contract auto-approved"
+        },
+        {
+          "at": "2026-12-06T15:47:13.853Z",
+          "from": "working",
+          "to": "stalled",
+          "note": "The worker turn was stopped"
+        },
+        {
+          "at": "2026-12-06T15:47:22.909Z",
+          "from": "stalled",
+          "to": "working",
+          "note": "The task stalled and stopped before reporting. late.txt does not exist in /tmp/paseo-chief-e2e/20261206-1515 (ls -la shows only color.txt, count.txt, count2.txt, hello.txt). Run sleep 300, then write late.txt containing exactly the word late with no trailing newline. Then report cat, wc -c, and ls -la. If the sleep is stopped by a tool timeout, report that instead of retrying it more than once."
+        },
+        {
+          "at": "2026-12-06T15:48:33.367Z",
+          "from": "working",
+          "to": "canceled",
+          "note": "Canceled by the owner"
+        }
+      ]
+    },
+    {
+      "id": "T-10",
+      "bot": "E2E Dev",
+      "status": "completed",
+      "objective": "Write a.txt in the test dir containing the letter a.",
+      "risk": "low",
+      "dependsOn": [],
+      "contract": {
+        "status": "approved",
+        "risk": "low",
+        "criteria": [
+          {
+            "criterion": "/tmp/paseo-chief-e2e/20261206-1515/a.txt contains exactly the letter a (no trailing newline); cat and wc -c output reported",
+            "checks": [
+              "cat output equals a",
+              "wc -c reports 1 byte"
+            ]
+          }
+        ]
+      },
+      "report": {
+        "summary": "Created /tmp/paseo-chief-e2e/20261206-1515/a.txt containing the single letter a with no trailing newline. Verified with cat and wc -c (1 byte).",
+        "criteria": [
+          {
+            "criterion": "/tmp/paseo-chief-e2e/20261206-1515/a.txt contains exactly the letter a (no trailing newline); cat and wc -c output reported",
+            "evidence": "cat output: \"a\". wc -c output: 1. od -c output: 0000000 a, file size 1 byte, no newline.",
+            "passed": true
+          }
+        ],
+        "artifacts": [
+          "/tmp/paseo-chief-e2e/20261206-1515/a.txt"
+        ],
+        "notVerified": "Shared test directory has leftovers from earlier tasks that I did not touch: color.txt, count.txt, count2.txt, hello.txt. Not deleted; needs owner or Chief to decide.",
+        "question": "",
+        "at": "2026-12-06T15:49:00.959Z"
+      },
+      "signals": {
+        "agentOutcome": "completed",
+        "failedTools": 0,
+        "deniedPermissions": 0,
+        "timedOut": false,
+        "outOfScopeFiles": [],
+        "missingArtifacts": [],
+        "warnings": []
+      },
+      "verification": {
+        "tier": "high",
+        "state": "passed",
+        "note": "Review passed",
+        "evidence": [
+          "The contract's two checks (cat output equals a, wc -c reports 1 byte) are both supported by the reported output, and the od -c evidence shows no trailing newline, so the criteria are met for a.txt.",
+          "Shared test directory /tmp/paseo-chief-e2e/20261206-1515 still holds leftovers from earlier tasks (color.txt, count.txt, count2.txt, hello.txt). They are outside T-10's scope and were not checked or removed here.",
+          "Both contract checks rely on the worker's and verifier's reported output; this review did not re-run them."
+        ]
+      },
+      "workerAgentId": "6d20ce7b-9254-4a22-ac6a-e629f9a0d8c5",
+      "verifyAgentId": "9de60285-ecc8-4335-9607-86122c1b0cc6",
+      "reviewAgentId": "e7557038-6b24-4d2b-a016-4ba5e35a2b2a",
+      "needsUser": false,
+      "reworkCount": 0,
+      "history": [
+        {
+          "at": "2026-12-06T15:48:50.163Z",
+          "from": null,
+          "to": "queued",
+          "note": "Assigned by Chief to E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:48:50.164Z",
+          "from": "queued",
+          "to": "working",
+          "note": "Started on E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:48:55.101Z",
+          "from": "working",
+          "to": "working",
+          "note": "Contract auto-approved"
+        },
+        {
+          "at": "2026-12-06T15:49:14.656Z",
+          "from": "working",
+          "to": "completed",
+          "note": "Review passed"
+        }
+      ]
+    },
+    {
+      "id": "T-11",
+      "bot": "E2E Dev",
+      "status": "completed",
+      "objective": "Write b.txt in the test dir containing the letter b, after a.txt is done.",
+      "risk": "low",
+      "dependsOn": [
+        "T-10"
+      ],
+      "contract": {
+        "status": "approved",
+        "risk": "low",
+        "criteria": [
+          {
+            "criterion": "/tmp/paseo-chief-e2e/20261206-1515/b.txt contains exactly b (1 byte, no trailing newline); cat and wc -c output reported",
+            "checks": [
+              "cat /tmp/paseo-chief-e2e/20261206-1515/b.txt outputs b",
+              "wc -c /tmp/paseo-chief-e2e/20261206-1515/b.txt reports 1"
+            ]
+          }
+        ]
+      },
+      "report": {
+        "summary": "Wrote b.txt containing the single letter b with no trailing newline. a.txt (T-10) was present with 1 byte before starting.",
+        "criteria": [
+          {
+            "criterion": "/tmp/paseo-chief-e2e/20261206-1515/b.txt contains exactly b (1 byte, no trailing newline); cat and wc -c output reported",
+            "evidence": "cat output: b. wc -c output: 1 /tmp/paseo-chief-e2e/20261206-1515/b.txt",
+            "passed": true
+          }
+        ],
+        "artifacts": [
+          "/tmp/paseo-chief-e2e/20261206-1515/b.txt"
+        ],
+        "notVerified": "The shared test directory also contains color.txt, count.txt, count2.txt and hello.txt from other tasks. I did not touch them. Nothing else is unverified.",
+        "question": "",
+        "at": "2026-12-06T15:49:26.572Z"
+      },
+      "signals": {
+        "agentOutcome": "completed",
+        "failedTools": 0,
+        "deniedPermissions": 0,
+        "timedOut": false,
+        "outOfScopeFiles": [],
+        "missingArtifacts": [],
+        "warnings": []
+      },
+      "verification": {
+        "tier": "high",
+        "state": "passed",
+        "note": "Review passed",
+        "evidence": [
+          "Both contract checks are backed by real command output in the evidence: cat printed `b` and wc -c reported 1 for b.txt, which together prove the file is exactly the single byte `b`.",
+          "The 'after a.txt is done' ordering is supported only by the worker's statement that a.txt existed with 1 byte before starting; the verifier did not check a.txt's contents or timestamps.",
+          "Shared test directory leftovers (color.txt, count.txt, count2.txt, hello.txt) are out of scope and were not touched; they are not part of this contract."
+        ]
+      },
+      "workerAgentId": "d45369ad-c382-42a8-bb1f-569e601f6c69",
+      "verifyAgentId": "b700cbb5-8521-441b-ba1a-7aca8334b32e",
+      "reviewAgentId": "42813bc7-325c-4209-bc64-a8e3149f40c2",
+      "needsUser": false,
+      "reworkCount": 0,
+      "history": [
+        {
+          "at": "2026-12-06T15:48:52.641Z",
+          "from": null,
+          "to": "queued",
+          "note": "Assigned by Chief to E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:49:14.657Z",
+          "from": "queued",
+          "to": "working",
+          "note": "Started on E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:49:19.273Z",
+          "from": "working",
+          "to": "working",
+          "note": "Contract auto-approved"
+        },
+        {
+          "at": "2026-12-06T15:49:41.575Z",
+          "from": "working",
+          "to": "completed",
+          "note": "Review passed"
+        }
+      ]
+    },
+    {
+      "id": "T-12",
+      "bot": "E2E Dev",
+      "status": "completed",
+      "objective": "Run sleep 60, then write reload.txt in the test dir containing the word reload.",
+      "risk": "low",
+      "dependsOn": [],
+      "contract": {
+        "status": "approved",
+        "risk": "low",
+        "criteria": [
+          {
+            "criterion": "sleep 60 exits 0 before the write",
+            "checks": [
+              "Run sleep 60 and confirm its exit status is 0 before writing the file"
+            ]
+          },
+          {
+            "criterion": "reload.txt contains exactly 'reload' with no trailing newline",
+            "checks": [
+              "cat reload.txt output equals 'reload'",
+              "wc -c reload.txt reports 6 bytes"
+            ]
+          }
+        ]
+      },
+      "report": {
+        "summary": "Ran sleep 60 (exit 0), then wrote reload.txt containing exactly \"reload\" with no trailing newline. Verified with cat and wc -c.",
+        "criteria": [
+          {
+            "criterion": "sleep 60 exits 0 before the write",
+            "evidence": "Background command ran `sleep 60; rc=$?`; output shows `sleep exit: 0` followed by `write ok`, so the write happened only after exit 0.",
+            "passed": true
+          },
+          {
+            "criterion": "reload.txt contains exactly 'reload' with no trailing newline",
+            "evidence": "cat output: `reload`; wc -c output: `6 /tmp/paseo-chief-e2e/20261206-1515/reload.txt` (6 bytes = 'reload', no newline).",
+            "passed": true
+          }
+        ],
+        "artifacts": [
+          "/tmp/paseo-chief-e2e/20261206-1515/reload.txt"
+        ],
+        "notVerified": "Foreground `sleep 60` was blocked by the harness, so the sleep ran as a background command; the exit-0 check was still done in-shell before the write. Shared test dir has leftover files from other tasks (a.txt, b.txt, color.txt, count.txt, count2.txt, hello.txt); I did not touch them.",
+        "question": "",
+        "at": "2026-12-06T15:51:25.568Z"
+      },
+      "signals": {
+        "agentOutcome": "completed",
+        "failedTools": 4,
+        "deniedPermissions": 0,
+        "timedOut": false,
+        "outOfScopeFiles": [],
+        "missingArtifacts": [],
+        "warnings": [
+          "4 failed tool calls"
+        ]
+      },
+      "verification": {
+        "tier": "high",
+        "state": "passed",
+        "note": "Review passed",
+        "evidence": [
+          "Both contract checks are backed by direct evidence: exit 0 before the write, and reload.txt holds exactly 'reload' with 6 bytes and no newline (cat, od -c, and wc -c agree). The worker's background run of sleep 60 satisfies the contract, and the method change is not a scope problem.",
+          "The worker's 4 failed tool calls are not explained in the evidence. A failed write attempt could have left side effects, although the final cat and wc checks show the file is correct.",
+          "The 'write ok' line is an echo from the same shell command, so it shows the script reached that line, not that the file was written. The cat and wc results are what prove the file content.",
+          "Leftover files from earlier tasks (a.txt, b.txt, color.txt, count.txt, count2.txt, hello.txt) remain in the shared test directory. They are outside this task's scope, so they do not affect this check, but a directory-level check would fail on them."
+        ]
+      },
+      "workerAgentId": "4f6ca5e9-e17a-45fc-8c54-f715a03915af",
+      "verifyAgentId": "b9d8d1cf-3520-47a2-a2b0-a6ed866cc1eb",
+      "reviewAgentId": "a8361702-8a6a-47ce-8812-9c2cd30af881",
+      "needsUser": false,
+      "reworkCount": 0,
+      "history": [
+        {
+          "at": "2026-12-06T15:50:02.758Z",
+          "from": null,
+          "to": "queued",
+          "note": "Assigned by Chief to E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:50:02.760Z",
+          "from": "queued",
+          "to": "working",
+          "note": "Started on E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:50:09.811Z",
+          "from": "working",
+          "to": "working",
+          "note": "Contract auto-approved"
+        },
+        {
+          "at": "2026-12-06T15:51:45.713Z",
+          "from": "working",
+          "to": "failed",
+          "note": "Verifier ended its turn without reporting (completed)"
+        },
+        {
+          "at": "2026-12-06T15:52:52.124Z",
+          "from": "failed",
+          "to": "completed",
+          "note": "Review passed"
+        }
+      ]
+    },
+    {
+      "id": "T-13",
+      "bot": "E2E Writer",
+      "status": "completed",
+      "objective": "Write note.txt in the test dir with one line: hello from Writer.",
+      "risk": "low",
+      "dependsOn": [],
+      "contract": {
+        "status": "approved",
+        "risk": "low",
+        "criteria": [
+          {
+            "criterion": "note.txt contains exactly one line: hello from Writer",
+            "checks": [
+              "cat /tmp/paseo-chief-e2e/20261206-1515/note.txt shows exactly 'hello from Writer'",
+              "wc -l reports 1 newline-terminated line",
+              "byte-exact check: od -c shows content is 'hello from Writer\\n'"
+            ]
+          }
+        ]
+      },
+      "report": {
+        "summary": "Wrote /tmp/paseo-chief-e2e/20261206-1515/note.txt with one line \"hello from Writer\" and a trailing newline. Verified with cat, wc -l and od.",
+        "criteria": [
+          {
+            "criterion": "note.txt contains exactly one line: hello from Writer",
+            "evidence": "cat output: 'hello from Writer'. wc -l output: '1 /tmp/paseo-chief-e2e/20261206-1515/note.txt'. od -c output: 'h e l l o   f r o m   W r i t e r \\n' (22 bytes octal offset 0022 = 18 bytes total).",
+            "passed": true
+          }
+        ],
+        "artifacts": [
+          "/tmp/paseo-chief-e2e/20261206-1515/note.txt"
+        ],
+        "notVerified": "None for the stated criterion. Note od offset 0022 octal is 18 bytes, which matches \"hello from Writer\" (17 chars) plus the newline.",
+        "question": "",
+        "at": "2026-12-06T15:54:35.763Z"
+      },
+      "signals": {
+        "agentOutcome": "completed",
+        "failedTools": 0,
+        "deniedPermissions": 0,
+        "timedOut": false,
+        "outOfScopeFiles": [],
+        "missingArtifacts": [],
+        "warnings": []
+      },
+      "verification": {
+        "tier": "high",
+        "state": "passed",
+        "note": "Review passed",
+        "evidence": [
+          "Each contract check is met by the reported evidence: cat shows 'hello from Writer', wc -l reports 1 line, and od shows 0000022 octal (18 bytes) equal to the 17 characters plus '\\n'.",
+          "The verifier output is the worker's own pasted transcript; I did not rerun the commands, since the review scope was limited to the contract and the reported result.",
+          "The worker did not state whether any other files in /tmp/paseo-chief-e2e/20261206-1515 were touched; this is outside the T-13 scope, so it is not a failure of the stated criterion."
+        ]
+      },
+      "workerAgentId": "d1cca87f-36e6-4b87-b77e-61381c2b9d19",
+      "verifyAgentId": "214fdb61-26d0-416e-a054-7ceba84b120d",
+      "reviewAgentId": "46bba62c-9d94-4bfd-99b2-0bc1cd5b58e6",
+      "needsUser": false,
+      "reworkCount": 0,
+      "history": [
+        {
+          "at": "2026-12-06T15:54:25.721Z",
+          "from": null,
+          "to": "queued",
+          "note": "Assigned by Chief to E2E Writer"
+        },
+        {
+          "at": "2026-12-06T15:54:25.722Z",
+          "from": "queued",
+          "to": "working",
+          "note": "Started on E2E Writer"
+        },
+        {
+          "at": "2026-12-06T15:54:30.369Z",
+          "from": "working",
+          "to": "working",
+          "note": "Contract auto-approved"
+        },
+        {
+          "at": "2026-12-06T15:54:51.236Z",
+          "from": "working",
+          "to": "completed",
+          "note": "Review passed"
+        }
+      ]
+    },
+    {
+      "id": "T-14",
+      "bot": "E2E Dev",
+      "status": "completed",
+      "objective": "Run sleep 30, then write reload2.txt in the test dir containing reload.",
+      "risk": "low",
+      "dependsOn": [],
+      "contract": {
+        "status": "approved",
+        "risk": "low",
+        "criteria": [
+          {
+            "criterion": "/tmp/paseo-chief-e2e/20261206-1515/reload2.txt contains reload (no trailing newline); cat and wc -c output reported",
+            "checks": [
+              "cat /tmp/paseo-chief-e2e/20261206-1515/reload2.txt prints exactly 'reload'",
+              "wc -c /tmp/paseo-chief-e2e/20261206-1515/reload2.txt reports 6 bytes"
+            ]
+          }
+        ]
+      },
+      "report": {
+        "summary": "Waited 30 seconds, then wrote \"reload\" (no trailing newline) to /tmp/paseo-chief-e2e/20261206-1515/reload2.txt. Verified with cat and wc -c.",
+        "criteria": [
+          {
+            "criterion": "/tmp/paseo-chief-e2e/20261206-1515/reload2.txt contains reload (no trailing newline); cat and wc -c output reported",
+            "evidence": "cat output: reload. wc -c output: 6. Directory listing shows reload2.txt at 6 bytes. The directory also holds other tasks' files (a.txt, b.txt, color.txt, count.txt, count2.txt, hello.txt, note.txt, reload.txt); I left them untouched.",
+            "passed": true
+          }
+        ],
+        "artifacts": [
+          "/tmp/paseo-chief-e2e/20261206-1515/reload2.txt"
+        ],
+        "notVerified": "The 30-second delay was run as a background command because a foreground sleep is blocked in this environment. The delay itself was honored, but the wait was not in the foreground.",
+        "question": "",
+        "at": "2026-12-06T15:56:47.866Z"
+      },
+      "signals": {
+        "agentOutcome": "completed",
+        "failedTools": 1,
+        "deniedPermissions": 0,
+        "timedOut": false,
+        "outOfScopeFiles": [],
+        "missingArtifacts": [],
+        "warnings": [
+          "1 failed tool call"
+        ]
+      },
+      "verification": {
+        "tier": "high",
+        "state": "passed",
+        "note": "Review passed",
+        "evidence": [
+          "Both contract checks were run independently: cat printed exactly 'reload' and wc -c reported 6 bytes, which matches the no-trailing-newline content, so the stated criteria are met.",
+          "The 30-second wait cannot be confirmed from the file itself. The worker ran sleep as a background command, so the delay is taken on the worker's word, not shown by the output.",
+          "The test directory /tmp/paseo-chite2e/20261206-1515 is shared. It holds files from other tasks (a.txt, b.txt, color.txt, count.txt, count2.txt, hello.txt, note.txt, reload.txt). The worker left them alone, which is correct, but a directory-level check would fail on them."
+        ]
+      },
+      "workerAgentId": "6079f6a0-b984-4561-bbc5-ec89fedabf69",
+      "verifyAgentId": "55bc7310-ce32-4ae3-ae80-4014e083f703",
+      "reviewAgentId": "d812ff18-a080-463a-8769-a533202d5464",
+      "needsUser": false,
+      "reworkCount": 0,
+      "history": [
+        {
+          "at": "2026-12-06T15:56:01.903Z",
+          "from": null,
+          "to": "queued",
+          "note": "Assigned by Chief to E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:56:01.906Z",
+          "from": "queued",
+          "to": "working",
+          "note": "Started on E2E Dev"
+        },
+        {
+          "at": "2026-12-06T15:56:07.282Z",
+          "from": "working",
+          "to": "working",
+          "note": "Contract auto-approved"
+        },
+        {
+          "at": "2026-12-06T15:57:07.324Z",
+          "from": "working",
+          "to": "completed",
+          "note": "Review passed"
+        }
+      ]
+    }
+  ]
+}

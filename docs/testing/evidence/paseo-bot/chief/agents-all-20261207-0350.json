@@ -1,0 +1,168 @@
+[
+  {
+    "id": "e88d4579-6576-43ba-9b19-6af1a6954276",
+    "shortId": "e88d457",
+    "name": "Review T-2 · Create /tmp/paseo-chief-e2e/20261207-0350/hello2.txt containing exactly the text \"hi\" (2 bytes, no newline).",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/c5ce076f-a1b2-4e8b-a257-ac29bda861e0/workspace",
+    "created": "11 minutes ago",
+    "createdAt": "2026-12-07T03:58:29.672Z",
+    "updatedAt": "2026-12-07T03:58:38.839Z",
+    "lastUserMessageAt": "2026-12-07T03:58:29.728Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "c5ce076f-a1b2-4e8b-a257-ac29bda861e0",
+      "paseo-bot-task": "T-2",
+      "paseo-bot-task-role": "review"
+    },
+    "workspaceId": "wks_f22e8770e08d64c8"
+  },
+  {
+    "id": "39202bab-1210-43d8-85d4-eac6b836a542",
+    "shortId": "39202ba",
+    "name": "Verify T-2 · Create /tmp/paseo-chief-e2e/20261207-0350/hello2.txt containing exactly the text \"hi\" (2 bytes, no newline).",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/c5ce076f-a1b2-4e8b-a257-ac29bda861e0/workspace",
+    "created": "12 minutes ago",
+    "createdAt": "2026-12-07T03:58:21.651Z",
+    "updatedAt": "2026-12-07T03:58:31.155Z",
+    "lastUserMessageAt": "2026-12-07T03:58:21.712Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "c5ce076f-a1b2-4e8b-a257-ac29bda861e0",
+      "paseo-bot-task": "T-2",
+      "paseo-bot-task-role": "verify"
+    },
+    "workspaceId": "wks_f22e8770e08d64c8"
+  },
+  {
+    "id": "1623207c-f60a-4ad5-8db8-f4a07dd13079",
+    "shortId": "1623207",
+    "name": "T-2 · Create /tmp/paseo-chief-e2e/20261207-0350/hello2.txt containing exactly the text \"hi\" (2 bytes, no newline).",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/c5ce076f-a1b2-4e8b-a257-ac29bda861e0/workspace",
+    "created": "13 minutes ago",
+    "createdAt": "2026-12-07T03:56:33.757Z",
+    "updatedAt": "2026-12-07T03:58:21.588Z",
+    "lastUserMessageAt": "2026-12-07T03:58:12.031Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "c5ce076f-a1b2-4e8b-a257-ac29bda861e0",
+      "paseo-bot-task": "T-2",
+      "paseo-bot-task-role": "worker"
+    },
+    "workspaceId": "wks_f22e8770e08d64c8"
+  },
+  {
+    "id": "7795644b-31a0-4a35-8ea2-df2d2c0a8323",
+    "shortId": "7795644",
+    "name": "Review T-1 · Create /tmp/paseo-chief-e2e/20261207-0350/hello.txt containing exactly the text \"hi\" (no trailing newline added beyond what is specified; content must be exactly \"hi\").",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/c5ce076f-a1b2-4e8b-a257-ac29bda861e0/workspace",
+    "created": "15 minutes ago",
+    "createdAt": "2026-12-07T03:54:29.895Z",
+    "updatedAt": "2026-12-07T03:54:37.155Z",
+    "lastUserMessageAt": "2026-12-07T03:54:29.940Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "c5ce076f-a1b2-4e8b-a257-ac29bda861e0",
+      "paseo-bot-task": "T-1",
+      "paseo-bot-task-role": "review"
+    },
+    "workspaceId": "wks_f22e8770e08d64c8"
+  },
+  {
+    "id": "ef955814-ae7f-4c7e-af0e-939286fd6ba6",
+    "shortId": "ef95581",
+    "name": "Verify T-1 · Create /tmp/paseo-chief-e2e/20261207-0350/hello.txt containing exactly the text \"hi\" (no trailing newline added beyond what is specified; content must be exactly \"hi\").",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/c5ce076f-a1b2-4e8b-a257-ac29bda861e0/workspace",
+    "created": "16 minutes ago",
+    "createdAt": "2026-12-07T03:54:20.852Z",
+    "updatedAt": "2026-12-07T03:54:32.340Z",
+    "lastUserMessageAt": "2026-12-07T03:54:20.907Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "c5ce076f-a1b2-4e8b-a257-ac29bda861e0",
+      "paseo-bot-task": "T-1",
+      "paseo-bot-task-role": "verify"
+    },
+    "workspaceId": "wks_f22e8770e08d64c8"
+  },
+  {
+    "id": "6aeb8b9c-2957-4f95-bda8-a4de89f0a89c",
+    "shortId": "6aeb8b9",
+    "name": "T-1 · Create /tmp/paseo-chief-e2e/20261207-0350/hello.txt containing exactly the text \"hi\" (no trailing newline added beyond what is specified; content must be exactly \"hi\").",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/c5ce076f-a1b2-4e8b-a257-ac29bda861e0/workspace",
+    "created": "16 minutes ago",
+    "createdAt": "2026-12-07T03:54:04.496Z",
+    "updatedAt": "2026-12-07T03:54:20.787Z",
+    "lastUserMessageAt": "2026-12-07T03:54:14.348Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "c5ce076f-a1b2-4e8b-a257-ac29bda861e0",
+      "paseo-bot-task": "T-1",
+      "paseo-bot-task-role": "worker"
+    },
+    "workspaceId": "wks_f22e8770e08d64c8"
+  },
+  {
+    "id": "d08c5d98-c14f-4914-a33f-82902d8293be",
+    "shortId": "d08c5d9",
+    "name": "Chief",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/chief/workspace",
+    "created": "16 minutes ago",
+    "createdAt": "2026-12-07T03:53:46.099Z",
+    "updatedAt": "2026-12-07T04:00:13.597Z",
+    "lastUserMessageAt": "2026-12-07T04:00:10.240Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "chief"
+    },
+    "workspaceId": "wks_ed1727bb05b18d3a"
+  }
+]

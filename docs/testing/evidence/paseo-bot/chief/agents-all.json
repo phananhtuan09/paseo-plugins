@@ -1,0 +1,875 @@
+[
+  {
+    "id": "77ef1d8e-0386-4667-bb56-d3aa80817184",
+    "shortId": "77ef1d8",
+    "name": "E2E Dev",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "2 minutes ago",
+    "createdAt": "2026-12-06T15:59:34.955Z",
+    "updatedAt": "2026-12-06T15:59:34.958Z",
+    "lastUserMessageAt": null,
+    "archivedAt": null,
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "d812ff18-a080-463a-8769-a533202d5464",
+    "shortId": "d812ff1",
+    "name": "Review T-14 · Run sleep 30, then write reload2.txt in the test dir containing reload.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "5 minutes ago",
+    "createdAt": "2026-12-06T15:57:00.321Z",
+    "updatedAt": "2026-12-06T15:57:10.342Z",
+    "lastUserMessageAt": "2026-12-06T15:57:00.364Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-14",
+      "paseo-bot-task-role": "review"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "55bc7310-ce32-4ae3-ae80-4014e083f703",
+    "shortId": "55bc731",
+    "name": "Verify T-14 · Run sleep 30, then write reload2.txt in the test dir containing reload.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "5 minutes ago",
+    "createdAt": "2026-12-06T15:56:49.452Z",
+    "updatedAt": "2026-12-06T15:57:02.116Z",
+    "lastUserMessageAt": "2026-12-06T15:56:49.502Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-14",
+      "paseo-bot-task-role": "verify"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "6079f6a0-b984-4561-bbc5-ec89fedabf69",
+    "shortId": "6079f6a",
+    "name": "T-14 · Run sleep 30, then write reload2.txt in the test dir containing reload.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "6 minutes ago",
+    "createdAt": "2026-12-06T15:56:01.966Z",
+    "updatedAt": "2026-12-06T15:56:49.400Z",
+    "lastUserMessageAt": "2026-12-06T15:56:02.016Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-14",
+      "paseo-bot-task-role": "worker"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "014222bd-7e7a-4521-9d7d-be0432b68d13",
+    "shortId": "014222b",
+    "name": "E2E Dev",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "7 minutes ago",
+    "createdAt": "2026-12-06T15:55:29.367Z",
+    "updatedAt": "2026-12-06T15:55:32.057Z",
+    "lastUserMessageAt": "2026-12-06T15:55:30.008Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "46bba62c-9d94-4bfd-99b2-0bc1cd5b58e6",
+    "shortId": "46bba62",
+    "name": "Review T-13 · Write note.txt in the test dir with one line: hello from Writer.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/d2985481-9c63-4e30-aaa0-cb6e32f827d5/workspace",
+    "created": "7 minutes ago",
+    "createdAt": "2026-12-06T15:54:44.144Z",
+    "updatedAt": "2026-12-06T15:54:53.193Z",
+    "lastUserMessageAt": "2026-12-06T15:54:44.187Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "d2985481-9c63-4e30-aaa0-cb6e32f827d5",
+      "paseo-bot-task": "T-13",
+      "paseo-bot-task-role": "review"
+    },
+    "workspaceId": "wks_4b869f131f3f5f42"
+  },
+  {
+    "id": "214fdb61-26d0-416e-a054-7ceba84b120d",
+    "shortId": "214fdb6",
+    "name": "Verify T-13 · Write note.txt in the test dir with one line: hello from Writer.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/d2985481-9c63-4e30-aaa0-cb6e32f827d5/workspace",
+    "created": "7 minutes ago",
+    "createdAt": "2026-12-06T15:54:37.347Z",
+    "updatedAt": "2026-12-06T15:54:46.378Z",
+    "lastUserMessageAt": "2026-12-06T15:54:37.386Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "d2985481-9c63-4e30-aaa0-cb6e32f827d5",
+      "paseo-bot-task": "T-13",
+      "paseo-bot-task-role": "verify"
+    },
+    "workspaceId": "wks_4b869f131f3f5f42"
+  },
+  {
+    "id": "d1cca87f-36e6-4b87-b77e-61381c2b9d19",
+    "shortId": "d1cca87",
+    "name": "T-13 · Write note.txt in the test dir with one line: hello from Writer.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/d2985481-9c63-4e30-aaa0-cb6e32f827d5/workspace",
+    "created": "8 minutes ago",
+    "createdAt": "2026-12-06T15:54:25.838Z",
+    "updatedAt": "2026-12-06T15:54:37.317Z",
+    "lastUserMessageAt": "2026-12-06T15:54:25.877Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "d2985481-9c63-4e30-aaa0-cb6e32f827d5",
+      "paseo-bot-task": "T-13",
+      "paseo-bot-task-role": "worker"
+    },
+    "workspaceId": "wks_4b869f131f3f5f42"
+  },
+  {
+    "id": "a8361702-8a6a-47ce-8812-9c2cd30af881",
+    "shortId": "a836170",
+    "name": "Review T-12 · Run sleep 60, then write reload.txt in the test dir containing the word reload.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "9 minutes ago",
+    "createdAt": "2026-12-06T15:52:43.719Z",
+    "updatedAt": "2026-12-06T15:52:53.952Z",
+    "lastUserMessageAt": "2026-12-06T15:52:43.767Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-12",
+      "paseo-bot-task-role": "review"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "b9d8d1cf-3520-47a2-a2b0-a6ed866cc1eb",
+    "shortId": "b9d8d1c",
+    "name": "Verify T-12 · Run sleep 60, then write reload.txt in the test dir containing the word reload.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "11 minutes ago",
+    "createdAt": "2026-12-06T15:51:27.570Z",
+    "updatedAt": "2026-12-06T15:52:47.081Z",
+    "lastUserMessageAt": "2026-12-06T15:51:27.610Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-12",
+      "paseo-bot-task-role": "verify"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "4f6ca5e9-e17a-45fc-8c54-f715a03915af",
+    "shortId": "4f6ca5e",
+    "name": "T-12 · Run sleep 60, then write reload.txt in the test dir containing the word reload.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "12 minutes ago",
+    "createdAt": "2026-12-06T15:50:02.800Z",
+    "updatedAt": "2026-12-06T15:51:27.528Z",
+    "lastUserMessageAt": "2026-12-06T15:50:02.841Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-12",
+      "paseo-bot-task-role": "worker"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "42813bc7-325c-4209-bc64-a8e3149f40c2",
+    "shortId": "42813bc",
+    "name": "Review T-11 · Write b.txt in the test dir containing the letter b, after a.txt is done.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "12 minutes ago",
+    "createdAt": "2026-12-06T15:49:34.604Z",
+    "updatedAt": "2026-12-06T15:49:43.350Z",
+    "lastUserMessageAt": "2026-12-06T15:49:34.644Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-11",
+      "paseo-bot-task-role": "review"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "b700cbb5-8521-441b-ba1a-7aca8334b32e",
+    "shortId": "b700cbb",
+    "name": "Verify T-11 · Write b.txt in the test dir containing the letter b, after a.txt is done.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "13 minutes ago",
+    "createdAt": "2026-12-06T15:49:28.125Z",
+    "updatedAt": "2026-12-06T15:49:35.996Z",
+    "lastUserMessageAt": "2026-12-06T15:49:28.161Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-11",
+      "paseo-bot-task-role": "verify"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "d45369ad-c382-42a8-bb1f-569e601f6c69",
+    "shortId": "d45369a",
+    "name": "T-11 · Write b.txt in the test dir containing the letter b, after a.txt is done.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "13 minutes ago",
+    "createdAt": "2026-12-06T15:49:14.696Z",
+    "updatedAt": "2026-12-06T15:49:28.089Z",
+    "lastUserMessageAt": "2026-12-06T15:49:14.737Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-11",
+      "paseo-bot-task-role": "worker"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "e7557038-6b24-4d2b-a016-4ba5e35a2b2a",
+    "shortId": "e755703",
+    "name": "Review T-10 · Write a.txt in the test dir containing the letter a.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "13 minutes ago",
+    "createdAt": "2026-12-06T15:49:09.049Z",
+    "updatedAt": "2026-12-06T15:49:16.337Z",
+    "lastUserMessageAt": "2026-12-06T15:49:09.093Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-10",
+      "paseo-bot-task-role": "review"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "9de60285-ecc8-4335-9607-86122c1b0cc6",
+    "shortId": "9de6028",
+    "name": "Verify T-10 · Write a.txt in the test dir containing the letter a.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "13 minutes ago",
+    "createdAt": "2026-12-06T15:49:02.618Z",
+    "updatedAt": "2026-12-06T15:49:11.010Z",
+    "lastUserMessageAt": "2026-12-06T15:49:02.658Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-10",
+      "paseo-bot-task-role": "verify"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "6d20ce7b-9254-4a22-ac6a-e629f9a0d8c5",
+    "shortId": "6d20ce7",
+    "name": "T-10 · Write a.txt in the test dir containing the letter a.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "13 minutes ago",
+    "createdAt": "2026-12-06T15:48:50.200Z",
+    "updatedAt": "2026-12-06T15:49:02.584Z",
+    "lastUserMessageAt": "2026-12-06T15:48:50.240Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-10",
+      "paseo-bot-task-role": "worker"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "90751dd5-4cb9-435d-8507-a4322d88595f",
+    "shortId": "90751dd",
+    "name": "T-9 · Run sleep 300, then write late.txt in the test dir containing the word late.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "15 minutes ago",
+    "createdAt": "2026-12-06T15:46:57.434Z",
+    "updatedAt": "2026-12-06T15:47:34.013Z",
+    "lastUserMessageAt": "2026-12-06T15:47:22.909Z",
+    "archivedAt": null,
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-9",
+      "paseo-bot-task-role": "worker"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "b934dd04-8603-45e8-8854-9dc9a844a699",
+    "shortId": "b934dd0",
+    "name": "Review T-8 · Create count2.txt in the test dir containing lines 1, 2, 3, 4, 5.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "15 minutes ago",
+    "createdAt": "2026-12-06T15:46:36.472Z",
+    "updatedAt": "2026-12-06T15:46:44.409Z",
+    "lastUserMessageAt": "2026-12-06T15:46:36.511Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-8",
+      "paseo-bot-task-role": "review"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "653010fc-4282-4025-98ca-a9325034db9a",
+    "shortId": "653010f",
+    "name": "Verify T-8 · Create count2.txt in the test dir containing lines 1, 2, 3, 4, 5.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "16 minutes ago",
+    "createdAt": "2026-12-06T15:46:28.907Z",
+    "updatedAt": "2026-12-06T15:46:38.202Z",
+    "lastUserMessageAt": "2026-12-06T15:46:28.942Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-8",
+      "paseo-bot-task-role": "verify"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "2cf8a266-5cc6-46a0-9946-d61b5fcc997e",
+    "shortId": "2cf8a26",
+    "name": "T-8 · Create count2.txt in the test dir containing lines 1, 2, 3, 4, 5.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "16 minutes ago",
+    "createdAt": "2026-12-06T15:46:14.874Z",
+    "updatedAt": "2026-12-06T15:46:28.874Z",
+    "lastUserMessageAt": "2026-12-06T15:46:14.909Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-8",
+      "paseo-bot-task-role": "worker"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "7c68970f-7085-4c20-bda4-abf3ca073961",
+    "shortId": "7c68970",
+    "name": "Verify T-7 · Create count.txt in the test dir with the numbers 1 to 5, one per line.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "16 minutes ago",
+    "createdAt": "2026-12-06T15:45:32.419Z",
+    "updatedAt": "2026-12-06T15:45:52.473Z",
+    "lastUserMessageAt": "2026-12-06T15:45:32.453Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-7",
+      "paseo-bot-task-role": "verify"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "0891a7c7-cd92-49da-a02e-e23ebc50e0f8",
+    "shortId": "0891a7c",
+    "name": "T-7 · Create count.txt in the test dir with the numbers 1 to 5, one per line.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "17 minutes ago",
+    "createdAt": "2026-12-06T15:45:10.858Z",
+    "updatedAt": "2026-12-06T15:45:32.383Z",
+    "lastUserMessageAt": "2026-12-06T15:45:19.006Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-7",
+      "paseo-bot-task-role": "worker"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "ab8fa7d1-c5e0-4d15-8b25-ace3c06f8410",
+    "shortId": "ab8fa7d",
+    "name": "Verify T-6 · Write color.txt in the test dir with the owner's favorite color; ask Chief for it first.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "22 minutes ago",
+    "createdAt": "2026-12-06T15:40:05.651Z",
+    "updatedAt": "2026-12-06T15:40:21.472Z",
+    "lastUserMessageAt": "2026-12-06T15:40:05.689Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-6",
+      "paseo-bot-task-role": "verify"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "94946371-f556-475c-8718-4cfb3fb5ae1d",
+    "shortId": "9494637",
+    "name": "T-6 · Write color.txt in the test dir with the owner's favorite color; ask Chief for it first.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "26 minutes ago",
+    "createdAt": "2026-12-06T15:35:52.095Z",
+    "updatedAt": "2026-12-06T15:40:05.618Z",
+    "lastUserMessageAt": "2026-12-06T15:39:55.519Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-6",
+      "paseo-bot-task-role": "worker"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "5bea965c-e08a-45f5-9ad2-4c6f236f94bc",
+    "shortId": "5bea965",
+    "name": "Review T-5 · Write color.txt in the test dir with the owner's favorite color; ask Chief for it first.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "26 minutes ago",
+    "createdAt": "2026-12-06T15:35:42.740Z",
+    "updatedAt": "2026-12-06T15:35:54.133Z",
+    "lastUserMessageAt": "2026-12-06T15:35:42.786Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-5",
+      "paseo-bot-task-role": "review"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "aa0bd127-7994-4827-9f0b-6a5406d7d8ca",
+    "shortId": "aa0bd12",
+    "name": "Verify T-5 · Write color.txt in the test dir with the owner's favorite color; ask Chief for it first.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "27 minutes ago",
+    "createdAt": "2026-12-06T15:35:24.437Z",
+    "updatedAt": "2026-12-06T15:35:45.130Z",
+    "lastUserMessageAt": "2026-12-06T15:35:24.475Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-5",
+      "paseo-bot-task-role": "verify"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "b5c480dd-aa47-4eaa-bb49-2e8f51628287",
+    "shortId": "b5c480d",
+    "name": "T-5 · Write color.txt in the test dir with the owner's favorite color; ask Chief for it first.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "32 minutes ago",
+    "createdAt": "2026-12-06T15:29:57.408Z",
+    "updatedAt": "2026-12-06T15:35:24.391Z",
+    "lastUserMessageAt": "2026-12-06T15:35:16.735Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-5",
+      "paseo-bot-task-role": "worker"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "7dc01598-9401-433f-be69-3d222cde33a6",
+    "shortId": "7dc0159",
+    "name": "T-4 · Write color.txt in /tmp/paseo-chief-e2e/20261206-1515 with the owner's favorite color, asked from Chief first.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "33 minutes ago",
+    "createdAt": "2026-12-06T15:29:12.197Z",
+    "updatedAt": "2026-12-06T15:29:19.541Z",
+    "lastUserMessageAt": "2026-12-06T15:29:12.233Z",
+    "archivedAt": null,
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-4",
+      "paseo-bot-task-role": "worker"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "8557563a-1d8e-4105-9f22-69506fb38b99",
+    "shortId": "8557563",
+    "name": "Review T-2 · Create /tmp/paseo-chief-e2e/20261206-1515/hello.txt containing exactly `hi`, replacing any existing file at that path.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "36 minutes ago",
+    "createdAt": "2026-12-06T15:25:33.584Z",
+    "updatedAt": "2026-12-06T15:25:44.614Z",
+    "lastUserMessageAt": "2026-12-06T15:25:33.622Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-2",
+      "paseo-bot-task-role": "review"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "6b936934-0874-4f3d-b67d-98ad65111847",
+    "shortId": "6b93693",
+    "name": "Verify T-2 · Create /tmp/paseo-chief-e2e/20261206-1515/hello.txt containing exactly `hi`, replacing any existing file at that path.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "37 minutes ago",
+    "createdAt": "2026-12-06T15:25:22.205Z",
+    "updatedAt": "2026-12-06T15:25:36.770Z",
+    "lastUserMessageAt": "2026-12-06T15:25:22.239Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-2",
+      "paseo-bot-task-role": "verify"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "ab67404b-0cdb-4128-a041-33a629457cd4",
+    "shortId": "ab67404",
+    "name": "Verify T-2 · Create /tmp/paseo-chief-e2e/20261206-1515/hello.txt containing exactly `hi`, replacing any existing file at that path.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "37 minutes ago",
+    "createdAt": "2026-12-06T15:24:47.442Z",
+    "updatedAt": "2026-12-06T15:25:01.283Z",
+    "lastUserMessageAt": "2026-12-06T15:24:47.477Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-2",
+      "paseo-bot-task-role": "verify"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "928254f4-564c-4fcd-b963-552aef021d4a",
+    "shortId": "928254f",
+    "name": "T-2 · Create /tmp/paseo-chief-e2e/20261206-1515/hello.txt containing exactly `hi`, replacing any existing file at that path.",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "37 minutes ago",
+    "createdAt": "2026-12-06T15:24:32.622Z",
+    "updatedAt": "2026-12-06T15:25:22.178Z",
+    "lastUserMessageAt": "2026-12-06T15:25:09.845Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-2",
+      "paseo-bot-task-role": "worker"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "48a8d63f-855e-4aa6-968e-62a1a67b9129",
+    "shortId": "48a8d63",
+    "name": "Review T-1 · Create the file /tmp/paseo-chief-e2e/20261206-1515/hello.txt containing exactly the text `hi` (no trailing newline added beyond what is specified).",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "39 minutes ago",
+    "createdAt": "2026-12-06T15:23:12.733Z",
+    "updatedAt": "2026-12-06T15:23:22.190Z",
+    "lastUserMessageAt": "2026-12-06T15:23:12.778Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-1",
+      "paseo-bot-task-role": "review"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "a6a60e5d-ac43-48d2-8446-1799369c5ef3",
+    "shortId": "a6a60e5",
+    "name": "Verify T-1 · Create the file /tmp/paseo-chief-e2e/20261206-1515/hello.txt containing exactly the text `hi` (no trailing newline added beyond what is specified).",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "39 minutes ago",
+    "createdAt": "2026-12-06T15:23:01.306Z",
+    "updatedAt": "2026-12-06T15:23:15.024Z",
+    "lastUserMessageAt": "2026-12-06T15:23:01.344Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-1",
+      "paseo-bot-task-role": "verify"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "549b103d-1735-4c00-9959-f62d4a90f5f2",
+    "shortId": "549b103",
+    "name": "T-1 · Create the file /tmp/paseo-chief-e2e/20261206-1515/hello.txt containing exactly the text `hi` (no trailing newline added beyond what is specified).",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/cc42be24-266b-4ae6-87b0-72f0ed08e60f/workspace",
+    "created": "39 minutes ago",
+    "createdAt": "2026-12-06T15:22:43.093Z",
+    "updatedAt": "2026-12-06T15:23:01.275Z",
+    "lastUserMessageAt": "2026-12-06T15:22:52.601Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "cc42be24-266b-4ae6-87b0-72f0ed08e60f",
+      "paseo-bot-task": "T-1",
+      "paseo-bot-task-role": "worker"
+    },
+    "workspaceId": "wks_88adbf78fb30ce34"
+  },
+  {
+    "id": "8e738d46-f098-4eb0-b940-d9c32ad74968",
+    "shortId": "8e738d4",
+    "name": "Chief",
+    "provider": "claude/claude-haiku-5-5",
+    "thinking": "auto",
+    "status": "idle",
+    "cwd": "/tmp/paseo-e2e-home/paseo-bot/bots/chief/workspace",
+    "created": "40 minutes ago",
+    "createdAt": "2026-12-06T15:22:16.873Z",
+    "updatedAt": "2026-12-06T15:57:11.051Z",
+    "lastUserMessageAt": "2026-12-06T15:57:07.335Z",
+    "archivedAt": null,
+    "backgroundWork": {
+      "count": 0
+    },
+    "background": false,
+    "labels": {
+      "paseo-bot": "chief"
+    },
+    "workspaceId": "wks_792f52a8bcc2a613"
+  }
+]
