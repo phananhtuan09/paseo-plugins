@@ -5,13 +5,19 @@ import type {
 } from "@getpaseo/plugin/client";
 import { Icon } from "@getpaseo/plugin/client/react-native";
 import type { ComponentType } from "react";
+import { providerAccounts } from "./shared/accounts";
 import { ompUsage } from "./shared/omp-usage";
+import { isOpenCodeGoModel, OPENCODE_GO_SOURCE_ID } from "./shared/opencode-go";
 
 type UsageResult = Awaited<ReturnType<PluginClientContext["paseo"]["providers"]["listUsage"]>>;
 type ProviderUsage = UsageResult["providers"][number];
 
 type OmpWindows = Awaited<ReturnType<typeof readOmp>>["windows"];
 const readOmp = (client: PluginClientContext, model: string) => client.rpc(ompUsage, { model });
+
+type Accounts = Awaited<ReturnType<typeof readAccounts>>["accounts"];
+type Account = Accounts[string];
+const readAccounts = (client: PluginClientContext) => client.rpc(providerAccounts, {});
 
 type Agent = Awaited<ReturnType<PluginClientContext["paseo"]["agents"]["list"]>>["entries"][number]["agent"];
 
@@ -43,10 +49,22 @@ function levelIcon(name: string, level: Level) {
   return component;
 }
 
-function findUsage(usage: UsageResult | null, provider: string) {
-  const key = provider.toLowerCase();
-  return usage?.providers.find(
-    (entry) => entry.providerId.toLowerCase() === key || entry.displayName.toLowerCase() === key,
+const ACCOUNT_SUFFIX = /\([^()]*@[^()]*\)\s*$/;
+
+// A provider family with several logins reports one entry per account, so pick the
+// account the agent's provider is signed in to. Entries without an email in their name
+// stay usable; only entries that name a different account are never shown.
+function findUsage(usage: UsageResult | null, provider: string, account: Account | undefined) {
+  const key = (account?.family ?? provider).toLowerCase();
+  const matches =
+    usage?.providers.filter(
+      (entry) => entry.providerId.toLowerCase() === key || entry.displayName.toLowerCase() === key,
+    ) ?? [];
+  if (!account?.email) return matches[0];
+  const email = `(${account.email.toLowerCase()})`;
+  return (
+    matches.find((entry) => entry.displayName.toLowerCase().endsWith(email)) ??
+    matches.find((entry) => !ACCOUNT_SUFFIX.test(entry.displayName))
   );
 }
 
@@ -92,6 +110,11 @@ function describeOmp(model: string | null | undefined, windows: OmpWindows | und
   return describeWindows("OMP", `OMP · ${model}`, windows);
 }
 
+// Paseo reports OpenCode Go under its own source id, separate from the opencode provider.
+function usageProviderOf(provider: string, model: string | null | undefined) {
+  return provider === "opencode" && isOpenCodeGoModel(model) ? OPENCODE_GO_SOURCE_ID : provider;
+}
+
 function formatTokens(tokens: number) {
   return tokens >= 1000 ? `${Math.round(tokens / 1000)}k` : `${tokens}`;
 }
@@ -124,13 +147,14 @@ export default function contribute(client: PluginClientContext) {
   const pills = new Map<string, Entry>();
   const lifetime = new AbortController();
   let usage: UsageResult | null = null;
+  let accounts: Accounts = {};
   const omp = new Map<string, OmpWindows>();
   let stopped = false;
 
   const usageInfo = (entry: Entry) =>
     entry.provider === "omp"
       ? describeOmp(entry.model, entry.model ? omp.get(entry.model) : undefined)
-      : describe(findUsage(usage, entry.provider));
+      : describe(findUsage(usage, usageProviderOf(entry.provider, entry.model), accounts[entry.provider]));
 
   const showAll = () => {
     if (stopped) return;
@@ -152,7 +176,17 @@ export default function contribute(client: PluginClientContext) {
     for (const entry of pills.values()) if (entry.provider === "omp" && entry.model) models.add(entry.model);
     for (const model of models) void refreshOmp(model);
     try {
-      usage = await client.paseo.providers.listUsage();
+      [usage, accounts] = await Promise.all([
+        client.paseo.providers.listUsage(),
+        // Account lookup is best-effort; without it the pill falls back to the first matching entry.
+        readAccounts(client).then(
+          (result) => result.accounts,
+          (error) => {
+            console.error("[usage-pill] account lookup failed", error);
+            return accounts;
+          },
+        ),
+      ]);
     } catch (error) {
       console.error("[usage-pill] listUsage failed", error);
       return;
