@@ -1,0 +1,6 @@
+{
+  "id": "radar",
+  "name": "Radar V3",
+  "description": "Prioritize agent questions, catch up on session changes and review unfinished work.",
+  "requirements": { "paseo": ">=0.22.1" }
+}

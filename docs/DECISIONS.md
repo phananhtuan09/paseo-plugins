@@ -25,6 +25,23 @@ Source: Human request, YYYY-MM-DD: <one-line summary>
 
 ## Entries
 
+## Radar V3 monitors existing Paseo sessions
+
+Date: 2026-12-20 · Status: Active
+Source: Human request, 2026-12-20: implement Radar V3 and open it separately on the right while retaining the existing Paseo sidebar. Follow-up feedback requests visible project and workspace context, filters for both, and status badges with icons and colors.
+
+- Decision: Open Radar in a separate panel alongside the chat so workspace navigation stays available.
+- Decision: Radar automatically surfaces existing sessions, including background work, prioritizes questions, permission requests and blockers, and keeps idle sessions with uncertain outcomes separate from agent completion reports.
+- Decision: Exclude Paseo Bot sessions and projects from Radar.
+  List projects with at least one non-bot workspace and show all other unarchived sessions regardless of activity.
+- Decision: Show each session’s project and workspace, allow filtering by both, and display the Paseo agent status in Vietnamese.
+  Group idle and closed under Đang nghỉ for display only.
+  Show questions, pending permissions, blockers and verification gaps as separate badges.
+- Decision: Catch Me Up remembers acknowledged session versions, Session Memory presents observed goals and progress, and Work Radar and Next Best Action use available evidence and respect warning dismissal for each session version.
+- Decision: The user explicitly confirms session-specific reply and action drafts, with a fresh session check before sending. Native permission and provider question requests use Paseo's own controls.
+- Why: Reduce the time and tokens spent supervising parallel agents while preserving direct conversations with each agent.
+- Constraints: No manual task registration, supervisor, automatic dispatch, separate web dashboard, continuous LLM calls, or fabricated progress.
+
 ## Chief contracts match criteria by number
 
 Date: 2026-12-07 · Status: Active
@@ -118,3 +135,14 @@ Source: Human request, 2026-11-04: the project is a collection of Paseo plugins,
 - Decision: Each plugin has a `README.md` with daemon install instructions, kept in sync with its behavior and `requirements.paseo`; `OVERVIEW.md` exists only for registry-listed plugins.
 - Why: An agent must be able to find, typecheck, and install any one plugin without extra context.
 - Constraints: Applies to plugin directories only, not to `AGENTS.md`, `docs/`, `.claude/`, or `.ai-workflow/`. Dependencies are duplicated per plugin so plugins install and update independently.
+
+## Radar uses one confirmed agent report request per session
+
+Date: 2026-12-20 · Status: Active
+Source: Human request, 2026-12-20: approve one shared “Hỏi agent” button for all six Radar features for each session.
+
+- Decision: Radar may ask the original session agent for a concise Vietnamese report of user requests, progress with evidence, remaining work, decisions or blockers, recent changes since the prior checkpoint when known, and a reasoned next step.
+  The user reviews and edits the request and explicitly confirms before sending.
+- Decision: Per the user's follow-up on 2026-12-20, apply the latest relevant reply directly to the inbox, change summary, session memory, suggested drafts, warnings and next action.
+  Keep the source report available on demand and fall back to session evidence when it becomes stale.
+- Constraints: Never execute tasks or approve permissions from the report; preserve native Paseo permission handling and keep the action targeted to the selected host and session.
