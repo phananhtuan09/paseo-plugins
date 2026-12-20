@@ -24,7 +24,7 @@ export const statusLabels = {
   running: "Đang chạy",
   idle: "Đang nghỉ",
   error: "Lỗi",
-  closed: "Đang nghỉ",
+  closed: "Đã đóng",
 } satisfies Record<Snapshot["status"], string>;
 export type Status = keyof typeof statusLabels;
 const toolStatusLabels = {
@@ -47,11 +47,79 @@ export const needsInput = (state: State) => priority.indexOf(state) < 3;
 
 export function badges(status: Status, state: State, warning: boolean) {
   const result: (Status | "question" | "permission" | "blocked" | "verify")[] = [status];
-  if (state === "question" || state === "permission" || state === "blocked") {
+  if (state === "question" || state === "permission") {
+    result.push(state);
+  }
+  if (state === "blocked" && status !== "error") {
     result.push(state);
   }
   if (warning) result.push("verify");
   return result;
+}
+
+// A report request must not jump ahead of a pending text question:
+// the user answers the question first, then may ask for a report.
+export function canAskReport(signal: { canSend: boolean; state: State }) {
+  return signal.canSend && signal.state !== "question";
+}
+
+// Keep only entries that describe user-visible session activity.
+// Reasoning/compaction/plugin noise must not move checkpoints or ordering.
+const evidenceTypes = [
+  "user_message",
+  "assistant_message",
+  "tool_call",
+  "todo",
+  "error",
+  "notification",
+] as const;
+export const isEvidenceEntry = (entry: Event) =>
+  (evidenceTypes as readonly string[]).includes(entry.item.type);
+
+export function stripRemoteImages(text: string) {
+  return text
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, (_match, alt: string) => alt.trim())
+    .replace(/!\[([^\]]*)\]\[[^\]]*\]/g, (_match, alt: string) => alt.trim())
+    .replace(/<img\b[^>]*\balt\s*=\s*"([^"]*)"[^>]*>/gi, (_match, alt: string) => alt.trim())
+    .replace(/<img\b[^>]*>/gi, "");
+}
+
+export function previewText(text: string) {
+  return stripRemoteImages(text)
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/`+([^`]*)`+/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/^>\s?/gm, "")
+    .replace(/^\s*(?:[-*+]|\d+[.)])\s+/gm, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function pruneRecords<T>(
+  record: Record<string, T>,
+  keep: number,
+  dateOf: (value: T) => string,
+) {
+  const entries = Object.entries(record);
+  if (entries.length <= keep) return record;
+  const ranked = entries
+    .map(([key, value], index) => ({ key, value, index, date: dateOf(value) }))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.index - a.index)
+    .slice(0, keep);
+  return Object.fromEntries(ranked.map(({ key, value }) => [key, value]));
+}
+
+export const REPORT_TIMEOUT_MS = 10 * 60 * 1000;
+export function reportTimedOut(
+  pending: { requestedAt?: string },
+  now = Date.now(),
+) {
+  if (!pending.requestedAt) return false;
+  const at = Date.parse(pending.requestedAt);
+  return !Number.isNaN(at) && now - at > REPORT_TIMEOUT_MS;
 }
 
 export function excerpt(text: string, length = 280) {
@@ -84,30 +152,67 @@ export function makeReportRequest(prompt: string, id: string) {
   return `${prompt.trim()}\n\nHãy trả lời CHỈ bằng JSON hợp lệ theo envelope này, không thêm markdown: {"radarReport":{"id":"${id}","report":{"decisionNeeded":"","hasBlockers":false,"hasRemaining":false,"requests":"...","changes":"...","progress":"...","remaining":"...","decisions":"...","blockers":"...","recentChanges":"...","nextStep":"..."}}}. Hai cờ boolean phải phản ánh chính xác các trường tương ứng; không suy đoán. Giữ nguyên id chính xác.`;
 }
 
+export const MAX_REPORT_FIELD = 5000;
+
 export function parseReport(text: string, id: string): AgentReport | null {
   try {
-    const value = JSON.parse(text.trim()) as { radarReport?: ReportEnvelope };
+    let body = text.trim();
+    const fence = body.match(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n?```$/);
+    if (fence) body = fence[1].trim();
+    const value = JSON.parse(body) as { radarReport?: ReportEnvelope };
     const envelope = value.radarReport;
     if (!envelope || envelope.id !== id || !envelope.report) return null;
     if (envelope.report.decisionNeeded !== undefined && typeof envelope.report.decisionNeeded !== "string") return null;
     if (typeof envelope.report.hasBlockers !== "boolean" || typeof envelope.report.hasRemaining !== "boolean") return null;
-    if (reportFields.some((field) => typeof envelope.report[field] !== "string" || !envelope.report[field].trim() || /^\.{3,}$/.test(envelope.report[field].trim()))) return null;
+    if (envelope.report.decisionNeeded && envelope.report.decisionNeeded.length > MAX_REPORT_FIELD) return null;
+    if (reportFields.some((field) => typeof envelope.report[field] !== "string" || !envelope.report[field].trim() || envelope.report[field].length > MAX_REPORT_FIELD || /^\.{3,}$/.test(envelope.report[field].trim()))) return null;
     return envelope.report;
   } catch {
     return null;
   }
 }
 
+const isReportEnvelopeText = (text: string) => {
+  const body = text.trim().replace(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n?```$/, "$1").trim();
+  if (!body.startsWith("{")) return false;
+  try {
+    const value = JSON.parse(body) as { radarReport?: { id?: unknown; report?: unknown } };
+    return typeof value.radarReport?.id === "string" && !!value.radarReport.report && typeof value.radarReport.report === "object";
+  } catch { return false; }
+};
+
 export function withoutReportTraffic(entries: Event[]) {
-  return entries.filter(({ item }) => {
-    const text = item.type === "assistant_message" ? item.text : item.type === "user_message" ? item.text : "";
-    if (item.type === "user_message" && text.includes('"radarReport"') && text.includes("Giữ nguyên id chính xác.")) return false;
-    if (!text.trim().startsWith("{")) return true;
-    try {
-      const value = JSON.parse(text.trim()) as { radarReport?: { id?: unknown; report?: unknown } };
-      return !(typeof value.radarReport?.id === "string" && value.radarReport.report && typeof value.radarReport.report === "object");
-    } catch { return true; }
-  });
+  // Drop the report turn (request, reasoning/tool noise, JSON reply) so
+  // report traffic cannot move the checkpoint, goals, or ordering.
+  // The segment ends after the JSON reply, or at the next real user or
+  // delegated-agent turn if no reply arrives. An orphan JSON reply whose
+  // request fell outside the read window is dropped on its own.
+  const kept: Event[] = [];
+  let inReportTurn = false;
+  for (const entry of entries) {
+    const { item } = entry;
+    if (item.type === "user_message") {
+      const reportRequest =
+        item.text.includes('"radarReport"') &&
+        item.text.includes("Giữ nguyên id chính xác.");
+      inReportTurn = reportRequest;
+      if (reportRequest) continue;
+    } else if (
+      item.type === "tool_call" &&
+      item.agentMessage?.event === "message"
+    ) {
+      inReportTurn = false;
+    }
+    if (inReportTurn) {
+      if (item.type === "assistant_message" && isReportEnvelopeText(item.text)) {
+        inReportTurn = false;
+      }
+      continue;
+    }
+    if (item.type === "assistant_message" && isReportEnvelopeText(item.text)) continue;
+    kept.push(entry);
+  }
+  return kept;
 }
 
 export function reportFailureStatus(status: Status, timelineStatus?: Status) {
@@ -184,7 +289,7 @@ export function evidence(
   const first = Array.isArray(questions) ? questions[0] : null;
   const nativeQuestion =
     typeof first?.question === "string" ? first.question.trim() : "";
-  const tail = entries.at(-1);
+  const tail = entries.findLast(isEvidenceEntry) ?? entries.at(-1);
   return {
     version: JSON.stringify([
       epoch,

@@ -34,7 +34,7 @@ export function ScopePicker({
         accessibilityState={{ expanded }}
         onPress={onToggle}
         style={{
-          minHeight: 34,
+          minHeight: 40,
           flexDirection: "row",
           alignItems: "center",
           gap: 6,
@@ -78,7 +78,7 @@ export function ScopePicker({
                 accessibilityState={{ selected: option.key === value }}
                 onPress={() => onSelect(option.key)}
                 style={{
-                  minHeight: 34,
+                  minHeight: 40,
                   flexDirection: "row",
                   alignItems: "center",
                   gap: 7,

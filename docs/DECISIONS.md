@@ -36,6 +36,7 @@ Source: Human request, 2026-12-20: implement Radar V3 and open it separately on 
   List projects with at least one non-bot workspace and show all other unarchived sessions regardless of activity.
 - Decision: Show each session’s project and workspace, allow filtering by both, and display the Paseo agent status in Vietnamese.
   Group idle and closed under Đang nghỉ for display only.
+  Follow-up (2026-12-20, PR #14 QC): closed sessions show a distinct `Đã đóng` badge instead, because grouping made closed sessions indistinguishable from idle ones in the list.
   Show questions, pending permissions, blockers and verification gaps as separate badges.
 - Decision: Catch Me Up remembers acknowledged session versions, Session Memory presents observed goals and progress, and Work Radar and Next Best Action use available evidence and respect warning dismissal for each session version.
 - Decision: The user explicitly confirms session-specific reply and action drafts, with a fresh session check before sending. Native permission and provider question requests use Paseo's own controls.

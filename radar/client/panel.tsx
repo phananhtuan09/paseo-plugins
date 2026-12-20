@@ -52,6 +52,11 @@ import {
   reportIsStale,
   type AgentReport,
   reportFailureStatus,
+  canAskReport,
+  stripRemoteImages,
+  previewText,
+  pruneRecords,
+  reportTimedOut,
   type Signal,
 } from "./radar";
 
@@ -65,6 +70,7 @@ type Row = Session & {
     id: string;
     prompt: string;
     epoch: string;
+    requestedAt: string;
     status: "initializing" | "running" | "idle" | "error" | "closed";
     activitySeq: number;
     receivedAt: string;
@@ -117,7 +123,7 @@ function Button({
       disabled={disabled}
       onPress={onPress}
       style={{
-        minHeight: 30,
+        minHeight: 36,
         justifyContent: "center",
         paddingHorizontal: 9,
         paddingVertical: 6,
@@ -164,11 +170,11 @@ function ReadingSection({
           numberOfLines={4}
           style={{ color: c.foreground, fontSize: 14, lineHeight: 21 }}
         >
-          {text.slice(0, 200).trimEnd()}
+          {previewText(text).slice(0, 200).trimEnd()}
           {text.length > 200 ? "…" : ""}
         </Text>
       ) : (
-        <Markdown>{text}</Markdown>
+        <Markdown>{stripRemoteImages(text)}</Markdown>
       )}
       {long && (
         <Pressable
@@ -245,7 +251,15 @@ function StatusBadge({
 
 function SessionBadges({ theme, row }: { theme: Theme; row: Row }) {
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+    <View
+      style={{
+        flex: 1,
+        minWidth: 0,
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 6,
+      }}
+    >
       {badges(row.agent.status, row.signal.state, row.warning).map((state) => (
         <StatusBadge key={state} theme={theme} state={state} />
       ))}
@@ -292,7 +306,7 @@ function reason(signal: Signal) {
 
 function timeLabel(at: string) {
   const date = new Date(at);
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("vi-VN");
 }
 
 export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
@@ -341,6 +355,12 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
       return next;
     });
   }, []);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   const c = theme.colors;
   const muted = { color: c.foregroundMuted, fontSize: 12, lineHeight: 17 };
@@ -433,6 +453,11 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
         changed = true;
         continue;
       }
+      if (reportTimedOut(pending)) {
+        next[row.agent.ref.key] = { ...pending, pending: false, failed: true };
+        changed = true;
+        continue;
+      }
       if (!row.data) continue;
       const timelineEntries = row.data.entries;
       if ((timelineEntries.at(-1)?.seqEnd ?? 0) <= pending.activitySeq)
@@ -493,6 +518,11 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
       changed = true;
     }
     if (changed) {
+      next = pruneRecords(
+        next,
+        200,
+        (value) => value.receivedAt || value.requestedAt || "",
+      );
       const key = Object.entries(next).find(
         ([sessionKey, value]) => value !== settings.values.reports[sessionKey],
       )?.[1].id;
@@ -500,7 +530,10 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
         reportSaveAttempts.current.add(key);
         void settings
           .save({ ...settings.values, reports: next }, settings.revision)
-          .catch(() => undefined);
+          .then((saved) => {
+            if (saved === false) reportSaveAttempts.current.delete(key);
+          })
+          .catch(() => reportSaveAttempts.current.delete(key));
       }
     }
   }, [allRows, settings]);
@@ -593,7 +626,7 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
       !row.data ||
       row.error ||
       row.loading ||
-      !row.signal.canSend
+      !canAskReport(row.signal)
     )
       return;
     setSourceId(null);
@@ -648,7 +681,7 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
   async function dismiss(row: Row) {
     const key = row.agent.ref.key;
     const version = row.signal.version;
-    const next = { ...dismissed, [key]: version };
+    const next = pruneRecords({ ...dismissed, [key]: version }, 200, () => "");
     setLocalDismissed((previous) => ({
       ...previous,
       [key]: version,
@@ -673,7 +706,30 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
       };
     }
     await settings.save(
-      { seen, dismissed, reports: settings.values.reports },
+      {
+        seen: pruneRecords(seen, 200, (value) => value.at || ""),
+        dismissed: pruneRecords(dismissed, 200, () => ""),
+        reports: pruneRecords(
+          settings.values.reports,
+          200,
+          (value) => value.receivedAt || value.requestedAt || "",
+        ),
+      },
+      settings.revision,
+    );
+  }
+
+  async function clearReportFailure(row: Row) {
+    if (!row.agentReport?.failed) return;
+    if (settings.status !== "ready" || settings.saving) return;
+    await settings.save(
+      {
+        ...settings.values,
+        reports: {
+          ...settings.values.reports,
+          [row.agent.ref.key]: { ...row.agentReport, failed: false },
+        },
+      },
       settings.revision,
     );
   }
@@ -699,6 +755,7 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
             id: draft.requestId,
             prompt: draft.text,
             epoch: current.data?.details.epoch ?? "",
+            requestedAt: new Date().toISOString(),
             status: current.agent.status,
             pending: true,
             failed: false,
@@ -774,10 +831,12 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
     const { agent, signal } = row;
     const previous = stored?.seen[agent.ref.key];
     const prioritized = best?.agent.ref.key === agent.ref.key;
-    const quota = /you(?:’|'|\s)ve hit your usage limit/i.test(signal.summary);
-    const retry = signal.summary.match(
-      /(?:try again|resets?)\s+(?:at\s+)?([^.!\n]+)/i,
-    )?.[1];
+    const quota =
+      /you(?:’|'|\s)ve hit your usage limit/i.test(signal.summary) ||
+      /(?:hết hạn mức|đã chạm hạn mức|vượt quá hạn mức)/i.test(signal.summary);
+    const retry =
+      signal.summary.match(/(?:try again|resets?)\s+(?:at\s+)?([^.!\n]+)/i)?.[1] ??
+      signal.summary.match(/thử lại(?:\s+(?:lúc|vào lúc))?\s+([^.!\n]+)/i)?.[1];
     const summary = quota
       ? `Hết hạn mức${retry ? ` · Thử lại lúc ${retry}` : ""}`
       : signal.summary;
@@ -841,7 +900,7 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
             {row.error}
           </Text>
         )}
-        <Text numberOfLines={1} style={normal}>
+        <Text numberOfLines={2} style={normal}>
           {important || summary}
         </Text>
         {tab === "changes" && (
@@ -1062,21 +1121,21 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
                         settings.status !== "ready" ||
                         !!current.error ||
                         current.loading ||
-                        !current.signal.canSend
+                        !canAskReport(current.signal)
                       }
                       onPress={() => askAgent(current)}
                     >
                       Hỏi agent
                     </Button>
                   )}
-                  {!current.signal.canSend && (
+                  {!canAskReport(current.signal) && (
                     <Text style={muted}>
                       {current.signal.native
                         ? "Đang có câu hỏi hoặc yêu cầu quyền trong Paseo; hãy xử lý ở đó trước."
-                        : current.signal.state === "running"
-                          ? "Phiên đang chạy; chờ lượt hiện tại kết thúc rồi mới hỏi."
-                          : current.signal.state === "question"
-                            ? "Phiên đang chờ trả lời câu hỏi; hãy trả lời trước khi yêu cầu báo cáo."
+                        : current.signal.state === "question"
+                          ? "Phiên đang chờ trả lời câu hỏi; hãy trả lời trước khi yêu cầu báo cáo."
+                          : current.signal.state === "running"
+                            ? "Phiên đang chạy; chờ lượt hiện tại kết thúc rồi mới hỏi."
                             : current.agent.status === "closed"
                               ? "Phiên đã đóng và không nhận yêu cầu mới."
                               : "Chưa thể gửi yêu cầu ở trạng thái hiện tại."}
@@ -1110,7 +1169,8 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
                     ? "Yêu cầu báo cáo gửi đến"
                     : "Bản nháp gửi đến"}{" "}
                   {title(current)} · {current.workspace} ·{" "}
-                  {current.agent.ref.hostId}
+                  {hosts.find((host) => host.serverId === current.agent.ref.hostId)
+                    ?.label ?? current.agent.ref.hostId}
                 </Text>
                 <TextInput
                   multiline
@@ -1250,9 +1310,18 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
               </>
             )}
             {current.agentReport?.failed && (
-              <Text style={{ ...muted, color: c.statusWarning }}>
-                {reportFailureMessage(current.agentReport.status)}
-              </Text>
+              <View style={controls}>
+                <Text style={{ ...muted, color: c.statusWarning }}>
+                  {reportFailureMessage(current.agentReport.status)}
+                </Text>
+                <Button
+                  theme={theme}
+                  disabled={settings.status !== "ready" || settings.saving}
+                  onPress={() => void clearReportFailure(current)}
+                >
+                  Đóng thông báo
+                </Button>
+              </View>
             )}
             {showSource && current.agentReport && currentReport && (
               <View

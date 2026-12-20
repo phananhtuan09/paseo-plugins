@@ -20,6 +20,12 @@ import {
   parseReport,
   reportFailureStatus,
   withoutReportTraffic,
+  canAskReport,
+  stripRemoteImages,
+  previewText,
+  pruneRecords,
+  reportTimedOut,
+  MAX_REPORT_FIELD,
   type Event,
   type Handle,
   type Page,
@@ -341,7 +347,7 @@ it("keeps Paseo status first and separates actionable hints from results", () =>
     assert.deepEqual(badges(status, "question", true), [status, "question", "verify"]);
   }
   assert.deepEqual(badges("idle", "permission", false), ["idle", "permission"]);
-  assert.deepEqual(badges("error", "blocked", false), ["error", "blocked"]);
+  assert.deepEqual(badges("error", "blocked", false), ["error"]);
 });
 
 it("reads legacy checkpoints and notices a native status change", () => {
@@ -389,10 +395,10 @@ it("ignores report-only traffic after marking seen, but notices a new user reque
   assert.equal(changedSince("a", reset, seen), true);
 });
 
-it("groups idle and closed in Vietnamese without enabling replies to closed sessions", async () => {
+it("distinguishes closed from idle in Vietnamese without enabling replies to closed sessions", async () => {
   assert.equal(statusLabels.idle, "Đang nghỉ");
-  assert.equal(statusLabels.closed, statusLabels.idle);
-  assert.equal(statusChange("idle", "closed"), "Có cập nhật mới");
+  assert.equal(statusLabels.closed, "Đã đóng");
+  assert.equal(statusChange("idle", "closed"), "Đang nghỉ → Đã đóng");
   assert.equal(statusChange("running", "idle"), "Đang chạy → Đang nghỉ");
   assert.equal(statusChange("initializing", "error"), "Đang khởi tạo → Lỗi");
   const data = await readTimeline(fixture().handle);
@@ -409,6 +415,40 @@ it("accepts only a complete exact JSON report envelope for the active request", 
   assert.equal(parseReport(`Report: ${json}`, id), null);
   assert.equal(parseReport(JSON.stringify({ radarReport: { id, report: { ...report, remaining: "..." } } }), id), null);
   assert.equal(parseReport(JSON.stringify({ radarReport: { id, report: { ...report, blockers: "" } } }), id), null);
+  assert.deepEqual(parseReport("```json\n" + json + "\n```", id), report);
+  assert.equal(parseReport(JSON.stringify({ radarReport: { id, report: { ...report, progress: "x".repeat(MAX_REPORT_FIELD + 1) } } }), id), null);
+});
+
+it("blocks report requests while a text question is pending", () => {
+  assert.equal(canAskReport({ canSend: true, state: "question" }), false);
+  assert.equal(canAskReport({ canSend: true, state: "idle" }), true);
+  assert.equal(canAskReport({ canSend: true, state: "done" }), true);
+  assert.equal(canAskReport({ canSend: false, state: "idle" }), false);
+  assert.equal(canAskReport({ canSend: false, state: "running" }), false);
+});
+
+it("strips remote images and flattens markdown for previews", () => {
+  assert.equal(
+    stripRemoteImages('![alt](http://x/y.png) text <img src="http://x" alt="pic">'),
+    "alt text pic",
+  );
+  assert.equal(previewText("# Title\n- item `x` **bold** [link](http://y)"), "Title item x bold link");
+});
+
+it("prunes settings records to the newest entries and times out pending reports", () => {
+  const record = {
+    a: { at: "2026-01-01" },
+    b: { at: "2026-03-01" },
+    c: { at: "2026-02-01" },
+  };
+  assert.deepEqual(Object.keys(pruneRecords(record, 2, (v) => v.at)).sort(), ["b", "c"]);
+  const tied = { a: "1", b: "2", c: "3" };
+  assert.deepEqual(Object.keys(pruneRecords(tied, 2, () => "")).sort(), ["b", "c"]);
+  const now = Date.parse("2026-12-20T12:00:00Z");
+  assert.equal(reportTimedOut({ requestedAt: "2026-12-20T11:49:00Z" }, now), true);
+  assert.equal(reportTimedOut({ requestedAt: "2026-12-20T11:55:00Z" }, now), false);
+  assert.equal(reportTimedOut({ requestedAt: "" }, now), false);
+  assert.equal(reportTimedOut({}, now), false);
 });
 
 it("removes only exact report traffic while preserving ordinary prose mentioning radarReport", () => {
@@ -416,9 +456,62 @@ it("removes only exact report traffic while preserving ordinary prose mentioning
   const entries = [
     ev({ type: "user_message", text: reportReq }, 1),
     ev({ type: "assistant_message", text: JSON.stringify({ radarReport: { id: "rr-z", report: { requests: "a" } } }) }, 2),
-    ev({ type: "assistant_message", text: "The string \"radarReport\" appeared in a log; continue the user's task." }, 3),
+    ev({ type: "user_message", text: "Continue the task" }, 3),
+    ev({ type: "assistant_message", text: "The string \"radarReport\" appeared in a log; continue the user's task." }, 4),
   ];
-  assert.deepEqual(withoutReportTraffic(entries).map((entry) => entry.seqEnd), [3]);
+  assert.deepEqual(withoutReportTraffic(entries).map((entry) => entry.seqEnd), [3, 4]);
+  // An orphan reply whose request fell outside the read window is dropped alone.
+  assert.deepEqual(withoutReportTraffic(entries.slice(1)).map((entry) => entry.seqEnd), [3, 4]);
+});
+
+it("ignores reasoning noise from the report turn when building the evidence version", () => {
+  const done = ev({ type: "assistant_message", text: "Done." }, 2);
+  const before = evidence([prompt, done], "e", []);
+  const id = "rr-noise";
+  const after = evidence([
+    prompt,
+    done,
+    ev({ type: "user_message", text: makeReportRequest("Summarize", id) }, 3),
+    ev({ type: "reasoning", text: "thinking about the report" }, 4),
+    ev({ type: "assistant_message", text: JSON.stringify({ radarReport: { id, report: {} } }) }, 5),
+    ev({ type: "reasoning", text: "trailing noise" }, 6),
+  ], "e", []);
+  assert.equal(after.version, before.version);
+  assert.equal(after.at, before.at);
+});
+
+it("preserves a delegated agent turn after a report turn", () => {
+  const id = "rr-delegated";
+  const delegated = ev({
+    type: "tool_call",
+    name: "agent_message",
+    callId: "d1",
+    status: "completed" as const,
+    error: null,
+    detail: { type: "plain_text", text: "delegated request" },
+    agentMessage: {
+      event: "message" as const,
+      sender: { id: "source" },
+      text: "delegated request",
+    },
+  } as Event["item"], 6);
+  const refusal = ev({ type: "assistant_message", text: "ack delegated" }, 7);
+  const entries = [
+    prompt,
+    ev({ type: "assistant_message", text: "Done." }, 2),
+    ev({ type: "user_message", text: makeReportRequest("Summarize", id) }, 3),
+    ev({ type: "reasoning", text: "noise" }, 4),
+    ev({ type: "assistant_message", text: JSON.stringify({ radarReport: { id, report: {} } }) }, 5),
+    delegated,
+    refusal,
+  ];
+  assert.deepEqual(
+    withoutReportTraffic(entries).map((entry) => entry.seqEnd),
+    [1, 2, 6, 7],
+  );
+  const result = evidence(entries, "e", []);
+  assert.equal(result.goal, "delegated request");
+  assert.equal(result.answer, "ack delegated");
 });
 
 it("keeps multiple user goals while excluding report request and reply from analysis", () => {

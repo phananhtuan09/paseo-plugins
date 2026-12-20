@@ -8,8 +8,8 @@ Confirming a **Hỏi agent** request runs the selected agent and consumes model 
 ## Features
 
 - Every session shows its project and workspace with a color-coded status badge and icon.
-  The four Vietnamese badges are Đang khởi tạo, Đang chạy, Đang nghỉ and Lỗi.
-  Idle and closed share Đang nghỉ while reply checks still use the original Paseo status.
+  The five Vietnamese badges are Đang khởi tạo, Đang chạy, Đang nghỉ, Đã đóng and Lỗi.
+  Closed sessions use Đã đóng so they stay distinguishable from idle at a glance.
   Questions, permissions, blockers and verification gaps appear as separate hints.
   Older checkpoints lack a native status and show a generic update until acknowledged again.
   Project and workspace pickers are grouped under the **Lọc** button and open independently; workspace filtering also works without a project filter. Selecting a project resets workspace to all. Both use Paseo keys and scope every tab and recommendation.
@@ -57,6 +57,7 @@ Confirming a **Hỏi agent** request runs the selected agent and consumes model 
 
 Radar reads the latest 40 projected timeline entries for each session.
 Only the mounted panel polls: active sessions and permission waits refresh every five seconds, while other sessions refresh every 20 seconds.
+Closed sessions are read once and are not polled.
 Agent status, permission attention, background work and idle activity changes trigger independent refreshes.
 Disconnected hosts and failed reads cannot send replies.
 
@@ -68,13 +69,17 @@ Catch Me Up summarizes the latest observed state of each changed session, so int
 
 A confirmed reply re-reads the target timeline and uses Paseo's queue behavior.
 The SDK does not provide an atomic compare-and-send operation, so a concurrent change after that re-read may still affect when the message runs.
-Hỏi agent uses a unique request id and requires an exact JSON envelope, the original request in the same epoch, a complete response turn, and an idle non-busy target before caching one report per cross-host session key.
+Hỏi agent uses a unique request id and requires an exact JSON envelope (a fenced JSON block is also accepted), the original request in the same epoch, a complete response turn, and an idle non-busy target before caching one report per cross-host session key.
+Report fields are capped at 5000 characters each.
 If the session fails or closes, Radar stops waiting and shows the cause without sending another request.
+A pending report that receives no complete reply within 10 minutes is marked failed automatically.
 Reports become stale after a new timeline event, epoch change, or unavailable timeline.
 The agent explicitly supplies blocker and remaining-work booleans; Radar does not infer these report signals from prose.
 Report traffic does not replace user goals or count as new activity for the Catch Me Up checkpoint.
+Remote markdown images in agent text are stripped before rendering, so viewing a session never loads agent-chosen URLs.
 Radar never calls a permission approval API.
 The last acknowledged versions and dismissed warning versions are saved using Paseo device settings, scoped by the cross-host session key.
+Only the newest 200 records per settings collection (seen versions, dismissed warnings, reports) are kept.
 Raw transcripts and draft text are kept in memory for the current panel.
 
 ## Prerequisites

@@ -56,7 +56,9 @@ function SessionReader({
     retry: false,
     staleTime: 0,
     gcTime: 0,
-    refetchInterval: online
+    // Closed sessions do not change on their own; the snapshot watch above
+    // revives polling (new query key) if the session ever leaves closed.
+    refetchInterval: online && agent.status !== "closed"
       ? active || agent.attentionReason === "permission"
         ? 5000
         : 20000
