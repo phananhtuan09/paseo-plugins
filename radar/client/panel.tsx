@@ -451,6 +451,7 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
   const [closedOpen, setClosedOpen] = useState<Record<string, boolean>>({});
   const [loopsFolded, setLoopsFolded] = useState(false);
   const [writing, setWriting] = useState<string | null>(null);
+  const [inputHeight, setInputHeight] = useState<Record<string, number>>({});
   const sendingRef = useRef(false);
   const publish = useCallback((key: string, session: Session | null) => {
     setSessions((previous) => {
@@ -478,7 +479,8 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
           signal,
           loops,
           open: openItems(loops),
-          warning: !!signal.warning,
+          // Items the agent recorded replace the prose "not verified" guess.
+          warning: !!signal.warning && !(signal.warningInferred && openItems(loops).length),
           changed:
             !!stored && !!session.data && changedSince(ref.key, signal, stored.seen),
         },
@@ -827,6 +829,12 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
           onFocus={() => setFocusedInput(key)}
           onBlur={() => setFocusedInput((current) => (current === key ? null : current))}
           onChangeText={(value) => setDraftText(row, value)}
+          onContentSizeChange={(event) => {
+            const height = Math.ceil(event.nativeEvent.contentSize.height);
+            setInputHeight((previous) =>
+              previous[key] === height ? previous : { ...previous, [key]: height },
+            );
+          }}
           onKeyPress={(event) => {
             const native = event.nativeEvent as {
               key: string;
@@ -846,6 +854,7 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
             lineHeight: 20,
             minHeight: 56,
             maxHeight: 220,
+            height: Math.min(220, Math.max(56, (inputHeight[key] ?? 0) + 2)),
             padding: 10,
             borderWidth: 1,
             borderColor: focused ? c.accent : inputLine,
@@ -1353,7 +1362,7 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
                   {kind.label}:{" "}
                 </Text>
               )}
-              {problemOf(row)}
+              {previewText(problemOf(row))}
             </Text>
           )}
           {!!row.error && !open && !compact && (
