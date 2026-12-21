@@ -13,7 +13,8 @@ export type Event = Pick<
 type Snapshot = Pick<
   PluginAgentSnapshot,
   "status" | "backgroundWork" | "attentionReason" | "lastActivityAt"
->;
+> &
+  Partial<Pick<PluginAgentSnapshot, "requiresAttention">>;
 type Pending = Pick<
   NonNullable<Page["agent"]>["pendingPermissions"][number],
   "kind" | "name" | "title" | "description" | "id" | "input"
@@ -44,24 +45,6 @@ export function statusChange(previous: Status | undefined, current: Status) {
 export const priority = ["question", "permission", "blocked", "running", "idle", "done"] as const;
 export type State = (typeof priority)[number];
 export const needsInput = (state: State) => priority.indexOf(state) < 3;
-
-export function badges(status: Status, state: State, warning: boolean) {
-  const result: (Status | "question" | "permission" | "blocked" | "verify")[] = [status];
-  if (state === "question" || state === "permission") {
-    result.push(state);
-  }
-  if (state === "blocked" && status !== "error") {
-    result.push(state);
-  }
-  if (warning) result.push("verify");
-  return result;
-}
-
-// A report request must not jump ahead of a pending text question:
-// the user answers the question first, then may ask for a report.
-export function canAskReport(signal: { canSend: boolean; state: State }) {
-  return signal.canSend && signal.state !== "question";
-}
 
 // Keep only entries that describe user-visible session activity.
 // Reasoning/compaction/plugin noise must not move checkpoints or ordering.
@@ -112,16 +95,6 @@ export function pruneRecords<T>(
   return Object.fromEntries(ranked.map(({ key, value }) => [key, value]));
 }
 
-export const REPORT_TIMEOUT_MS = 10 * 60 * 1000;
-export function reportTimedOut(
-  pending: { requestedAt?: string },
-  now = Date.now(),
-) {
-  if (!pending.requestedAt) return false;
-  const at = Date.parse(pending.requestedAt);
-  return !Number.isNaN(at) && now - at > REPORT_TIMEOUT_MS;
-}
-
 export function excerpt(text: string, length = 280) {
   const clean = text
     .replace(/<paseo-message\b[^>]*\/>/g, "")
@@ -132,105 +105,12 @@ export function excerpt(text: string, length = 280) {
   return clean.slice(0, head - 1) + "…" + clean.slice(-(length - head));
 }
 
-export type AgentReport = {
-  decisionNeeded?: string;
-  hasBlockers: boolean;
-  hasRemaining: boolean;
-  requests: string;
-  changes: string;
-  progress: string;
-  remaining: string;
-  decisions: string;
-  blockers: string;
-  recentChanges: string;
-  nextStep: string;
-};
-export type ReportEnvelope = { id: string; report: AgentReport };
-const reportFields = ["requests", "changes", "progress", "remaining", "decisions", "blockers", "recentChanges", "nextStep"] as const;
-
-export function makeReportRequest(prompt: string, id: string) {
-  return `${prompt.trim()}\n\nHãy trả lời CHỈ bằng JSON hợp lệ theo envelope này, không thêm markdown: {"radarReport":{"id":"${id}","report":{"decisionNeeded":"","hasBlockers":false,"hasRemaining":false,"requests":"...","changes":"...","progress":"...","remaining":"...","decisions":"...","blockers":"...","recentChanges":"...","nextStep":"..."}}}. Hai cờ boolean phải phản ánh chính xác các trường tương ứng; không suy đoán. Giữ nguyên id chính xác.`;
-}
-
-export const MAX_REPORT_FIELD = 5000;
-
-export function parseReport(text: string, id: string): AgentReport | null {
-  try {
-    let body = text.trim();
-    const fence = body.match(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n?```$/);
-    if (fence) body = fence[1].trim();
-    const value = JSON.parse(body) as { radarReport?: ReportEnvelope };
-    const envelope = value.radarReport;
-    if (!envelope || envelope.id !== id || !envelope.report) return null;
-    if (envelope.report.decisionNeeded !== undefined && typeof envelope.report.decisionNeeded !== "string") return null;
-    if (typeof envelope.report.hasBlockers !== "boolean" || typeof envelope.report.hasRemaining !== "boolean") return null;
-    if (envelope.report.decisionNeeded && envelope.report.decisionNeeded.length > MAX_REPORT_FIELD) return null;
-    if (reportFields.some((field) => typeof envelope.report[field] !== "string" || !envelope.report[field].trim() || envelope.report[field].length > MAX_REPORT_FIELD || /^\.{3,}$/.test(envelope.report[field].trim()))) return null;
-    return envelope.report;
-  } catch {
-    return null;
-  }
-}
-
-const isReportEnvelopeText = (text: string) => {
-  const body = text.trim().replace(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n?```$/, "$1").trim();
-  if (!body.startsWith("{")) return false;
-  try {
-    const value = JSON.parse(body) as { radarReport?: { id?: unknown; report?: unknown } };
-    return typeof value.radarReport?.id === "string" && !!value.radarReport.report && typeof value.radarReport.report === "object";
-  } catch { return false; }
-};
-
-export function withoutReportTraffic(entries: Event[]) {
-  // Drop the report turn (request, reasoning/tool noise, JSON reply) so
-  // report traffic cannot move the checkpoint, goals, or ordering.
-  // The segment ends after the JSON reply, or at the next real user or
-  // delegated-agent turn if no reply arrives. An orphan JSON reply whose
-  // request fell outside the read window is dropped on its own.
-  const kept: Event[] = [];
-  let inReportTurn = false;
-  for (const entry of entries) {
-    const { item } = entry;
-    if (item.type === "user_message") {
-      const reportRequest =
-        item.text.includes('"radarReport"') &&
-        item.text.includes("Giữ nguyên id chính xác.");
-      inReportTurn = reportRequest;
-      if (reportRequest) continue;
-    } else if (
-      item.type === "tool_call" &&
-      item.agentMessage?.event === "message"
-    ) {
-      inReportTurn = false;
-    }
-    if (inReportTurn) {
-      if (item.type === "assistant_message" && isReportEnvelopeText(item.text)) {
-        inReportTurn = false;
-      }
-      continue;
-    }
-    if (item.type === "assistant_message" && isReportEnvelopeText(item.text)) continue;
-    kept.push(entry);
-  }
-  return kept;
-}
-
-export function reportFailureStatus(status: Status, timelineStatus?: Status) {
-  if (status === "error" || status === "closed") return status;
-  if (timelineStatus === "error" || timelineStatus === "closed") return timelineStatus;
-}
-
-export function reportIsStale(report: { activitySeq: number }, latestSeq: number) {
-  return latestSeq > report.activitySeq;
-}
-
 export function evidence(
   entries: Event[],
   epoch: string,
   pending: Pending[],
   error?: string,
 ) {
-  entries = withoutReportTraffic(entries);
   // Do not revive an answered question or a failed check from an earlier request.
   const start = entries.findLastIndex(
     ({ item }) =>
@@ -258,11 +138,8 @@ export function evidence(
     .map((line) => line.trim())
     .filter(Boolean);
   const question = lines.findLast((line) => /[?？][*_\])"'”]*$/.test(line));
-  const blocker = lines.find((line) =>
-    /(?:bị chặn|không thể tiếp tục|cần bạn (?:xác nhận|cung cấp|quyết định)|^blocked\b|\b(?:cannot|can't) proceed\b|\bwaiting for your\b)/i.test(
-      line,
-    ),
-  );
+  // Blockers come only from recorded errors;
+  // matching words like "bị chặn" in prose produced false alarms.
   const unverified = lines.find((line) =>
     /(?:chưa (?:thể |chạy |được )?(?:test|kiểm thử|kiểm tra|xác minh|xác nhận)|tests? (?:not run|failed)|not (?:tested|verified)|could(?: not|n't) (?:test|verify)|\d+ (?:ca )?(?:thất bại|failed)\b)/i.test(
       line.replace(/\b0 (?:(?:ca|tests?) )?(?:thất bại|failed)\b/gi, ""),
@@ -324,8 +201,10 @@ export function evidence(
             : ""),
     ),
     question: excerpt(question || ""),
-    blocker: excerpt(blocker || failure),
+    blocker: excerpt(failure),
     warning: excerpt(warning),
+    // Only the prose "not tested/verified" match is a guess; errors, todos and tool failures are recorded.
+    warningInferred: !failure && !!unverified,
     error: excerpt(error || ""),
     report:
       report &&
@@ -397,6 +276,13 @@ export function describe(a: Snapshot, data?: Timeline) {
     !!background ||
     !!data?.busy;
   const failed = a.status === "error" || data?.status === "error";
+  // Paseo itself marks a finished turn the user has not looked at yet.
+  const finished =
+    !running &&
+    !native &&
+    !failed &&
+    a.attentionReason === "finished" &&
+    a.requiresAttention !== false;
   const state: State = native
     ? d?.native?.question
       ? "question"
@@ -409,7 +295,7 @@ export function describe(a: Snapshot, data?: Timeline) {
           ? "question"
           : d?.blocker
             ? "blocked"
-            : d?.report
+            : d?.report || finished
               ? "done"
               : "idle";
   const warning = !running && !native ? d?.warning || "" : "";
@@ -431,6 +317,12 @@ export function describe(a: Snapshot, data?: Timeline) {
     state,
     status: a.status,
     native,
+    finished,
+    // Where the state came from: Paseo itself or a guess from the agent's text.
+    source: (state === "question" || (state === "done" && !finished)
+      ? "guess"
+      : "paseo") as "paseo" | "guess",
+    warningInferred: !!warning && !!d?.warningInferred,
     warning,
     at,
     background,
@@ -448,38 +340,7 @@ export function describe(a: Snapshot, data?: Timeline) {
       data.status === "idle",
   };
 }
-export type Signal = ReturnType<typeof describe> & { report?: AgentReport };
-
-export function applyReport(local: Signal, id: string, report: AgentReport): Signal {
-  if (local.native || local.status !== "idle" || local.state === "running") return local;
-  const decision = report.decisionNeeded?.trim();
-  const urgent = needsInput(local.state);
-  const state = urgent ? local.state : decision ? "question" : report.hasBlockers ? "blocked" : local.state;
-  return {
-    ...local,
-    report,
-    state,
-    summary: urgent ? local.summary : decision || (report.hasBlockers ? report.blockers : report.progress),
-    warning: [local.warning, report.hasRemaining && report.remaining].filter(Boolean).join("\n\n"),
-    version: JSON.stringify([local.version, id]),
-  };
-}
-
-export function warningVisible(
-  key: string,
-  signal: Signal,
-  dismissed: Record<string, string>,
-) {
-  return !!signal.warning && dismissed[key] !== signal.version;
-}
-
-export function recommendationEligible(
-  key: string,
-  signal: Signal,
-  dismissed: Record<string, string>,
-) {
-  return !signal.warning || warningVisible(key, signal, dismissed);
-}
+export type Signal = ReturnType<typeof describe>;
 
 export type Checkpoint = { version: string; state: State; status?: Status; at: string };
 
@@ -526,46 +387,8 @@ export function recommend(rows: Signal[]) {
     oldest ??
     rows.find((r) => r.warning) ??
     rows.find((r) => r.state === "running") ??
-    rows.find((r) => r.state === "idle" && !r.report)
+    rows.find((r) => r.state === "idle")
   );
-}
-
-export function action(signal: Signal) {
-  if (!signal.canSend) return null;
-  const report = signal.report;
-  if (signal.state === "question" && report?.decisionNeeded?.trim() === signal.summary)
-    return {
-      label: "Làm rõ",
-      draft: "Trước khi tôi quyết định, hãy so sánh các lựa chọn cho câu hỏi vừa nêu, đề xuất một phương án và giải thích rủi ro. Chưa thực hiện thay đổi.",
-    };
-  if (report && signal.state === "blocked" && report.hasBlockers)
-    return {
-      label: "Gỡ vướng",
-      draft: "Về trở ngại bạn vừa báo, hãy nêu các cách xử lý, phương án đề xuất và điều cần tôi quyết định. Chưa thực hiện thay đổi.",
-    };
-  if (needsInput(signal.state)) return { label: "Trả lời", draft: "" };
-  if (report?.hasRemaining && signal.warning)
-    return {
-      label: "Xác minh",
-      draft: "Đối chiếu từng việc còn lại trong báo cáo vừa rồi với yêu cầu ban đầu. Nêu bằng chứng cho từng mục và chỉ ra phần chưa xác minh được. Chưa sửa thêm.",
-    };
-  if (signal.warning)
-    return {
-      label: "Xác minh",
-      draft:
-        "Kiểm tra lại phần còn thiếu hoặc có lỗi trong yêu cầu gần nhất. Báo bằng chứng và phần chưa thể xác minh.",
-    };
-  if (signal.state === "done" || report)
-    return {
-      label: "Rà soát",
-      draft:
-        "Rà soát kết quả vừa báo so với yêu cầu ban đầu. Nêu lỗi và phần chưa kiểm chứng, chưa sửa thêm.",
-    };
-  return {
-    label: "Tiếp tục",
-    draft:
-      "Tiếp tục yêu cầu gần nhất trong phạm vi đã thống nhất. Báo kết quả, bằng chứng và phần còn vướng.",
-  };
 }
 
 export async function sendReply(

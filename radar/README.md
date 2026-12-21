@@ -2,56 +2,38 @@
 
 Radar is a native Paseo Explorer panel for monitoring existing agent sessions, including background agents.
 It uses the authenticated Paseo SDK to read connected hosts, agent and workspace snapshots, and recent projected timeline entries.
-Automatic monitoring requires no additional model calls or task registration.
-Confirming a **Hỏi agent** request runs the selected agent and consumes model tokens.
+Radar makes no model calls of its own and needs no task registration; only a message you send consumes the target agent's tokens.
 
 ## Features
 
-- Every session shows its project and workspace with a color-coded status badge and icon.
-  The five Vietnamese badges are Đang khởi tạo, Đang chạy, Đang nghỉ, Đã đóng and Lỗi.
-  Closed sessions use Đã đóng so they stay distinguishable from idle at a glance.
-  Questions, permissions, blockers and verification gaps appear as separate hints.
-  Older checkpoints lack a native status and show a generic update until acknowledged again.
-  Project and workspace pickers are grouped under the **Lọc** button and open independently; workspace filtering also works without a project filter. Selecting a project resets workspace to all. Both use Paseo keys and scope every tab and recommendation.
-  The project picker lists projects with at least one non-bot workspace, even if the workspace has no sessions.
-  The unfiltered session list includes all unarchived sessions except Paseo Bot sessions, regardless of activity.
-  Radar excludes sessions with the paseo-bot label or a Paseo Bot workspace path before loading timelines.
-  Project and workspace filters scope every tab, its counts, and the next action recommendation.
-  The workspace picker lists only workspaces with sessions in the selected project.
-  The filters use Paseo entity keys, so identically named projects or workspaces on different hosts remain distinct.
+Radar shows every unarchived non-bot session in one panel.
+The header summarizes how many sessions need you, how many are running, and the total.
+A project dropdown beside the title narrows every section to one project; **Tất cả dự án** shows everything again, and each option shows its session count.
+Radar excludes sessions with the paseo-bot label or a Paseo Bot workspace path before loading timelines.
 
-- **Smart Inbox (Cần bạn)** groups native questions and permissions, possible unanswered text questions, and blockers.
-  A fresh agent update can identify a pending decision via the optional decisionNeeded question or flag a blocker.
-  For structured questions, Radar previews the first question when available.
-  Native permission and provider question requests open the correct session for handling in Paseo.
-  Text replies can be drafted and confirmed in the panel while the current chat remains open.
-- **Catch Me Up (Cập nhật mới)** lists available sessions within the selected filters whose state or observed timeline version differs from the last acknowledged version.
-  Each entry shows its previous and current state and latest observed activity with a link to the session.
-  A fresh update supplies the change summary for each affected session without counting the report itself as new activity.
-  The first visit includes all loaded sessions.
-  Press **Đánh dấu đã xem** to save the displayed versions in the current filter.
-- **Session Memory (Tóm tắt phiên)** shows the latest user request or incoming agent message found in recent history, recent progress, and any observed question, blocker, or incomplete evidence.
-  It is available for every listed session, including running and closed sessions.
-  Use **Xem thêm** to read a long reply or report section in full with Markdown formatting and **Thu gọn** to return to the preview.
-  Fresh agent updates supply goals, progress, remaining work and proposed next steps directly in the summary.
-  **Xem báo cáo gốc** opens the source report, including older results that no longer influence priorities.
-  A stale update falls back to the observed session history.
-- **Smart Actions** prepare editable drafts for answering, continuing, verifying, and reviewing.
-  Radar selects a draft for clarifying decisions, resolving blockers, verifying remaining work or reviewing a result.
-  Drafts do not copy agent instructions or make a decision on the user's behalf. An edited draft stays in the panel while changing tabs or filters and can be canceled explicitly; it is never sent automatically.
-  A separate confirmation sends the draft to its original host and session.
-  If the timeline version, status, or pending permissions change, the user must review the new state before sending.
-- **Work Radar (Bỏ sót)** presents possible missed work based on explicit verification gaps, remaining todos, or recorded errors.
-  A fresh report's explicit `hasRemaining` flag can surface its reported omissions; Radar does not infer the flag from prose.
-  Dismissing a warning suppresses the same session version in the warning list and recommendation.
-- **Next Best Action** is integrated into the prioritized session row with its reason and primary action; there is no fixed footer.
-  Pending decisions and blockers take priority over follow-up checks.
-  Idle sessions with no remaining work, local warning or open question in the latest update are skipped.
-- **Hỏi agent** opens an editable, explicitly confirmed report request for an individual session.
-  It asks the original agent to summarize active user requests, changes and progress with evidence, remaining work, blockers, recent changes, and a reasoned next step.
-  Radar does not execute instructions from the report or approve permissions.
-  Sending is disabled when the target is busy, closed, has a text question or native question/permission, or cannot be read.
-  Filters are opened from the single **Lọc** button beside Radar; project and workspace can be selected independently, including a workspace with no project filter. The four compact tabs stay on one row. Per-session drafts remain in memory while switching tabs, filters, or details; cancel and successful send remove only that session's draft. The editor and confirmation appear before long session content.
+- **Cần bạn** sits on top: the recommended session first (marked **Nên làm tiếp**), then native questions and permissions, possible unanswered text questions, blockers, and sessions with something to check (verification gaps, unfinished todos, failed tools, recorded errors).
+  The oldest pending request is recommended before follow-up checks and running work.
+- **Theo dự án** lists every session grouped by project, newest activity first, with projects that need you first.
+  Each project can be folded unless it is the selected filter; a warning icon and an update dot show what is inside.
+  Groups use Paseo project keys, so identically named projects on different hosts stay apart and show their host.
+  Sessions there take one compact line and expand in place when tapped.
+- **Cards** show the title, relative time, project and workspace, and one line saying what needs attention.
+  Only states that Paseo confirms stand out, with emphasis by priority:
+  - Urgent, the agent waits on you: **Chờ bạn cấp quyền** and **Đang hỏi bạn** (Paseo's own requests, amber), **Lỗi** and **Bị chặn** (Paseo error status or a recorded error, red). These get a 2px border, a filled card, a bordered pill and a pulsing icon.
+  - Active: **Đang chạy** and **Đang khởi tạo** (green) get a medium tint and a spinning icon.
+  - Review when free: **Cần kiểm tra** (unfinished todos or failed tools) and **Xong · chờ bạn xem** (Paseo's unread finished turn) get a faint border and a light pill.
+  - Guesses from the agent's last message never stand out: a trailing question shows as a muted "Có thể đang hỏi bạn" hint, a "not tested/verified" phrase as "Có thể chưa kiểm thử", and a completion phrase as "Có thể đã xong". Radar does not infer blockers from prose.
+  - Idle and closed sessions show their Vietnamese status (Đang nghỉ, Đã đóng) in muted text with a neutral border so cards stay separated on dark themes.
+  Animations stop when the system's reduce-motion setting is on.
+- **Actions**: every card has **Mở phiên** (primary), which opens the session in Paseo, and **Nhắn** (secondary) when the session can take a message, which expands the card with the chat input focused.
+  Native permission and question requests are answered in the opened Paseo session.
+- **Inline details** show the full attention text, the chat input, **Mở phiên** and **Gửi**; progress and the original requests stay folded under **Ngữ cảnh**.
+- **Chat**: type a message and press **Gửi** or Ctrl/Cmd+Enter.
+  Drafts stay in memory while other cards are opened and are never sent automatically.
+  If the session gets new activity, sending is blocked until the user confirms with **Đã xem, giữ nháp** after reviewing the updated details.
+- **Catch-up**: a dot marks sessions whose state or observed timeline version changed since last acknowledged, and a line such as "Đang chạy → Đang nghỉ" shows a status change.
+  Opening a card or its session acknowledges it, and **Đánh dấu đã xem** acknowledges every changed session in the selected project.
+  The first visit marks all loaded sessions as changed.
 
 ## Data and limits
 
@@ -61,25 +43,16 @@ Closed sessions are read once and are not polled.
 Agent status, permission attention, background work and idle activity changes trigger independent refreshes.
 Disconnected hosts and failed reads cannot send replies.
 
-Text question, blocker, verification-gap and completion detection is heuristic, using English and Vietnamese phrases and recorded todo/tool state.
-An idle session has an unknown result unless the timeline contains an explicit completion report.
-A completion report is the agent's own claim.
-An agent report asks the original agent to summarize its full available session context, but remains an agent-provided claim.
-Catch Me Up summarizes the latest observed state of each changed session, so intermediate events outside the current history window may be absent.
+Text question, verification-gap and completion detection is heuristic, using English and Vietnamese phrases, and is shown only as a muted hint; blockers come only from Paseo error status or recorded errors.
+An idle session has an unknown result unless Paseo marks the turn finished.
+The catch-up dot reflects the latest observed state of each changed session, so intermediate events outside the current history window may be absent.
 
-A confirmed reply re-reads the target timeline and uses Paseo's queue behavior.
+Sending re-reads the target timeline and uses Paseo's queue behavior.
 The SDK does not provide an atomic compare-and-send operation, so a concurrent change after that re-read may still affect when the message runs.
-Hỏi agent uses a unique request id and requires an exact JSON envelope (a fenced JSON block is also accepted), the original request in the same epoch, a complete response turn, and an idle non-busy target before caching one report per cross-host session key.
-Report fields are capped at 5000 characters each.
-If the session fails or closes, Radar stops waiting and shows the cause without sending another request.
-A pending report that receives no complete reply within 10 minutes is marked failed automatically.
-Reports become stale after a new timeline event, epoch change, or unavailable timeline.
-The agent explicitly supplies blocker and remaining-work booleans; Radar does not infer these report signals from prose.
-Report traffic does not replace user goals or count as new activity for the Catch Me Up checkpoint.
 Remote markdown images in agent text are stripped before rendering, so viewing a session never loads agent-chosen URLs.
 Radar never calls a permission approval API.
-The last acknowledged versions and dismissed warning versions are saved using Paseo device settings, scoped by the cross-host session key.
-Only the newest 200 records per settings collection (seen versions, dismissed warnings, reports) are kept.
+The last acknowledged versions are saved using Paseo device settings, scoped by the cross-host session key.
+Only the newest 200 seen records are kept; keys left by older Radar versions are dropped on the next save.
 Raw transcripts and draft text are kept in memory for the current panel.
 
 ## Prerequisites
@@ -128,19 +101,17 @@ Use plugin reload to apply changes because restarting the daemon interrupts runn
 
 ## Verify
 
-Local tests cover status classification, permission detection, cross-host warning and seen-version scoping, recommendation ordering, report envelope correlation, report-traffic filtering, short and long goals, and bounded timeline reads.
-The isolated component E2E harness uses the real Radar component with a simulated Paseo SDK to cover report send/receive, cache reuse, cancellation, warning dismissal, malformed replies, settings conflicts, and compact and wide layouts.
-For live UI verification, use an isolated test daemon with disposable sessions; never send the report request to an unrelated live session.
+Local tests cover status classification, permission detection, Paseo-confirmed versus guessed states, cross-host seen-version scoping, recommendation ordering, short and long goals, project grouping, bot exclusion, and bounded timeline reads.
+For live UI verification, use an isolated test daemon with disposable sessions.
 
 - Select Radar and confirm that a newly created session appears without a reload.
-- Verify priority order, background work, idle and completed groups, empty states, and desktop/compact scrolling in light and dark themes.
-- Confirm that a native permission or question opens the correct session and is handled using Paseo's controls.
-- Open a text reply draft from one session while viewing another.
-  Confirm the draft sends only to the intended test session and preserves the current chat.
-- Change a disposable session while a draft is open and confirm the stale reply is rejected.
-- Open memory for all session states and confirm the three fields reflect observed history.
-- Change a disposable session, open Catch Me Up, mark the displayed updates seen, and reopen the view to confirm the saved checkpoint.
-- Dismiss a warning and verify that both its warning and recommendation disappear until the evidence version changes.
+- Switch the project dropdown between one project and **Tất cả dự án**, and fold and unfold project groups.
+- Verify the urgent, active, review and quiet card styles, empty states, and desktop/compact scrolling in light and dark themes.
+- Confirm that a native permission or question opens the correct session with **Mở phiên** and is handled using Paseo's controls.
+- Press **Nhắn**, type a reply, open another card, and return.
+  Confirm the draft is kept, sends only to the intended test session, and preserves the current chat.
+- Change a disposable session while a draft is open and confirm sending waits for **Đã xem, giữ nháp**.
+- Change a disposable session, confirm its card shows the update dot and status-change line, open it, and reload the panel to confirm the saved checkpoint.
 
 ## Troubleshoot
 
