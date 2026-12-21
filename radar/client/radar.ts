@@ -1,5 +1,6 @@
 import type { PluginAgentSnapshot } from "@getpaseo/plugin";
 import type { PluginClientContext } from "@getpaseo/plugin/client";
+import { SCAN_MARK, TOOL_NAME } from "../shared/open-items.ts";
 
 export type Handle = ReturnType<PluginClientContext["paseo"]["agents"]["ref"]>;
 type TimelineHandle = Pick<Handle, "id"> & {
@@ -105,12 +106,23 @@ export function excerpt(text: string, length = 280) {
   return clean.slice(0, head - 1) + "…" + clean.slice(-(length - head));
 }
 
+// Radar's own scan turns and open-item tool calls are not session progress.
+export function withoutRadarTraffic(entries: Event[]) {
+  let scanning = false;
+  return entries.filter(({ item }) => {
+    if (item.type === "user_message") scanning = item.text.trimStart().startsWith(SCAN_MARK);
+    if (scanning) return false;
+    return !(item.type === "tool_call" && item.name.includes(TOOL_NAME));
+  });
+}
+
 export function evidence(
-  entries: Event[],
+  allEntries: Event[],
   epoch: string,
   pending: Pending[],
   error?: string,
 ) {
+  const entries = withoutRadarTraffic(allEntries);
   // Do not revive an answered question or a failed check from an earlier request.
   const start = entries.findLastIndex(
     ({ item }) =>

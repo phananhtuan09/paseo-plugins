@@ -1,6 +1,8 @@
 {
   "id": "radar",
   "name": "Radar V3",
-  "description": "Prioritize agent questions, catch up on session changes and review unfinished work.",
-  "requirements": { "paseo": ">=0.22.1" }
+  "description": "Prioritize agent questions, catch up on session changes and track unfinished work that agents record.",
+  "requirements": {
+    "paseo": ">=0.22.1"
+  }
 }

@@ -18,6 +18,7 @@ import {
   type Handle,
   type Page,
 } from "./radar.ts";
+import { SCAN_MARK, TOOL_NAME } from "../shared/open-items.ts";
 
 const at = "2026-12-20T10:00:00Z";
 const base = {
@@ -440,4 +441,28 @@ it("treats Paseo's unread finished turn as a confirmed completion", () => {
   assert.equal(finished.source, "paseo");
   assert.equal(describe({ ...base, attentionReason: "finished", requiresAttention: false }).finished, false);
   assert.equal(describe({ ...base, status: "running", attentionReason: "finished", requiresAttention: true }).finished, false);
+});
+
+it("ignores Radar scan turns and open-item tool calls as session activity", () => {
+  const answer = ev({ type: "assistant_message", text: "Đã sửa xong middleware." }, 2);
+  const scan = ev({ type: "user_message", text: `${SCAN_MARK}: hãy rà lại toàn bộ phiên` }, 3);
+  const tool = (seq: number) =>
+    ev(
+      {
+        type: "tool_call",
+        name: `mcp__paseo__${TOOL_NAME}`,
+        status: "completed",
+      } as Event["item"],
+      seq,
+    );
+  const reply = ev({ type: "assistant_message", text: "Đã ghi 2 việc." }, 5);
+  const plain = evidence([prompt, answer], "e", []);
+  const scanned = evidence([prompt, answer, scan, tool(4), reply], "e", []);
+  assert.equal(scanned.answer, "Đã sửa xong middleware.");
+  assert.equal(scanned.goal, "Build the feature");
+  assert.equal(scanned.version, plain.version);
+  // A normal turn that records items keeps its own answer.
+  const recorded = evidence([prompt, answer, tool(3)], "e", []);
+  assert.equal(recorded.answer, "Đã sửa xong middleware.");
+  assert.equal(recorded.warning, "");
 });

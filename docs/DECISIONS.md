@@ -146,6 +146,19 @@ Source: Human request, 2026-11-04: the project is a collection of Paseo plugins,
 - Why: An agent must be able to find, typecheck, and install any one plugin without extra context.
 - Constraints: Applies to plugin directories only, not to `AGENTS.md`, `docs/`, `.claude/`, or `.ai-workflow/`. Dependencies are duplicated per plugin so plugins install and update independently.
 
+## Radar tracks open items that agents record
+
+Date: 2026-12-21 · Status: Active
+Source: Human request, 2026-12-21: track unfinished work that is easy to forget across parallel sessions (suggested follow-ups, unverified or blocked work, items skipped for something more urgent) without guessing from text; build both the automatic recording and a manual review button, and approve the interactive mockup.
+
+- Decision: Radar adds a daemon part that gives every non-bot interactive session the `radar_open_items` agent tool and a system-prompt instruction to record unfinished work and close it when done; items are stored in the agent's metadata.
+- Decision: Each item has a kind (Chưa làm, Bị chặn, Chưa kiểm chứng, Agent đề xuất, Chờ bạn chốt), a one-line title, and a full detail the agent writes, because forcing short reports would make them hard to understand.
+- Decision: **Giao** adds items as lines in the chat draft and supports picking several items or all of them; sending marks them as given. **Đóng** acts only in Radar and sends nothing to the agent; items the agent completes close themselves.
+- Decision: **Rà việc treo** asks the agent to review the whole session and record items with the tool, and lists the items the user closed so they are not added again.
+- Decision: Open items appear on cards, as a count on compact rows, and in a **Việc còn treo** section between **Cần bạn** and **Theo dự án**; they do not change card prominence.
+- Why: Text heuristics miss or misread unfinished work; the agent has the full session context.
+- Constraints: Only sessions opened after Radar loads, on hosts running Radar, with providers that accept plugin tools get the tool; recording depends on the agent following the instruction.
+
 ## Radar uses one agent report request per session
 
 Date: 2026-12-20 · Status: Retired 2026-12-21

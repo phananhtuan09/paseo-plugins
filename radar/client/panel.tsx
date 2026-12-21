@@ -24,6 +24,24 @@ import {
   View,
 } from "react-native";
 import { preferences } from "./preferences";
+import {
+  GIVE_HEAD,
+  OPEN_ITEMS_KEY,
+  cancelScan,
+  closeByUser,
+  closedItems,
+  giveLine,
+  markGiven,
+  openItems,
+  readStore,
+  requestScan,
+  scanPending,
+  scanPrompt,
+  toJson,
+  type ItemKind,
+  type OpenItem,
+  type OpenItemsStore,
+} from "../shared/open-items.ts";
 import { SessionWatcher, type Session } from "./session";
 import {
   changedSince,
@@ -46,6 +64,8 @@ type Row = Session & {
   signal: Signal;
   warning: boolean;
   changed: boolean;
+  loops: OpenItemsStore | null;
+  open: OpenItem[];
 };
 
 type Draft = {
@@ -337,6 +357,42 @@ function StatusPill({ theme, look }: { theme: Theme; look: Look }) {
   );
 }
 
+const kindLook: Record<ItemKind, { label: string; tone: keyof Colors | null }> = {
+  todo: { label: "Chưa làm", tone: null },
+  blocked: { label: "Bị chặn", tone: "statusDanger" },
+  verify: { label: "Chưa kiểm chứng", tone: "statusWarning" },
+  propose: { label: "Agent đề xuất", tone: "accent" },
+  ask: { label: "Chờ bạn chốt", tone: "statusWarning" },
+};
+
+function KindTag({ theme, kind }: { theme: Theme; kind: ItemKind }) {
+  const look = kindLook[kind];
+  const color = look.tone ? theme.colors[look.tone] : theme.colors.foreground;
+  return (
+    <View
+      style={{
+        alignSelf: "flex-start",
+        paddingHorizontal: 6,
+        borderRadius: 999,
+        backgroundColor:
+          tint(look.tone ? color : theme.colors.foregroundMuted, 0.18) ??
+          theme.colors.surface2,
+      }}
+    >
+      <Text style={{ fontSize: 11, lineHeight: 18, fontWeight: "700", color }}>
+        {look.label}
+      </Text>
+    </View>
+  );
+}
+
+function clock(at: string) {
+  const date = new Date(at);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
 function title(row: Row) {
   return (
     row.agent.title ||
@@ -389,6 +445,12 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
   const [focusedInput, setFocusedInput] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [sending, setSending] = useState(false);
+  // Open items picked for the draft of each session, and which item details are shown.
+  const [picked, setPicked] = useState<Record<string, string[]>>({});
+  const [itemOpen, setItemOpen] = useState<Record<string, boolean>>({});
+  const [closedOpen, setClosedOpen] = useState<Record<string, boolean>>({});
+  const [loopsFolded, setLoopsFolded] = useState(false);
+  const [writing, setWriting] = useState<string | null>(null);
   const sendingRef = useRef(false);
   const publish = useCallback((key: string, session: Session | null) => {
     setSessions((previous) => {
@@ -409,10 +471,13 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
       const session = sessions[ref.key];
       if (!session) return [];
       const signal = describe(session.agent, session.data);
+      const loops = readStore(session.agent.metadata);
       return [
         {
           ...session,
           signal,
+          loops,
+          open: openItems(loops),
           warning: !!signal.warning,
           changed:
             !!stored && !!session.data && changedSince(ref.key, signal, stored.seen),
@@ -451,6 +516,7 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
   ];
   const inboxCount = rows.filter((row) => needsInput(row.signal.state)).length;
   const runningCount = rows.filter((row) => row.signal.state === "running").length;
+  const loopCount = rows.reduce((total, row) => total + row.open.length, 0);
   const latest = (row: Row) => Date.parse(row.signal.at) || 0;
   const projects = groupByProject(
     [...rows].sort((a, b) => latest(b) - latest(a)),
@@ -526,6 +592,100 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
       delete next[key];
       return next;
     });
+    setPicked((previous) => {
+      if (!(key in previous)) return previous;
+      const next = { ...previous };
+      delete next[key];
+      return next;
+    });
+  }
+
+  // Re-reads the agent's metadata before writing, so an item the agent just
+  // recorded is not dropped by the user's change.
+  async function updateLoops(
+    row: Row,
+    change: (store: OpenItemsStore | null, now: string) => OpenItemsStore | null,
+  ) {
+    const key = row.agent.ref.key;
+    setWriting(key);
+    try {
+      const handle = paseo.agents.ref(row.agent.ref);
+      await handle.refresh().catch(() => null);
+      const latest = readStore(handle.current()?.metadata ?? row.agent.metadata);
+      const next = change(latest, new Date().toISOString());
+      if (next) await handle.setMetadata({ [OPEN_ITEMS_KEY]: toJson(next) } as never);
+      return true;
+    } catch (e) {
+      toast.error(
+        e instanceof Error ? `Không lưu được việc treo: ${e.message}` : "Không lưu được việc treo.",
+      );
+      return false;
+    } finally {
+      setWriting((current) => (current === key ? null : current));
+    }
+  }
+
+  // Picking an item adds one line to the draft; unpicking removes that line and keeps the user's edits.
+  function pick(row: Row, items: OpenItem[], place: string) {
+    const key = row.agent.ref.key;
+    const already = new Set(picked[key] ?? []);
+    const fresh = items.filter((item) => !already.has(item.id));
+    if (!fresh.length || !row.signal.canSend) return;
+    const current = drafts[key]?.text ?? "";
+    const text = [current.trim() ? current.replace(/\s+$/, "") : GIVE_HEAD, ...fresh.map(giveLine)].join(
+      "\n",
+    );
+    setDraftText(row, text);
+    setPicked((previous) => ({
+      ...previous,
+      [key]: [...(previous[key] ?? []), ...fresh.map((item) => item.id)],
+    }));
+    setSelected(place + "|" + key);
+    setFocusKey(key);
+    void markRowSeen(row);
+  }
+
+  function unpick(row: Row, item: OpenItem) {
+    const key = row.agent.ref.key;
+    const rest = (picked[key] ?? []).filter((id) => id !== item.id);
+    setPicked((previous) => ({ ...previous, [key]: rest }));
+    const lines = (drafts[key]?.text ?? "").split("\n").filter((line) => line !== giveLine(item));
+    const text = lines.join("\n");
+    setDraftText(row, !rest.length && text.trim() === GIVE_HEAD ? "" : text);
+  }
+
+  function closeItem(row: Row, item: OpenItem) {
+    if (picked[row.agent.ref.key]?.includes(item.id)) unpick(row, item);
+    void updateLoops(row, (store, now) => (store ? closeByUser(store, [item.id], now) : null));
+  }
+
+  async function scan(row: Row) {
+    if (!row.data || !row.signal.canSend || sendingRef.current) return;
+    const ok = await updateLoops(row, (store, now) => requestScan(store, now));
+    if (!ok) return;
+    try {
+      await sendReply(
+        paseo.agents.ref(row.agent.ref),
+        row.data.details.version,
+        scanPrompt(row.loops),
+      );
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Không gửi được yêu cầu rà.");
+      void updateLoops(row, (store, now) => (store ? cancelScan(store, now) : null));
+    }
+  }
+
+  // waiting: the agent has the request; failed: its turn ended without calling the tool.
+  function scanState(row: Row) {
+    const store = row.loops;
+    if (!scanPending(store)) return null;
+    const requested = Date.parse(store!.scanRequestedAt!);
+    const activity = Date.parse(row.agent.lastActivityAt ?? "");
+    const working =
+      row.signal.state === "running" ||
+      row.agent.status === "initializing" ||
+      !!row.data?.busy;
+    return !working && activity > requested + 2000 ? "failed" : "waiting";
   }
 
   async function markSeen() {
@@ -561,7 +721,10 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
     setSending(true);
     try {
       await sendReply(paseo.agents.ref(row.agent.ref), draft.version, draft.text);
+      const given = picked[row.agent.ref.key] ?? [];
       dropDraft(row.agent.ref.key);
+      if (given.length)
+        void updateLoops(row, (store, now) => (store ? markGiven(store, given, now) : null));
       toast.show(`Đã gửi đến ${title(row)}.`, { variant: "success" });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Gửi thất bại.");
@@ -753,7 +916,11 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
             disabled={sending || stale || !draft?.text.trim()}
             onPress={() => draft && void send(row, draft)}
           >
-            {sending ? "Đang gửi…" : "Gửi"}
+            {sending
+              ? "Đang gửi…"
+              : picked[key]?.length
+                ? `Gửi ${picked[key].length} việc`
+                : "Gửi"}
           </Button>
         )}
         {!withSend && canChat && (
@@ -783,6 +950,7 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
             Câu hỏi hoặc yêu cầu quyền này được xử lý trong phiên Paseo.
           </Text>
         )}
+        {loopsPanel(row, place)}
         {composer(row)}
         {!row.signal.canSend &&
           !drafts[key] &&
@@ -838,6 +1006,235 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
             />
           </View>
         )}
+      </View>
+    );
+  }
+
+  function itemRow(row: Row, item: OpenItem, place: string) {
+    const key = row.agent.ref.key;
+    const id = key + "|" + item.id;
+    const isPicked = !!picked[key]?.includes(item.id);
+    const shown = !!itemOpen[id];
+    return (
+      <View
+        key={item.id}
+        style={{
+          gap: 4,
+          padding: 8,
+          borderRadius: 6,
+          borderWidth: 1,
+          borderColor: isPicked ? c.accent : "transparent",
+          backgroundColor: c.surface1,
+        }}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <KindTag theme={theme} kind={item.kind} />
+          {!!item.givenAt && (
+            <Text style={{ ...meta, fontSize: 11, fontStyle: "italic" }}>
+              Đã giao lúc {clock(item.givenAt)} · chờ agent làm
+            </Text>
+          )}
+        </View>
+        <Text selectable numberOfLines={shown ? undefined : 2} style={body}>
+          {item.title}
+        </Text>
+        {shown && !!item.detail && (
+          <View
+            style={{ borderLeftWidth: 2, borderColor: line, paddingLeft: 8, minWidth: 0 }}
+          >
+            <Markdown>{stripRemoteImages(item.detail)}</Markdown>
+          </View>
+        )}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          {!!item.detail && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: shown }}
+              onPress={() => setItemOpen((previous) => ({ ...previous, [id]: !shown }))}
+              style={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 28 }}
+            >
+              <Icon
+                name={shown ? "ChevronUp" : "ChevronDown"}
+                size={12}
+                color={c.foregroundMuted}
+              />
+              <Text style={meta}>{shown ? "Thu gọn" : "Chi tiết"}</Text>
+            </Pressable>
+          )}
+          <View style={{ flex: 1 }} />
+          <Button
+            theme={theme}
+            variant="secondary"
+            icon={isPicked ? "CircleCheck" : "MessageSquare"}
+            label={`${isPicked ? "Bỏ chọn" : "Giao cho agent"}: ${item.title}`}
+            disabled={sending || (!isPicked && !row.signal.canSend)}
+            onPress={() => (isPicked ? unpick(row, item) : pick(row, [item], place))}
+          >
+            {isPicked ? "Đã chọn" : "Giao"}
+          </Button>
+          <Button
+            theme={theme}
+            variant="ghost"
+            label={`Đóng việc: ${item.title}`}
+            disabled={sending || writing === key}
+            onPress={() => closeItem(row, item)}
+          >
+            Đóng
+          </Button>
+        </View>
+      </View>
+    );
+  }
+
+  // Collapsed cards show at most two items; the rest open with the card.
+  function loopsPreview(row: Row) {
+    if (!row.open.length) return null;
+    const more = row.open.length - 2;
+    return (
+      <View style={{ gap: 4, padding: 8, borderRadius: 6, backgroundColor: c.surface2 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Icon name="ListTodo" size={13} color={c.foreground} />
+          <Text style={{ fontSize: 12, fontWeight: "700", color: c.foreground }}>
+            Việc còn treo · {row.open.length}
+          </Text>
+        </View>
+        {row.open.slice(0, 2).map((item) => (
+          <View key={item.id} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <KindTag theme={theme} kind={item.kind} />
+            <Text numberOfLines={1} style={{ ...body, flex: 1 }}>
+              {item.title}
+            </Text>
+          </View>
+        ))}
+        {more > 0 && <Text style={meta}>+ {more} việc khác · bấm thẻ để xem</Text>}
+      </View>
+    );
+  }
+
+  function scanLine(row: Row) {
+    const state = scanState(row);
+    const store = row.loops;
+    if (state === "waiting")
+      return (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <ActivityIndicator size="small" color={c.accent} />
+          <Text style={{ ...meta, flex: 1 }}>Đang nhờ agent rà toàn phiên…</Text>
+          <Button
+            theme={theme}
+            variant="ghost"
+            onPress={() =>
+              void updateLoops(row, (current, now) => (current ? cancelScan(current, now) : null))
+            }
+          >
+            Hủy
+          </Button>
+        </View>
+      );
+    const note =
+      state === "failed"
+        ? "Agent chưa ghi việc treo qua tool. Host này có thể chưa chạy Radar, hoặc provider không hỗ trợ tool của plugin."
+        : !store
+          ? "Phiên này chưa có danh sách việc treo."
+          : store.scanFinishedAt && store.scanFinishedAt === store.updatedAt
+            ? `Rà lúc ${clock(store.scanFinishedAt)} · thêm ${store.scanAdded ?? 0} việc, đóng ${store.scanClosed ?? 0} việc`
+            : relativeTime(store.updatedAt) === "vừa xong" || !relativeTime(store.updatedAt)
+              ? "Danh sách vừa cập nhật"
+              : `Cập nhật ${relativeTime(store.updatedAt)} trước`;
+    return (
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Icon
+          name={state === "failed" ? "CircleAlert" : "Bot"}
+          size={13}
+          color={state === "failed" ? c.statusWarning : c.foregroundMuted}
+        />
+        <Text
+          style={{ ...meta, flex: 1, color: state === "failed" ? c.statusWarning : c.foregroundMuted }}
+        >
+          {note}
+          {!row.signal.canSend && !row.signal.native && row.signal.state === "running"
+            ? " Agent đang chạy, rà khi agent rảnh."
+            : ""}
+        </Text>
+        <Button
+          theme={theme}
+          icon="ScanLine"
+          label={`Rà việc treo của ${title(row)}`}
+          disabled={sending || writing === row.agent.ref.key || !row.signal.canSend}
+          onPress={() => void scan(row)}
+        >
+          {state === "failed" ? "Thử lại" : "Rà việc treo"}
+        </Button>
+      </View>
+    );
+  }
+
+  function loopsPanel(row: Row, place: string) {
+    const key = row.agent.ref.key;
+    const closed = closedItems(row.loops);
+    const showClosed = !!closedOpen[key];
+    const free = row.open.filter(
+      (item) => !item.givenAt && !picked[key]?.includes(item.id),
+    );
+    return (
+      <View style={{ gap: 8 }}>
+        {(row.open.length > 0 || closed.length > 0) && (
+          <View style={{ gap: 4, padding: 8, borderRadius: 6, backgroundColor: c.surface2 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <Icon name="ListTodo" size={13} color={c.foreground} />
+              <Text style={{ fontSize: 12, fontWeight: "700", color: c.foreground, flex: 1 }}>
+                Việc còn treo · {row.open.length}
+              </Text>
+              {free.length > 1 && row.signal.canSend && (
+                <Button theme={theme} variant="ghost" onPress={() => pick(row, free, place)}>
+                  Giao tất cả
+                </Button>
+              )}
+            </View>
+            {row.open.length ? (
+              row.open.map((item) => itemRow(row, item, place))
+            ) : (
+              <Text style={meta}>Không còn việc treo.</Text>
+            )}
+            {closed.length > 0 && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showClosed }}
+                onPress={() => setClosedOpen((previous) => ({ ...previous, [key]: !showClosed }))}
+                style={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 28 }}
+              >
+                <Icon
+                  name={showClosed ? "ChevronDown" : "ChevronRight"}
+                  size={12}
+                  color={c.foregroundMuted}
+                />
+                <Text style={meta}>{closed.length} việc đã đóng</Text>
+              </Pressable>
+            )}
+            {showClosed &&
+              closed.map((item) => (
+                <View
+                  key={item.id}
+                  style={{ flexDirection: "row", alignItems: "flex-start", gap: 6, paddingLeft: 14 }}
+                >
+                  <KindTag theme={theme} kind={item.kind} />
+                  <Text
+                    style={{
+                      ...body,
+                      flex: 1,
+                      color: c.foregroundMuted,
+                      textDecorationLine: "line-through",
+                    }}
+                  >
+                    {item.title}
+                  </Text>
+                  <Text style={{ ...meta, fontSize: 11 }}>
+                    {item.closedBy === "user" ? "bạn đóng" : "agent làm xong"}
+                  </Text>
+                </View>
+              ))}
+          </View>
+        )}
+        {scanLine(row)}
       </View>
     );
   }
@@ -900,6 +1297,24 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
             >
               {title(row)}
             </Text>
+            {compact && row.open.length > 0 && (
+              <View
+                accessibilityLabel={`${row.open.length} việc còn treo`}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 3,
+                  paddingHorizontal: 7,
+                  borderRadius: 999,
+                  backgroundColor: c.surface2,
+                }}
+              >
+                <Icon name="ListTodo" size={11} color={c.foreground} />
+                <Text style={{ fontSize: 12, lineHeight: 18, fontWeight: "600", color: c.foreground }}>
+                  {row.open.length}
+                </Text>
+              </View>
+            )}
             {row.loading ? (
               <ActivityIndicator size="small" color={c.foregroundMuted} />
             ) : (
@@ -946,9 +1361,102 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
               {row.error}
             </Text>
           )}
+          {!open && !compact && loopsPreview(row)}
         </Pressable>
         {!compact && !open && actions(row, place, false)}
         {open && details(row, place)}
+      </View>
+    );
+  }
+
+  // Every session's open items in one place, newest first, for a final review pass.
+  function loopsSection() {
+    const owners = rows
+      .filter((row) => row.open.length)
+      .sort(
+        (a, b) =>
+          Math.max(...b.open.map((item) => Date.parse(item.createdAt) || 0)) -
+          Math.max(...a.open.map((item) => Date.parse(item.createdAt) || 0)),
+      );
+    if (!owners.length) return null;
+    return (
+      <View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: !loopsFolded }}
+          onPress={() => setLoopsFolded(!loopsFolded)}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 6,
+            paddingHorizontal: 12,
+            paddingTop: 14,
+            paddingBottom: 6,
+          }}
+        >
+          <Icon name="ListTodo" size={14} color={c.foreground} />
+          <Text accessibilityRole="header" style={{ fontSize: 13, fontWeight: "600", color: c.foreground }}>
+            Việc còn treo
+          </Text>
+          <Text style={{ ...meta, flex: 1 }}>
+            {loopCount} việc · {owners.length} phiên
+          </Text>
+          <Icon
+            name={loopsFolded ? "ChevronRight" : "ChevronDown"}
+            size={14}
+            color={c.foregroundMuted}
+          />
+        </Pressable>
+        {!loopsFolded &&
+          owners.map((row) => {
+            const key = row.agent.ref.key;
+            const open = selected === "loops|" + key;
+            return (
+              <View
+                key={key}
+                style={{
+                  marginHorizontal: 8,
+                  marginBottom: 8,
+                  padding: 8,
+                  gap: 6,
+                  borderRadius: 8,
+                  borderWidth: 1,
+                  borderColor: open ? c.accent : line,
+                  backgroundColor: c.surface2,
+                }}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: open }}
+                  accessibilityLabel={`${title(row)}, ${row.open.length} việc còn treo`}
+                  onPress={() => toggle(row, "loops")}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={{ flexShrink: 1, fontSize: 13, fontWeight: "600", color: c.foreground }}
+                  >
+                    {title(row)}
+                  </Text>
+                  <Text numberOfLines={1} style={{ ...meta, flex: 1 }}>
+                    · {row.project} · {relativeTime(row.signal.at)}
+                  </Text>
+                  <Icon
+                    name={open ? "ChevronUp" : "ChevronDown"}
+                    size={14}
+                    color={c.foregroundMuted}
+                  />
+                </Pressable>
+                {row.open.map((item) => itemRow(row, item, "loops"))}
+                {open && (
+                  <View style={{ gap: 8 }}>
+                    {composer(row)}
+                    {actions(row, "loops", true)}
+                  </View>
+                )}
+              </View>
+            );
+          })}
       </View>
     );
   }
@@ -1068,6 +1576,7 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
   const summary = [
     inboxCount ? `${inboxCount} cần bạn` : "",
     runningCount ? `${runningCount} đang chạy` : "",
+    loopCount ? `${loopCount} việc treo` : "",
     `${allRows.length} phiên`,
   ]
     .filter(Boolean)
@@ -1251,6 +1760,7 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
             {attention.map((row) => card(row, "top", row === best))}
           </>
         )}
+        {loopsSection()}
         {projects.length > 0 && (
           <>
             {sectionHeading("Theo dự án", rows.length)}

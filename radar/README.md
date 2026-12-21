@@ -1,8 +1,9 @@
 # Radar V3
 
-Radar is a native Paseo Explorer panel for monitoring existing agent sessions, including background agents.
-It uses the authenticated Paseo SDK to read connected hosts, agent and workspace snapshots, and recent projected timeline entries.
-Radar makes no model calls of its own and needs no task registration; only a message you send consumes the target agent's tokens.
+Radar is a native Paseo Explorer panel for monitoring existing agent sessions, including background agents, and for tracking the unfinished work agents leave behind.
+Its client uses the authenticated Paseo SDK to read connected hosts, agent and workspace snapshots, and recent projected timeline entries.
+Its daemon part gives every non-bot interactive session the `radar_open_items` agent tool and a short system-prompt instruction to record unfinished work with it.
+Radar makes no model calls of its own; the instruction, the tool calls, and messages you send (including **Rà việc treo**) consume the target agent's tokens.
 
 ## Features
 
@@ -31,6 +32,17 @@ Radar excludes sessions with the paseo-bot label or a Paseo Bot workspace path b
 - **Chat**: type a message and press **Gửi** or Ctrl/Cmd+Enter.
   Drafts stay in memory while other cards are opened and are never sent automatically.
   If the session gets new activity, sending is blocked until the user confirms with **Đã xem, giữ nháp** after reviewing the updated details.
+- **Việc còn treo** (open items): agents record unfinished work themselves with `radar_open_items`, so Radar never guesses it from text.
+  Each item has a kind (**Chưa làm**, **Bị chặn**, **Chưa kiểm chứng**, **Agent đề xuất**, **Chờ bạn chốt**), a one-line title, and an optional detail the agent writes in full.
+  - Cards in **Cần bạn** show up to two items and "+ N việc khác"; compact rows show the count; the header adds the total.
+  - A **Việc còn treo** section between **Cần bạn** and **Theo dự án** gathers every session's items, newest first, for a review pass.
+  - Opening a card lists every item with **Chi tiết**, **Giao** and **Đóng**.
+    **Giao** adds the item as a line in the chat draft (press again on **Đã chọn** to remove it); **Giao tất cả** picks every item not yet given; sending marks the items "Đã giao lúc HH:MM".
+    **Đóng** only removes the item from the list and sends nothing to the agent.
+    Items the agent completes close themselves; closed items stay under "N việc đã đóng".
+  - **Rà việc treo** sends a marked prompt asking the agent to review the whole session and record items with `scan: true`, listing the items you closed so they are not added again.
+    Use it for sessions opened before Radar was installed or when the list looks incomplete; it shows waiting, done and failed states.
+    Radar ignores its own scan turns and tool calls when reading session progress.
 - **Catch-up**: a dot marks sessions whose state or observed timeline version changed since last acknowledged, and a line such as "Đang chạy → Đang nghỉ" shows a status change.
   Opening a card or its session acknowledges it, and **Đánh dấu đã xem** acknowledges every changed session in the selected project.
   The first visit marks all loaded sessions as changed.
@@ -49,6 +61,10 @@ The catch-up dot reflects the latest observed state of each changed session, so 
 
 Sending re-reads the target timeline and uses Paseo's queue behavior.
 The SDK does not provide an atomic compare-and-send operation, so a concurrent change after that re-read may still affect when the message runs.
+Open items are saved in each agent's metadata under `radar.openItems` (at most 50 open and 30 closed items), so every client sees the same list.
+The tool and the instruction reach only sessions opened or reopened after the plugin loads, on hosts running Radar, with providers that accept plugin tools; installing or reloading Radar makes open sessions reopen before their next idle prompt without interrupting a running turn.
+In a session that asks before every tool call, each `radar_open_items` call asks for permission.
+Whether an agent records every unfinished item depends on the agent following the instruction; **Rà việc treo** is the manual fallback.
 Remote markdown images in agent text are stripped before rendering, so viewing a session never loads agent-chosen URLs.
 Radar never calls a permission approval API.
 The last acknowledged versions are saved using Paseo device settings, scoped by the cross-host session key.
@@ -101,7 +117,7 @@ Use plugin reload to apply changes because restarting the daemon interrupts runn
 
 ## Verify
 
-Local tests cover status classification, permission detection, Paseo-confirmed versus guessed states, cross-host seen-version scoping, recommendation ordering, short and long goals, project grouping, bot exclusion, and bounded timeline reads.
+Local tests cover open-item recording, closing, deduplication, scan state and metadata round trips, filtering of Radar's own scan traffic, status classification, permission detection, Paseo-confirmed versus guessed states, cross-host seen-version scoping, recommendation ordering, short and long goals, project grouping, bot exclusion, and bounded timeline reads.
 For live UI verification, use an isolated test daemon with disposable sessions.
 
 - Select Radar and confirm that a newly created session appears without a reload.
@@ -112,6 +128,9 @@ For live UI verification, use an isolated test daemon with disposable sessions.
   Confirm the draft is kept, sends only to the intended test session, and preserves the current chat.
 - Change a disposable session while a draft is open and confirm sending waits for **Đã xem, giữ nháp**.
 - Change a disposable session, confirm its card shows the update dot and status-change line, open it, and reload the panel to confirm the saved checkpoint.
+- Ask a disposable session to record items with `radar_open_items`, then confirm they appear on its card, in the **Việc còn treo** section and as a count on its compact row.
+- Pick two items with **Giao**, send, and confirm both show "Đã giao"; close one with **Đóng** and confirm the agent receives nothing.
+- Press **Rà việc treo** on an idle disposable session and confirm the waiting state, the result line, and that closed items are not added again.
 
 ## Troubleshoot
 
