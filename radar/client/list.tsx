@@ -1,10 +1,12 @@
 import { Icon } from "@getpaseo/plugin/client/ui";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
+import { Branch, type BranchProps } from "./branch";
 import { groups, type Group } from "./radar";
-import { lookOf, previewOf, title, type Row } from "./rows";
-import { groupByProject, type ProjectGroup } from "./scope";
-import { Dot, hoverOf, metaStyle, relativeTime, Spinner, TARGET, type Theme } from "./ui";
+import type { Row } from "./rows";
+import type { ProjectGroup } from "./scope";
+import type { Node } from "./tree";
+import { hoverOf, metaStyle, Spinner, TARGET } from "./ui";
 
 const groupLabels: Record<Group, string> = {
   need: "Cần bạn",
@@ -25,25 +27,16 @@ export const summaryOf = (rows: readonly Row[]) =>
     return count ? [`${count} ${groupLabels[group].toLowerCase()}`] : [];
   });
 
-export interface ListProps {
-  theme: Theme;
-  // Sorted with compareRows.
-  rows: Row[];
-  tab: "session" | "project";
-  narrow: boolean;
+export interface ListProps extends Omit<BranchProps, "place" | "current"> {
+  // Branches in list order, and the same branches by the project of their top session.
+  forest: Node<Row>[];
+  projects: ProjectGroup<Node<Row>>[];
   filtering: boolean;
-  drafts: ReadonlySet<string>;
-  folds: Record<string, boolean>;
-  setFold: (key: string, folded: boolean) => void;
-  expanded: Record<string, boolean>;
-  setExpanded: (key: string, expanded: boolean) => void;
-  projectLabel: (group: ProjectGroup<Row>) => string;
-  open: (row: Row) => void;
-  rowRef: (key: string, node: View | null) => void;
+  projectLabel: (group: ProjectGroup<unknown>) => string;
 }
 
 export function SessionList(props: ListProps) {
-  const { theme, rows, tab, folds, filtering } = props;
+  const { theme, forest, tab, folds, filtering } = props;
   const c = theme.colors;
 
   function heading(
@@ -88,13 +81,13 @@ export function SessionList(props: ListProps) {
     );
   }
 
-  function capped(id: string, items: Row[], cap: number) {
+  function capped(id: string, items: Node<Row>[], cap: number) {
     const long = items.length > cap + 1;
     const full = !!props.expanded[id];
     return (
       <>
-        {(long && !full ? items.slice(0, cap) : items).map((row) => (
-          <SessionRow key={row.agent.ref.key} row={row} {...props} />
+        {(long && !full ? items.slice(0, cap) : items).map((node) => (
+          <Branch key={node.row.agent.ref.key} {...props} place="list" node={node} />
         ))}
         {long && (
           <Pressable
@@ -120,7 +113,7 @@ export function SessionList(props: ListProps) {
 
   if (tab === "session")
     return groups.map((group) => {
-      const items = rows.filter((row) => row.group === group);
+      const items = forest.filter((node) => node.group === group);
       if (!items.length) return null;
       const id = `group|${group}`;
       const folded = folds[id] ?? group === "rest";
@@ -140,22 +133,24 @@ export function SessionList(props: ListProps) {
       );
     });
 
-  return groupByProject(rows)
+  const membersOf = (group: ProjectGroup<Node<Row>>) => group.rows.flatMap((node) => node.members);
+  return props.projects
+    .map((group) => ({ group, members: membersOf(group) }))
     .sort(
       (a, b) =>
-        countOf(b.rows, "need") - countOf(a.rows, "need") ||
-        countOf(b.rows, "wait") - countOf(a.rows, "wait") ||
-        Math.max(...b.rows.map((row) => Date.parse(row.signal.at) || 0)) -
-          Math.max(...a.rows.map((row) => Date.parse(row.signal.at) || 0)),
+        countOf(b.members, "need") - countOf(a.members, "need") ||
+        countOf(b.members, "wait") - countOf(a.members, "wait") ||
+        Math.max(...b.members.map((row) => Date.parse(row.signal.at) || 0)) -
+          Math.max(...a.members.map((row) => Date.parse(row.signal.at) || 0)),
     )
-    .map((group) => {
+    .map(({ group, members }) => {
       const id = `project|${group.key}`;
-      const need = countOf(group.rows, "need");
-      const quiet = !need && !countOf(group.rows, "wait");
+      const need = countOf(members, "need");
+      const quiet = !need && !countOf(members, "wait");
       // A filtered project always stays open.
       const folded = !filtering && (folds[id] ?? quiet);
-      const parts = summaryOf(group.rows).slice(0, 2);
-      if (!parts.length) parts.push(`${group.rows.length} phiên`);
+      const parts = summaryOf(members).slice(0, 2);
+      if (!parts.length) parts.push(`${members.length} phiên`);
       return (
         <View key={id}>
           {heading(id, props.projectLabel(group), folded, {
@@ -191,122 +186,4 @@ export function SessionList(props: ListProps) {
         </View>
       );
     });
-}
-
-function SessionRow({ theme, row, tab, narrow, drafts, open, rowRef }: ListProps & { row: Row }) {
-  const c = theme.colors;
-  const meta = metaStyle(c);
-  // The title gives way first; counts and times stay whole.
-  const tail = { ...meta, flexShrink: 0 };
-  const key = row.agent.ref.key;
-  const look = lookOf(row);
-  const byProject = tab === "project";
-  const need = row.group === "need";
-  const draft = drafts.has(key);
-  const name = title(row);
-  const time = relativeTime(row.signal.at);
-  // These sessions sit in "Chờ xem" only because of their waiting items.
-  const forItems =
-    row.group === "wait" &&
-    !row.warning &&
-    !row.signal.finished &&
-    (row.signal.state === "idle" || row.signal.state === "done");
-  const showIcon = byProject || need || row.group === "wait" || row.agent.status === "closed";
-  const end = byProject && !need
-    ? row.group === "wait"
-      ? groupLabels.wait
-      : look.label
-    : row.group === "run"
-      ? ""
-      : time;
-  return (
-    <Pressable
-      ref={(node) => rowRef(key, node as View | null)}
-      role="button"
-      aria-label={[
-        name,
-        look.label,
-        row.project,
-        row.waiting ? `${row.waiting} việc chờ` : "",
-        draft ? "có nháp chưa gửi" : "",
-        row.changed ? "có cập nhật mới" : "",
-        row.error,
-        time,
-      ]
-        .filter(Boolean)
-        .join(", ")}
-      onPress={() => open(row)}
-      style={(state) => ({
-        minHeight: Math.max(34, TARGET),
-        paddingHorizontal: 12,
-        paddingVertical: 6,
-        flexDirection: "row",
-        gap: 8,
-        backgroundColor: hoverOf(state) ? c.surface1 : "transparent",
-      })}
-    >
-      <View style={{ width: 16, height: 20, alignItems: "center", justifyContent: "center" }}>
-        {showIcon &&
-          (row.group === "run" ? (
-            <View
-              style={{
-                width: 9,
-                height: 9,
-                borderRadius: 5,
-                borderWidth: 2,
-                borderColor: c.statusSuccess,
-              }}
-            />
-          ) : (
-            <Icon name={forItems ? "ListTodo" : look.icon} size={15} color={c[look.tone]} />
-          ))}
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <View style={{ minHeight: 20, flexDirection: "row", alignItems: "center", gap: 8 }}>
-          {row.changed && <Dot color={c.statusSuccess} />}
-          <Text
-            numberOfLines={1}
-            style={{
-              flexShrink: 1,
-              flexGrow: byProject || need || narrow ? 1 : 0,
-              fontSize: 14,
-              lineHeight: 20,
-              fontWeight: row.changed ? "700" : "500",
-              color: c.foreground,
-            }}
-          >
-            {name}
-          </Text>
-          {!byProject && !need && !narrow && (
-            <View style={{ flexGrow: 1, flexShrink: 0 }}>
-              <Text numberOfLines={1} style={{ ...meta, maxWidth: 88 }}>
-                {row.project}
-              </Text>
-            </View>
-          )}
-          {!!row.error && <Icon name="CloudOff" size={13} color={c.statusWarning} />}
-          {row.waiting > 0 && (
-            <Text numberOfLines={1} style={{ ...tail, fontWeight: "700", color: c.statusWarning }}>
-              {row.waiting} việc chờ
-            </Text>
-          )}
-          {draft && <Text style={tail}>Nháp</Text>}
-          {!!end && (
-            <Text numberOfLines={1} style={tail}>
-              {end}
-            </Text>
-          )}
-        </View>
-        {need && (
-          <Text
-            numberOfLines={1}
-            style={{ fontSize: 13, lineHeight: 19, color: c.foregroundMuted }}
-          >
-            <Text style={{ fontWeight: "700", color: c[look.tone] }}>{look.reason}</Text>
-            {` · ${previewOf(row)}`}
-          </Text>
-        )}
-      </View>
-    </Pressable>
-  );
 }

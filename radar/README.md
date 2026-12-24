@@ -29,7 +29,17 @@ The **Phiên** tab groups sessions by what they need:
   The first visit marks all loaded sessions as changed.
 - "Nháp" marks a session with an unsent message, and a crossed-out cloud marks one whose host or history cannot be read.
 
+Sessions that agents coordinate form a tree in both tabs:
+
+- A session an agent opened sits under the session that opened it, at any depth, joined by a solid line; Paseo records this link.
+- A session that already existed sits under the session that messaged it last, joined by a dashed line and marked "nhận tin".
+  When two sessions message each other, the one that wrote first stays on top.
+- A branch sits in the group of its most urgent session, and each session appears once, so a group header counts branches while the summary at the top counts sessions.
+- The number at the end of a row counts its child sessions and folds the branch; a folded branch shows "N cần bạn" when hidden sessions need you.
+- A branch shows four child sessions before **Xem thêm**, and never cuts the ones that need you.
+
 The **Theo dự án** tab groups the same sessions by project, projects that need you first, five sessions before **Xem thêm**.
+A branch belongs to the project of its top session, and a child from another project shows its project name; the project dropdown shows only that project's own sessions.
 Projects with nothing to act on or look at start folded, and the selected project of the dropdown always stays open.
 Groups use Paseo project keys, so identically named projects on different hosts stay apart and show their host.
 
@@ -39,6 +49,9 @@ Opening a session acknowledges it and shows its status in words, project and wor
 Statuses Radar only guesses from the agent's last message read "Có thể đang hỏi bạn", "Có thể chưa kiểm thử" or "Có thể đã xong" and stay muted.
 Radar does not infer blockers from prose.
 Progress and the original requests are folded under **Ngữ cảnh**.
+
+**Điều phối** shows the whole branch with the open session highlighted, and the three newest messages between it and other sessions; tap one to go to that session.
+It says so when the session that opened this one is archived or not in Radar.
 
 - **Mở phiên** opens the session in Paseo, where native permission and question requests are answered.
 - **Nhắn** opens the message input when the session can take a message; send with **Gửi** or Ctrl/Cmd+Enter.
@@ -67,6 +80,8 @@ Animations stop when the system's reduce-motion setting is on.
 ## Data and limits
 
 Radar reads the latest 40 projected timeline entries for each session.
+Messages between sessions are found only inside that window, so a messaged session can appear on its own after the panel is reopened; while the panel stays open Radar remembers the senders it has seen.
+Subagents that run inside one session are not sessions and are not shown.
 Only the mounted panel polls: active sessions and permission waits refresh every five seconds, while other sessions refresh every 20 seconds.
 Closed sessions are read once and are not polled.
 Agent status, permission attention, background work and idle activity changes trigger independent refreshes.
@@ -134,12 +149,13 @@ Use plugin reload to apply changes because restarting the daemon interrupts runn
 
 ## Verify
 
-Local tests cover open-item recording, closing, deduplication, scan state and metadata round trips, filtering of Radar's own scan traffic, status classification, permission detection, Paseo-confirmed versus guessed states, cross-host seen-version scoping, session grouping and ordering, short and long goals, project grouping, bot exclusion, and bounded timeline reads.
+Local tests cover open-item recording, closing, deduplication, scan state and metadata round trips, filtering of Radar's own scan traffic, status classification, permission detection, Paseo-confirmed versus guessed states, cross-host seen-version scoping, session grouping and ordering, coordination trees, short and long goals, project grouping, bot exclusion, and bounded timeline reads.
 For live UI verification, use an isolated test daemon with disposable sessions.
 
 - Select Radar and confirm that a newly created session appears without a reload.
 - Switch between **Phiên** and **Theo dự án**, switch the project dropdown between one project and **Tất cả dự án**, and fold and unfold groups.
 - Verify the four groups, **Xem thêm**, empty states, and 320 px, desktop and compact widths in light and dark themes.
+- Ask a disposable session to open another session and to message an existing one, then confirm both appear under it, fold the branch, and move between them from **Điều phối**.
 - Scroll the list, open a session, go back, and confirm the list is at the same place.
 - Confirm that a native permission or question opens the correct session with **Mở phiên** and is handled using Paseo's controls.
 - Press **Nhắn**, type a reply, open another session, and return.
