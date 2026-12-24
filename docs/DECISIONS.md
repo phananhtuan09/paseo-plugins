@@ -25,6 +25,36 @@ Source: Human request, YYYY-MM-DD: <one-line summary>
 
 ## Entries
 
+## Radar V3 monitors existing Paseo sessions
+
+Date: 2026-12-20 · Status: Active
+Source: Human request, 2026-12-20: implement Radar V3 and open it separately on the right while retaining the existing Paseo sidebar. Follow-up feedback requests visible project and workspace context, filters for both, and status badges with icons and colors.
+
+- Decision: Open Radar in a separate panel alongside the chat so workspace navigation stays available.
+- Decision: Radar automatically surfaces existing sessions, including background work, prioritizes questions, permission requests and blockers, and keeps idle sessions with uncertain outcomes separate from agent completion reports.
+- Decision: Exclude Paseo Bot sessions and projects from Radar.
+  List projects with at least one non-bot workspace and show all other unarchived sessions regardless of activity.
+- Decision: Show each session’s project and workspace, allow narrowing by both (since 2026-12-21: a project-grouped list with a project dropdown), and display the Paseo agent status in Vietnamese.
+  Group idle and closed under Đang nghỉ for display only.
+  Follow-up (2026-12-20, PR #14 QC): closed sessions show a distinct `Đã đóng` badge instead, because grouping made closed sessions indistinguishable from idle ones in the list.
+  Show questions, pending permissions, blockers and verification gaps as separate badges.
+  Follow-up (Human request, 2026-12-21): cards show only decision-relevant information, so the separate badges become one labeled attention line naming the most urgent kind, followed by the agent's proposed next step and one contextual primary action; secondary context is folded.
+  Follow-up (Human request, 2026-12-21, after the spec check): cards no longer carry a proposed next step or contextual actions; every card has only **Mở phiên** (primary, opens the session) and **Nhắn** (secondary, inline quick chat when the session accepts messages).
+  Follow-up (Human request, 2026-12-21): only states confirmed by Paseo (status, native questions and permissions, recorded errors, unread finished turns, todos and tool failures) get prominent color and animation (since the report removal on 2026-12-21, Paseo alone confirms states); guesses from the agent's prose appear only as muted "Có thể…" hints, and blockers are no longer inferred from prose.
+- Decision: Catch Me Up remembers acknowledged session versions, Session Memory presents observed goals and progress, and Work Radar and Next Best Action use available evidence and respect warning dismissal for each session version.
+  Follow-up (Human request, 2026-12-21, after the spec check): warning dismissal (**Bỏ qua**) and prepared reply or action drafts (Smart Actions) are removed; warnings clear only when the evidence changes.
+  Changed cards show the status change, such as "Đang chạy → Đang nghỉ", next to the update dot.
+- Decision: The user explicitly confirms session-specific reply and action drafts, with a fresh session check before sending. Native permission and provider question requests use Paseo's own controls.
+  Follow-up (Human request, 2026-12-21, after a UX critique): pressing **Gửi** in the inline composer is the explicit confirmation; the separate confirm step is removed, and the fresh session check before sending stays.
+- Decision (Human request, 2026-12-24, approving `docs/mockups/radar/index.html`): Radar has two layers, a compact list and a session detail that replaces it, instead of cards that expand in place.
+  The list has two tabs, **Phiên** and **Theo dự án**, and a project dropdown with **Tất cả dự án**, with no text search; the view starts with all projects.
+- Decision (same request): The list shows every status in four groups: **Cần bạn** (the agent is stopped until the user acts), **Chờ xem** (stopped, look when free), **Đang chạy** and **Đang nghỉ** (folded).
+  Only **Cần bạn** rows take two lines; guesses appear in words only in the detail.
+  **Cần bạn** lists the oldest request first, which replaces the separate **Nên làm tiếp** recommendation.
+  A dot marks changed sessions, and opening a session acknowledges it.
+- Why: Reduce the time and tokens spent supervising parallel agents while preserving direct conversations with each agent.
+- Constraints: No manual task registration, supervisor, automatic dispatch, separate web dashboard, continuous LLM calls, or fabricated progress.
+
 ## Chief contracts match criteria by number
 
 Date: 2026-12-07 · Status: Active
@@ -118,3 +148,31 @@ Source: Human request, 2026-11-04: the project is a collection of Paseo plugins,
 - Decision: Each plugin has a `README.md` with daemon install instructions, kept in sync with its behavior and `requirements.paseo`; `OVERVIEW.md` exists only for registry-listed plugins.
 - Why: An agent must be able to find, typecheck, and install any one plugin without extra context.
 - Constraints: Applies to plugin directories only, not to `AGENTS.md`, `docs/`, `.claude/`, or `.ai-workflow/`. Dependencies are duplicated per plugin so plugins install and update independently.
+
+## Radar tracks open items that agents record
+
+Date: 2026-12-21 · Status: Active
+Source: Human request, 2026-12-21: track unfinished work that is easy to forget across parallel sessions (suggested follow-ups, unverified or blocked work, items skipped for something more urgent) without guessing from text; build both the automatic recording and a manual review button, and approve the interactive mockup.
+
+- Decision: Radar adds a daemon part that gives every non-bot interactive session the `radar_open_items` agent tool and a system-prompt instruction to record unfinished work and close it when done; items are stored in the agent's metadata.
+- Decision: Each item has a kind (Chưa làm, Bị chặn, Chưa kiểm chứng, Agent đề xuất, Chờ bạn chốt), a one-line title, and a full detail the agent writes, because forcing short reports would make them hard to understand.
+- Decision: **Giao** adds items as lines in the chat draft and supports picking several items or all of them; sending marks them as given. **Đóng** acts only in Radar and sends nothing to the agent; items the agent completes close themselves.
+- Decision: **Rà việc treo** asks the agent to review the whole session and record items with the tool, and lists the items the user closed so they are not added again.
+- Decision (Human request, 2026-12-24, approving `docs/mockups/radar/index.html`): Open items are read in the session detail, split by filters, with multi-select across filters.
+  List rows show only "N việc chờ", the open items that wait on the user (Chờ bạn chốt, Bị chặn) and are not given yet; an idle session with such items moves to **Chờ xem**.
+  This replaces the item previews on cards and the cross-session **Việc còn treo** section.
+- Why: Text heuristics miss or misread unfinished work; the agent has the full session context.
+- Constraints: Only sessions opened after Radar loads, on hosts running Radar, with providers that accept plugin tools get the tool; recording depends on the agent following the instruction.
+
+## Radar uses one agent report request per session
+
+Date: 2026-12-20 · Status: Retired 2026-12-21
+Retired by: Human request, 2026-12-21, after the spec check: remove the agent report feature completely; Radar makes no model calls and relies only on Paseo session evidence.
+Source: Human request, 2026-12-20: approve one shared “Hỏi agent” button for all six Radar features for each session.
+
+- Decision: Radar may ask the original session agent for a concise Vietnamese report of user requests, progress with evidence, remaining work, decisions or blockers, recent changes since the prior checkpoint when known, and a reasoned next step.
+  The user reviews and edits the request and explicitly confirms before sending.
+  Follow-up (Human request, 2026-12-21): pressing the report action now sends the standard request in one tap with the prompt hidden; editing first is optional through **Tùy chỉnh yêu cầu báo cáo**, and the row shows a waiting state.
+- Decision: Per the user's follow-up on 2026-12-20, apply the latest relevant reply directly to the inbox, change summary, session memory, suggested drafts, warnings and next action.
+  Keep the source report available on demand and fall back to session evidence when it becomes stale.
+- Constraints: Never execute tasks or approve permissions from the report; preserve native Paseo permission handling and keep the action targeted to the selected host and session.
