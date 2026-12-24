@@ -8,6 +8,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { readTimeline, type Timeline } from "./radar";
+import { mergePeers, type Peer } from "./tree";
 
 export interface Session {
   agent: PluginAgentSnapshot;
@@ -15,6 +16,8 @@ export interface Session {
   project: string;
   projectKey: string;
   data?: Timeline;
+  // Sessions that messaged this one, kept while the panel is open.
+  peers: Peer[];
   loading: boolean;
   error: string;
 }
@@ -96,13 +99,16 @@ function SessionReader({
       : "";
   const data = error ? undefined : query.data;
   const loading = online && query.isPending;
+  const peers = useRef<Peer[]>([]);
   useEffect(() => {
+    if (data) peers.current = mergePeers(peers.current, data.entries, agent.ref.hostId);
     publish(agent.ref.key, {
       agent,
       workspace: name,
       project,
       projectKey,
       data,
+      peers: peers.current,
       error,
       loading,
     });

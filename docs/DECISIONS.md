@@ -52,6 +52,10 @@ Source: Human request, 2026-12-20: implement Radar V3 and open it separately on 
   Only **Cần bạn** rows take two lines; guesses appear in words only in the detail.
   **Cần bạn** lists the oldest request first, which replaces the separate **Nên làm tiếp** recommendation.
   A dot marks changed sessions, and opening a session acknowledges it.
+- Decision (Human request, 2026-12-24, approving `docs/mockups/radar/cay-dieu-phoi.html`): Sessions that agents coordinate show as a tree in the list and in the detail.
+  A session sits under the one that opened it (solid line); a session that already existed sits under the one that messaged it last (dashed line, "nhận tin").
+  A branch sits in the group of its most urgent session, and each session appears once.
+  Links come only from Paseo's own records, never from the text.
 - Why: Reduce the time and tokens spent supervising parallel agents while preserving direct conversations with each agent.
 - Constraints: No manual task registration, supervisor, automatic dispatch, separate web dashboard, continuous LLM calls, or fabricated progress.
 

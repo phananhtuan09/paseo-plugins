@@ -39,6 +39,7 @@ import {
 import { title, type Row } from "./rows";
 import { groupByProject, isBotSession, type ProjectGroup } from "./scope";
 import { SessionWatcher, type Session } from "./session";
+import { buildForest, findNode } from "./tree";
 import { Button, Dot, hoverOf, metaStyle, TARGET } from "./ui";
 
 const omit = <T,>(record: Record<string, T>, key: string) => {
@@ -137,6 +138,28 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
   }, [projectMissing]);
   const filtering = projectKey !== null;
   const rows = filtering ? allRows.filter((row) => row.projectKey === projectKey) : allRows;
+  const forest = useMemo(() => buildForest(allRows), [allRows]);
+  // A project filter shows only that project's sessions, so its branches are built without the rest.
+  const shown = useMemo(
+    () =>
+      projectKey === null
+        ? forest
+        : buildForest(allRows.filter((row) => row.projectKey === projectKey)),
+    [forest, allRows, projectKey],
+  );
+  // A branch belongs to the project of its top session.
+  const branchProjects = useMemo(
+    () =>
+      groupByProject(
+        shown.map((node) => ({
+          node,
+          agent: node.row.agent,
+          project: node.row.project,
+          projectKey: node.row.projectKey,
+        })),
+      ).map((group) => ({ ...group, rows: group.rows.map((item) => item.node) })),
+    [shown],
+  );
   const changes = rows.filter((row) => row.changed);
   const loading = allRows.length < refs.length || allRows.some((row) => row.loading);
   const current = selected && allRows.find((row) => row.agent.ref.key === selected.key);
@@ -163,7 +186,7 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
   }, [currentKey]);
 
   // Equally named projects on different hosts show their host.
-  function projectLabel(group: Pick<ProjectGroup<Row>, "label" | "hostId">) {
+  function projectLabel(group: Pick<ProjectGroup<unknown>, "label" | "hostId">) {
     if (projects.filter((item) => item.label === group.label).length < 2) return group.label;
     const host = hosts.find((item) => item.serverId === group.hostId)?.label || group.hostId;
     return `${group.label} · ${host}`;
@@ -200,7 +223,9 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
           : "",
     });
     setMenu(false);
-    void markSeen([row]);
+    setComposing(null);
+    // Moving on from another session: what arrived there meanwhile has been seen too.
+    void markSeen(current ? [current, row] : [row]);
   }
 
   function back(row: Row) {
@@ -350,11 +375,20 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
     }
   }
 
+  const folding = {
+    folds,
+    setFold: (key: string, folded: boolean) =>
+      setFolds((previous) => ({ ...previous, [key]: folded })),
+    expanded,
+    setExpanded: (key: string, on: boolean) =>
+      setExpanded((previous) => ({ ...previous, [key]: on })),
+  };
+
   const selectedProject = projects.find((group) => group.key === projectKey);
   const projectName = selectedProject ? projectLabel(selectedProject) : "Tất cả dự án";
   const tabs = [
     { id: "session" as const, label: "Phiên", count: rows.length },
-    { id: "project" as const, label: "Theo dự án", count: filtering ? 1 : projects.length },
+    { id: "project" as const, label: "Theo dự án", count: branchProjects.length },
   ];
 
   const settingsNotice = (
@@ -543,6 +577,10 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
           row={current}
           narrow={narrow}
           change={selected.change}
+          node={findNode(forest, current)}
+          rows={allRows}
+          openRow={openRow}
+          {...folding}
           backRef={backRef}
           inputRef={inputRef}
           draft={drafts[currentKey]}
@@ -627,17 +665,15 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
             {settingsNotice}
             <SessionList
               theme={theme}
-              rows={rows}
+              forest={shown}
+              projects={branchProjects}
               tab={tab}
               narrow={narrow}
               filtering={filtering}
               drafts={
                 new Set(Object.values(drafts).flatMap((item) => (item.text.trim() ? [item.key] : [])))
               }
-              folds={folds}
-              setFold={(key, folded) => setFolds((previous) => ({ ...previous, [key]: folded }))}
-              expanded={expanded}
-              setExpanded={(key, on) => setExpanded((previous) => ({ ...previous, [key]: on }))}
+              {...folding}
               projectLabel={projectLabel}
               open={openRow}
               rowRef={rowRef}

@@ -7,8 +7,10 @@ import {
   type ItemKind,
   type OpenItem,
 } from "../shared/open-items.ts";
-import { stripRemoteImages } from "./radar";
+import { Branch, type BranchProps } from "./branch";
+import { previewText, stripRemoteImages } from "./radar";
 import { blockedReason, lookOf, readingOf, title, type Row } from "./rows";
+import type { Node, Peer } from "./tree";
 import {
   bodyStyle,
   Bubble,
@@ -62,12 +64,17 @@ function scanNote(row: Row, failed: boolean) {
   return !ago || ago === "vừa xong" ? "Danh sách vừa cập nhật" : `Cập nhật ${ago} trước`;
 }
 
-export interface DetailProps {
+export interface DetailProps
+  extends Pick<BranchProps, "folds" | "setFold" | "expanded" | "setExpanded"> {
   theme: Theme;
   row: Row;
   narrow: boolean;
   // What changed since the user last looked, captured when the session was opened.
   change: string;
+  // Where this session sits among the ones agents opened or messaged.
+  node: Node<Row> | null;
+  rows: readonly Row[];
+  openRow: (row: Row) => void;
   backRef: RefObject<NativeView | null>;
   inputRef: RefObject<TextInput | null>;
   draft?: Draft;
@@ -330,53 +337,56 @@ export function SessionDetail(props: DetailProps) {
         contentContainerStyle={{ paddingBottom: 12 }}
         stickyHeaderIndices={active ? [1] : undefined}
       >
-        <View style={{ paddingHorizontal: 12, paddingTop: 10, paddingBottom: 6, gap: 8 }}>
-          <Bubble theme={theme} label={look.heading} text={reading} />
-          {!!hint && <Text style={meta}>{hint}</Text>}
-          {!!row.error && (
-            <Text selectable role="alert" style={{ ...meta, color: c.statusWarning }}>
-              {row.error}
-            </Text>
-          )}
-          <Pressable
-            role="button"
-            aria-expanded={contextOpen}
-            onPress={() => setContextOpen(!contextOpen)}
-            style={(state) => ({
-              alignSelf: "flex-start",
-              minHeight: TARGET,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 6,
-              paddingRight: 8,
-              borderRadius: 6,
-              backgroundColor: hoverOf(state) ? c.surface1 : "transparent",
-            })}
-          >
-            <Icon
-              name={contextOpen ? "ChevronDown" : "ChevronRight"}
-              size={14}
-              color={c.foregroundMuted}
-            />
-            <Text style={meta}>
-              <Text style={{ fontWeight: "600" }}>Ngữ cảnh</Text> · tiến độ, yêu cầu
-            </Text>
-          </Pressable>
-          {contextOpen && (
-            <>
-              <Bubble
-                mine
-                theme={theme}
-                label="Yêu cầu"
-                text={row.data?.details.goal || "Chưa thấy yêu cầu trong lịch sử gần đây."}
+        <View>
+          <View style={{ paddingHorizontal: 12, paddingTop: 10, paddingBottom: 6, gap: 8 }}>
+            <Bubble theme={theme} label={look.heading} text={reading} />
+            {!!hint && <Text style={meta}>{hint}</Text>}
+            {!!row.error && (
+              <Text selectable role="alert" style={{ ...meta, color: c.statusWarning }}>
+                {row.error}
+              </Text>
+            )}
+            <Pressable
+              role="button"
+              aria-expanded={contextOpen}
+              onPress={() => setContextOpen(!contextOpen)}
+              style={(state) => ({
+                alignSelf: "flex-start",
+                minHeight: TARGET,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 6,
+                paddingRight: 8,
+                borderRadius: 6,
+                backgroundColor: hoverOf(state) ? c.surface1 : "transparent",
+              })}
+            >
+              <Icon
+                name={contextOpen ? "ChevronDown" : "ChevronRight"}
+                size={14}
+                color={c.foregroundMuted}
               />
-              {progress === reading ? (
-                <Text style={meta}>Tiến độ mới nhất là nội dung ở trên.</Text>
-              ) : (
-                <Bubble theme={theme} label="Tiến độ" text={progress} />
-              )}
-            </>
-          )}
+              <Text style={meta}>
+                <Text style={{ fontWeight: "600" }}>Ngữ cảnh</Text> · tiến độ, yêu cầu
+              </Text>
+            </Pressable>
+            {contextOpen && (
+              <>
+                <Bubble
+                  mine
+                  theme={theme}
+                  label="Yêu cầu"
+                  text={row.data?.details.goal || "Chưa thấy yêu cầu trong lịch sử gần đây."}
+                />
+                {progress === reading ? (
+                  <Text style={meta}>Tiến độ mới nhất là nội dung ở trên.</Text>
+                ) : (
+                  <Bubble theme={theme} label="Tiến độ" text={progress} />
+                )}
+              </>
+            )}
+          </View>
+          <Coordination {...props} />
         </View>
         <View>
           {!!active && (
@@ -516,6 +526,115 @@ export function SessionDetail(props: DetailProps) {
     </View>
   );
 }
+
+const MESSAGES = 3;
+
+// The branch this session belongs to, and the last messages between it and other sessions.
+function Coordination(props: DetailProps) {
+  const { theme, row, rows, node } = props;
+  const c = theme.colors;
+  const meta = metaStyle(c);
+  const { ref, parentAgent } = row.agent;
+  const find = (id: string, hostId: string) =>
+    rows.find((item) => item.agent.ref.id === id && item.agent.ref.hostId === hostId);
+  const orphan = !!parentAgent && !find(parentAgent.id, parentAgent.hostId);
+  let root = node;
+  while (root?.parent) root = root.parent;
+
+  const messages: { key: string; label: string; name: string; other?: Row; peer: Peer }[] = [
+    ...row.peers.map((peer) => {
+      const other = find(peer.id, peer.hostId);
+      return {
+        key: `from|${peer.hostId}|${peer.id}`,
+        label: "Nhận từ",
+        name: other ? title(other) : peer.title || "phiên không có trong Radar",
+        other,
+        peer,
+      };
+    }),
+    ...rows.flatMap((other) =>
+      other.peers
+        .filter((peer) => peer.id === ref.id && peer.hostId === ref.hostId)
+        .map((peer) => ({
+          key: `to|${other.agent.ref.key}`,
+          label: "Gửi đến",
+          name: title(other),
+          other,
+          peer,
+        })),
+    ),
+  ]
+    .sort((a, b) => b.peer.at.localeCompare(a.peer.at))
+    .slice(0, MESSAGES);
+  const tree = root && root.children.length > 0 ? root : null;
+  if (!tree && !orphan && !messages.length) return null;
+
+  const heading = (text: string) => (
+    <Text
+      role="heading"
+      aria-level={3}
+      style={{ ...meta, fontWeight: "600", paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4 }}
+    >
+      {text}
+    </Text>
+  );
+  return (
+    <View style={{ paddingBottom: 6 }}>
+      {(!!tree || orphan) && heading(tree ? `Điều phối · ${tree.members.length} phiên` : "Điều phối")}
+      {orphan && (
+        <Text style={{ ...meta, paddingHorizontal: 12, paddingBottom: 4 }}>
+          Được mở từ một phiên đã lưu trữ hoặc không có trong Radar.
+        </Text>
+      )}
+      {!!tree && (
+        <Branch
+          theme={theme}
+          node={tree}
+          place="detail"
+          tab="session"
+          narrow={props.narrow}
+          drafts={noDrafts}
+          current={ref.key}
+          folds={props.folds}
+          setFold={props.setFold}
+          expanded={props.expanded}
+          setExpanded={props.setExpanded}
+          open={props.openRow}
+        />
+      )}
+      {messages.length > 0 && heading("Tin nhắn giữa các phiên")}
+      {messages.map(({ key, label, name, other, peer }) => (
+        <Pressable
+          key={key}
+          role={other ? "button" : undefined}
+          disabled={!other}
+          onPress={() => other && props.openRow(other)}
+          style={(state) => ({
+            minHeight: TARGET,
+            paddingHorizontal: 12,
+            paddingVertical: 6,
+            backgroundColor: other && hoverOf(state) ? c.surface1 : "transparent",
+          })}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <Text style={{ ...meta, flexShrink: 0 }}>{label}</Text>
+            <Text
+              numberOfLines={1}
+              style={{ ...bodyStyle(c), flex: 1, minWidth: 0, fontWeight: "600" }}
+            >
+              {name}
+            </Text>
+            <Text style={{ ...meta, flexShrink: 0 }}>{relativeTime(peer.at)}</Text>
+          </View>
+          <Text numberOfLines={2} style={{ ...bodyStyle(c), color: c.foregroundMuted }}>
+            {previewText(peer.text).slice(0, 300)}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+const noDrafts: ReadonlySet<string> = new Set();
 
 // Stays outside the scroll area, so the action is in reach however long the list is.
 function Dock(props: DetailProps) {

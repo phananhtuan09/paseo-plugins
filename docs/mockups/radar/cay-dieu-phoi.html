@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radar · Cây điều phối</title>
+<style>
+:root{--w:420px}
+body{--s0:#181B1A;--s1:#1E2120;--s2:#272A29;--fg:#fafafa;--muted:#A1A5A4;--border:#2b3230;--line:#525a57;--accent:#20744A;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--page:#0f1110;
+margin:0;background:var(--page);color:var(--fg);font:14px/20px "DejaVu Sans",Ubuntu,system-ui,sans-serif}
+body.light{--s0:#fff;--s1:#f6f6f7;--s2:#efeff1;--fg:#1a1a1e;--muted:#63636b;--border:#e4e4e7;--line:#a9a9b2;--ok:#15803d;--warn:#955c05;--bad:#c81e1e;--page:#e9e9ec}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ok);outline-offset:-2px;border-radius:6px}
+header.pg{padding:24px 24px 8px;max-width:900px}h1{font-size:22px;line-height:30px;margin:0 0 6px}header.pg p{margin:0;color:var(--muted)}
+.ctl{display:flex;flex-wrap:wrap;gap:16px;margin-top:14px}.ctl div{display:flex;gap:4px}
+.ctl button{padding:6px 12px;border-radius:6px;background:var(--s2)}.ctl [aria-pressed=true]{background:var(--fg);color:var(--s0);font-weight:700}
+main{display:flex;flex-wrap:wrap;gap:32px 28px;padding:20px 24px 60px;align-items:flex-start}
+figure{margin:0;width:min(var(--w),calc(100vw - 48px))}figcaption{min-height:84px;color:var(--muted);margin-bottom:10px;font-size:13px}figcaption b{display:block;color:var(--fg);font-size:14px}
+.panel{background:var(--s0);border:1px solid var(--border);height:720px;display:flex;flex-direction:column;overflow:hidden;container-type:inline-size}
+.head{border-bottom:1px solid var(--border);padding-top:12px}.pad{padding:0 12px}.pt{font-size:16px;font-weight:700}
+.meta{font-size:12px;line-height:16px;color:var(--muted)}.warn{color:var(--warn)}
+.tabs{display:flex;margin-top:8px}.tabs button{flex:1;min-height:40px;text-align:center;color:var(--muted);border-bottom:2px solid transparent;font-size:13px}.tabs [aria-selected=true]{color:var(--fg);font-weight:700;border-color:var(--ok)}
+.sc{overflow:auto;flex:1;padding-bottom:12px}
+.gh{display:flex;width:100%;box-sizing:border-box;align-items:center;gap:8px;min-height:36px;padding:4px 12px 0;font-size:13px;font-weight:700}.gh .meta{font-weight:400}
+.r{display:flex;padding:0 6px 0 12px}.r:hover{background:var(--s1)}
+.gd{width:20px;flex:none;position:relative}
+.gd.v::before,.gd.t::before,.gd.l::before{content:"";position:absolute;left:7px;top:0;bottom:0;border-left:1.5px solid var(--line)}
+.gd.l::before{bottom:auto;height:17px}
+.gd.t::after,.gd.l::after{content:"";position:absolute;left:7px;top:16px;width:10px;border-top:1.5px solid var(--line)}
+.gd.m::before{border-left-style:dashed}.gd.m::after{border-top-style:dashed}
+.main{flex:1;min-width:0;display:flex;gap:8px;padding:7px 0;min-height:20px}
+.ic{width:16px;height:20px;flex:none;display:grid;place-items:center;position:relative}
+.stem::after{content:"";position:absolute;left:7px;top:20px;bottom:-60px;border-left:1.5px solid var(--line)}
+.main:has(.stem){overflow:clip}
+.bd{flex:1;min-width:0}.l1{display:flex;align-items:center;gap:8px}.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ti{font-weight:500}.new{font-weight:700}.dot{width:7px;height:7px;border-radius:4px;background:var(--ok);flex:none}
+.pj{flex:0 1 auto;max-width:88px;flex-shrink:0}.sp{flex:1}.nw{white-space:nowrap;flex:none}
+.l2{font-size:13px;line-height:19px;color:var(--muted)}
+.ring{width:9px;height:9px;box-sizing:border-box;border:2px solid var(--ok);border-radius:50%}
+.tg{align-self:flex-start;flex:none;margin:4px 0 0 4px;min-width:32px;height:26px;padding:0 6px;border-radius:6px;display:flex;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--muted)}.tg:hover{background:var(--s2)}.tg.w{color:var(--warn);font-weight:700}
+.nt{width:6px;flex:none}
+.more{color:var(--muted);font-size:13px;padding:7px 0}
+@container (max-width:380px){.pj{display:none}.gd{width:16px}}
+.spin{animation:s 1.4s linear infinite}@keyframes s{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.dh{display:flex;gap:4px;padding:0 12px 10px}.bk{width:32px;height:32px;margin:-5px 0 0 -8px;display:grid;place-items:center;flex:none}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:6px;background:var(--s2);font-size:13px}.pri{background:var(--accent);color:#fff;font-weight:600}
+.bub{background:var(--s2);border-radius:4px 16px 16px;padding:8px 12px;margin:4px 0 0;max-width:92%;box-sizing:border-box}
+.sec{font-size:12px;font-weight:700;color:var(--muted);padding:14px 12px 4px}
+.cur{background:color-mix(in srgb,var(--accent) 26%,transparent)}.cur:hover{background:color-mix(in srgb,var(--accent) 26%,transparent)}
+.msg{display:block;width:100%;box-sizing:border-box;padding:7px 12px;font-size:13px;line-height:19px}.msg:hover{background:var(--s1)}
+.lg{max-width:900px;padding:0 24px 60px}.lg h2{font-size:17px;margin:0 0 8px}.lg table{border-collapse:collapse;width:100%}.lg td{border-top:1px solid var(--border);padding:9px 14px 9px 0;vertical-align:top}.lg td:first-child{width:38%;font-weight:600}
+</style></head><body>
+<header class="pg"><h1>Radar: cây điều phối</h1><p>Phiên con nằm ngay dưới phiên đã mở nó. Bấm vào một phiên để xem chi tiết, bấm số ở cuối dòng để gập nhánh.</p>
+<div class="ctl"><div id="theme"><button data-v="" aria-pressed="true">Tối</button><button data-v="light" aria-pressed="false">Sáng</button></div><div id="width"><button data-v="320" aria-pressed="false">320</button><button data-v="420" aria-pressed="true">420</button><button data-v="560" aria-pressed="false">560</button></div></div></header>
+<main id="m"></main>
+<section class="lg"><h2>Quy tắc của cây</h2><table>
+<tr><td>Cả nhánh nằm ở nhóm nào?</td><td>Nhóm của phiên gấp nhất trong nhánh. Một phiên con xin quyền kéo cả nhánh lên Cần bạn. Mỗi phiên chỉ hiện một lần.</td></tr>
+<tr><td>Nét liền</td><td>Phiên trên đã mở phiên dưới. Paseo lưu quan hệ này nên luôn còn.</td></tr>
+<tr><td>Nét đứt và "nhận tin"</td><td>Phiên có sẵn, được phiên trên nhắn việc. Chỉ thấy khi tin còn trong 40 mục gần nhất, hết thì phiên tách ra đứng riêng.</td></tr>
+<tr><td>Nhiều phiên cùng nhắn một phiên</td><td>Phiên nằm dưới phiên nhắn gần nhất. Chi tiết liệt kê đủ các tin.</td></tr>
+<tr><td>Phiên cha đã lưu trữ</td><td>Phiên con đứng riêng ở lớp ngoài, chi tiết ghi "từ phiên đã lưu trữ".</td></tr>
+<tr><td>Nhánh có nhiều phiên con</td><td>Hiện phiên cần bạn và chờ xem trước, tối đa 4 phiên, rồi "Xem thêm".</td></tr></table></section>
+<script>
+const PA={ask:'<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',perm:'<path d="M20 13c0 5-3.5 7.5-8 9-4.500-1.500-8-4-8-9V6l8-3 8 3zM12 8v4M12 16h.01"/>',bad:'<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>',done:'<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',rest:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/>',list:'<path d="M13 5h8M13 12h8M13 19h8M3 17l2 2 4-4M3 7l2 2 4-4"/>',load:'<path d="M21 12a9 9 0 1 1-6.200-8.600"/>',d:'<path d="m6 9 6 6 6-6"/>',rt:'<path d="m9 6 6 6-6 6"/>',lf:'<path d="m15 6-6 6 6 6"/>',open:'<path d="M15 3h6v6M10 14 21 3M18 13v8H3V6h8"/>',msg:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',folder:'<path d="M3 5h6l2 3h10v12H3z"/>'};
+const I=(n,s=15,c='')=>`<svg class="${c}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PA[n]}</svg>`;
+const ST={perm:['need','perm','--warn','Xin quyền','Chờ bạn cấp quyền'],ask:['need','ask','--warn','Đang hỏi','Đang hỏi bạn'],bad:['need','bad','--bad','Lỗi','Lỗi'],done:['wait','done','--ok','','Xong · chờ bạn xem'],list:['wait','list','--muted','','Đang nghỉ'],run:['run','load','--ok','','Đang chạy'],rest:['rest','rest','--muted','','Đang nghỉ']};
+const G={need:'Cần bạn',wait:'Chờ xem',run:'Đang chạy',rest:'Đang nghỉ'},O=Object.keys(G);
+const S=(k,t,p,s,at,o={})=>({k,t,p,s,at,m:o.m||'Đang đọc mã nguồn liên quan.',n:o.n,c:o.c||[],via:o.via,u:o.u,w:o.w||'Làm phần được giao và báo lại kết quả.'});
+const T=[
+S('a','Phát hành cổng khách hàng 2.0','cong-khach-hang','run','1 phút',{u:1,n:2,m:'Đang chờ ba phiên con báo kết quả.',c:[
+ S('a1','Chuyển dữ liệu khách hàng cũ','cong-khach-hang','perm','4 phút',{u:1,m:'Chạy lệnh db:migrate trên staging',w:'Chuyển 40.000 khách hàng từ hệ thống cũ, chạy thử trên staging trước.'}),
+ S('a2','Viết lại màn đăng nhập','cong-khach-hang','done','9 phút',{u:1,m:'Đã xong màn đăng nhập mới, 18 test đạt.',c:[S('a21','Kiểm tra màn đăng nhập trên 3 trình duyệt','cong-khach-hang','rest','12 phút',{m:'Cả ba trình duyệt đều đạt.'})]}),
+ S('a3','Gửi email báo khách nâng cấp','thong-bao','run','1 phút'),
+ S('a4','Chạy bộ kiểm thử E2E','cong-cu-noi-bo','run','2 phút',{via:1,w:'Chạy lại E2E khi nhánh đăng nhập đã gộp.'})]}),
+S('b','Dọn log cũ','cong-cu-noi-bo','ask','30 phút',{m:'Giữ log 30 hay 90 ngày?'}),
+S('c','Nâng cấp thư viện cho 9 dịch vụ','thanh-toan','done','15 phút',{u:1,m:'Đã giao việc cho 9 phiên, 6 phiên xong.',c:['Dịch vụ thanh toán','Dịch vụ hóa đơn','Dịch vụ đối soát','Dịch vụ hoàn tiền','Cổng quản trị','Dịch vụ báo cáo','Dịch vụ thông báo','Dịch vụ kho','Dịch vụ giao hàng'].map((x,i)=>S('c'+i,'Nâng cấp: '+x,'thanh-toan',i<2?'done':i<4?'run':'rest',`${i*3+4} phút`,{m:'Đã nâng cấp, test đạt.',n:i===1?1:0}))}),
+S('d','Viết tài liệu cài đặt','kho-tai-lieu','list','1 giờ',{n:2,m:'Tạm dừng ở đây.'}),
+S('e','Thêm trang so sánh sản phẩm','website','run','1 phút'),S('f','Nén ảnh khi tải lên','website','run','1 phút',{u:1}),
+S('g','Sửa liên kết hỏng','website','rest','3 giờ',{m:'Không còn liên kết hỏng.'})];
+const flat=(l,p=null,o=[])=>{l.forEach(x=>{x.pa=p;o.push(x);flat(x.c,x,o)});return o},ALL=flat(T),grp=x=>ST[x.s][0],sub=x=>flat([x],x.pa),rank=x=>Math.min(...sub(x).map(y=>O.indexOf(grp(y))));flat(T);
+const cnt=(l,g)=>l.filter(x=>grp(x)===g).length;
+class Pn{constructor(el,o){this.el=el;this.fold={'g|rest':1};this.full={};this.tab='s';this.open=null;Object.assign(this,o);this.fold={'g|rest':1,...o.fold};el.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const v=b.dataset.v,a=b.dataset.a;if(a==='f')this.fold[v]=!this.fold[v];if(a==='full')this.full[v]=!this.full[v];if(a==='tab')this.tab=v;if(a==='open')this.open=v||null;this.draw(a==='open')};this.draw()}
+ ico(x,s){return x.s==='run'?'<span class="ring"></span>':`<span style="color:var(${ST[x.s][2]});display:grid">${I(ST[x.s][1],s)}</span>`}
+ row(x,g,last,root,det){const kids=x.c,k=(det?'t|':'f|')+x.k,f=this.fold[k],need=ST[x.s][3],nk=kids.length&&f?cnt(sub(x).slice(1),'need'):0,dif=!x.pa||root||x.pa.p!==x.p;
+  const gs=g.map(v=>`<span class="gd ${v?'v':''}"></span>`).join('')+(root?'':`<span class="gd ${last?'l':'t'} ${x.via?'m':''}"></span>`);
+  let h=`<div class="r ${det&&x.k===this.open?'cur':''}">${gs}<button class="main" data-a="open" data-v="${x.k}" aria-label="${x.t}, ${ST[x.s][4]}${x.pa?`, ${x.via?'nhận tin từ':'phiên con của'} ${x.pa.t}`:''}"><span class="ic ${kids.length&&!f?'stem':''}">${this.ico(x)}</span><span class="bd"><span class="l1">${x.u&&!det?'<span class="dot"></span>':''}<span class="cut ti ${x.u&&!det?'new':''}">${x.t}</span>${x.via?'<span class="meta nw">nhận tin</span>':''}${!nk&&(dif&&!det&&this.tab==='s'||(!root&&dif))?`<span class="meta cut pj">${x.p}</span>`:''}<span class="sp"></span>${x.n&&!det&&!nk?`<span class="meta nw warn"><b>${x.n} việc chờ</b></span>`:''}${need||x.s==='run'||det&&0?(need&&!det?`<span class="meta nw">${x.at}</span>`:''):`<span class="meta nw">${x.at}</span>`}</span>${need?`<span class="l2 cut" style="display:block"><b style="color:var(${ST[x.s][2]})">${need}</b> · ${x.m}</span>`:''}</span></button>${kids.length?`<button class="tg ${nk?'w':''}" data-a="f" data-v="${k}" aria-expanded="${!f}" aria-label="${kids.length} phiên con của ${x.t}">${nk?nk+' cần bạn':kids.length}${I(f?'rt':'d',13)}</button>`:'<span class="nt"></span>'}</div>`;
+  if(kids.length&&!f){const all=[...kids].sort((a,b)=>rank(a)-rank(b)),fu=this.full[k],cut=all.length>5,l=cut&&!fu?all.slice(0,4):all,ng=root?g:[...g,!last];
+   h+=l.map((y,i)=>this.row(y,ng,!cut&&i===l.length-1,false,det)).join('');if(cut)h+=`<div class="r">${ng.map(v=>`<span class="gd ${v?'v':''}"></span>`).join('')}<span class="gd l"></span><button class="more" data-a="full" data-v="${k}">${fu?'Thu gọn':`Xem thêm ${all.length-4} phiên con`}</button></div>`}
+  return h}
+ list(){if(this.tab==='s')return O.map((g,i)=>{const l=T.filter(x=>rank(x)===i);if(!l.length)return'';const f=this.fold['g|'+g];return `<button class="gh" data-a="f" data-v="g|${g}" aria-expanded="${!f}">${g==='run'?`<span style="color:var(--ok);display:grid">${I('load',14,'spin')}</span>`:''}<span>${G[g]}</span><span class="meta sp">${l.length}</span>${I(f?'rt':'d',14)}</button>${f?'':l.map(x=>this.row(x,[],1,true)).join('')}`}).join('');
+  const m={};T.forEach(x=>(m[x.p]??=[]).push(x));return Object.entries(m).sort((a,b)=>Math.min(...a[1].map(rank))-Math.min(...b[1].map(rank))).map(([p,l])=>{const f=this.fold['p|'+p],a=l.flatMap(sub),t=['need','wait','run'].flatMap(g=>cnt(a,g)?[`${cnt(a,g)} ${G[g].toLowerCase()}`]:[]).slice(0,2).join(' · ')||l.length+' phiên';return `<button class="gh" data-a="f" data-v="p|${p}" aria-expanded="${!f}">${I('folder',14)}<span class="cut">${p}</span><span class="sp"></span><span class="meta nw">${t}</span>${I(f?'rt':'d',14)}</button>${f?'':l.map(x=>this.row(x,[],1,true)).join('')}`}).join('')}
+ det(){flat(T);const x=ALL.find(y=>y.k===this.open);let r=x;while(r.pa)r=r.pa;const st=ST[x.s],tree=r.c.length;
+  const ms=[...(x.pa?[[x.pa,'Nhận từ',x.w,x.at]]:[]),...x.c.slice(0,3).map(y=>[y,'Đã giao cho',y.w,y.at])];
+  return `<div class="head"><div class="dh"><button class="bk" data-a="open" data-v="" aria-label="Quay lại danh sách">${I('lf',18)}</button><div class="bd"><div class="pt">${x.t}</div><div class="meta" style="display:flex;gap:6px;align-items:center;margin:4px 0;color:var(${st[2]})">${I(st[1],14,x.s==='run'?'spin':'')}<b>${st[4]}</b></div><div class="meta">${x.p} · ${x.at}</div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn pri">${I('open',14)}Mở phiên</button>${['done','list','rest'].includes(x.s)?`<button class="btn">${I('msg',14)}Nhắn</button>`:''}</div></div></div></div><div class="sc"><div class="pad" style="padding-top:10px"><div class="meta"><b>${st[3]==='Xin quyền'?'Agent xin quyền':x.s==='run'?'Đang làm':'Kết quả'}</b></div><div class="bub">${x.m}</div></div>${tree?`<div class="sec">Điều phối · ${sub(r).length} phiên</div>${this.row(r,[],1,true,1)}<div class="sec">Tin giao việc gần nhất</div>${ms.map(([y,l,t,at])=>`<button class="msg" data-a="open" data-v="${y.k}"><span class="l1"><span class="meta nw">${l}</span><b class="cut">${y.t}</b><span class="sp"></span><span class="meta nw">${at}</span></span><span style="color:var(--muted)">${t}</span></button>`).join('')}`:''}${x.n?`<div class="sec">Việc treo</div><div class="pad meta">${x.n} việc cần bạn, hiển thị như hiện tại.</div>`:''}</div>`}
+ draw(top){flat(T);const y=top?0:this.el.querySelector('.sc')?.scrollTop||0;this.el.innerHTML=this.open?this.det():`<div class="head"><div class="pad"><div class="pt">Radar</div><div class="meta">${['need','wait','run'].map(g=>`${cnt(ALL,g)} ${G[g].toLowerCase()}`).join(' · ')}</div></div><div class="tabs" role="tablist"><button role="tab" aria-selected="${this.tab==='s'}" data-a="tab" data-v="s">Phiên <span class="meta">${ALL.length}</span></button><button role="tab" aria-selected="${this.tab==='p'}" data-a="tab" data-v="p">Theo dự án <span class="meta">${new Set(T.map(x=>x.p)).size}</span></button></div></div><div class="sc">${this.list()}</div>`;this.el.querySelector('.sc').scrollTop=y}}
+[['1. Danh sách dạng cây','Một phiên con đang xin quyền nên cả nhánh nằm ở Cần bạn. Nét đứt là phiên có sẵn được nhắn việc.',{}],['2. Gập nhánh','Nhánh gập vẫn báo số phiên con cần bạn.',{fold:{'f|a':1,'f|c':1}}],['3. Theo dự án','Nhánh nằm ở dự án của phiên cha. Phiên con khác dự án có ghi tên dự án.',{tab:'p'}],['4. Chi tiết phiên cha','Cây đầy đủ và các tin đã giao. Bấm vào để sang phiên đó.',{open:'a'}],['5. Chi tiết phiên con','Dòng tô nền là phiên đang xem, thấy ngay ai đã giao và giao gì.',{open:'a1'}]].forEach(([h,d,o])=>{const f=document.createElement('figure');f.innerHTML=`<figcaption><b>${h}</b>${d}</figcaption><div class="panel"></div>`;m.append(f);new Pn(f.lastChild,o)});
+const seg=(id,fn)=>document.getElementById(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;[...b.parentNode.children].forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset.v)};
+seg('theme',v=>document.body.className=v);seg('width',v=>document.documentElement.style.setProperty('--w',v+'px'));
+</script></body></html>
