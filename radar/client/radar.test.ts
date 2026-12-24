@@ -4,12 +4,11 @@ import {
   statusChange,
   statusLabels,
   changedSince,
-  compareSignals,
+  compareRows,
   describe,
   evidence,
-  needsInput,
+  groupOf,
   readTimeline,
-  recommend,
   sendReply,
   stripRemoteImages,
   previewText,
@@ -187,21 +186,48 @@ it("recognizes native questions and permissions and disables text replies", asyn
   assert.equal(ask.summary, "Which case first?");
 });
 
-it("sorts urgent sessions and recommends the oldest urgent request before warnings or active work", async () => {
-  const older = describe({
-    ...base,
-    attentionReason: "permission",
-    lastActivityAt: "2026-12-20T09:00:00Z",
+it("groups sessions by what they need from the user", () => {
+  const signal = {
+    state: "idle" as const,
+    native: false,
+    status: "idle" as const,
+    finished: false,
+  };
+  const cases: [Parameters<typeof groupOf>, string][] = [
+    [[{ ...signal, state: "permission", native: true }, false, 0], "need"],
+    [[{ ...signal, state: "question", native: true }, false, 0], "need"],
+    [[{ ...signal, state: "blocked", status: "error" }, false, 0], "need"],
+    [[{ ...signal, state: "running", status: "running" }, false, 3], "run"],
+    [[{ ...signal, state: "done", finished: true }, false, 0], "wait"],
+    [[{ ...signal, state: "question" }, false, 0], "wait"],
+    [[signal, true, 0], "wait"],
+    [[signal, false, 2], "wait"],
+    [[{ ...signal, state: "done" }, false, 0], "rest"],
+    [[signal, false, 0], "rest"],
+    [[{ ...signal, status: "closed" }, true, 2], "rest"],
+  ];
+  for (const [input, group] of cases) assert.equal(groupOf(...input), group);
+});
+
+it("puts the oldest request first and running sessions with waiting items ahead", () => {
+  const row = (group: Parameters<typeof compareRows>[0]["group"], minute: number, waiting = 0) => ({
+    group,
+    waiting,
+    signal: { at: `2026-01-01T00:${String(minute).padStart(2, "0")}:00.000Z` },
   });
-  const asking = describe(base, await readTimeline(fixture().handle));
-  const running = describe({ ...base, status: "running" });
-  assert.equal(needsInput(asking.state), true);
-  assert.equal(recommend([running, asking, older]), older);
+  const rows = [
+    row("rest", 9),
+    row("run", 8),
+    row("run", 2, 1),
+    row("need", 7),
+    row("wait", 1),
+    row("need", 3),
+    row("wait", 5),
+  ];
   assert.deepEqual(
-    [running, older, asking].sort(compareSignals).map((s) => s.state),
-    ["question", "permission", "running"],
+    rows.sort(compareRows).map((item) => [item.group, new Date(item.signal.at).getUTCMinutes()]),
+    [["need", 3], ["need", 7], ["wait", 5], ["wait", 1], ["run", 2], ["run", 8], ["rest", 9]],
   );
-  assert.equal(recommend([running, asking]), asking);
 });
 
 it("scopes catch-up checkpoints to the session version", async () => {

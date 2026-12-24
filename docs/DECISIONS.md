@@ -46,9 +46,12 @@ Source: Human request, 2026-12-20: implement Radar V3 and open it separately on 
   Changed cards show the status change, such as "Đang chạy → Đang nghỉ", next to the update dot.
 - Decision: The user explicitly confirms session-specific reply and action drafts, with a fresh session check before sending. Native permission and provider question requests use Paseo's own controls.
   Follow-up (Human request, 2026-12-21, after a UX critique): pressing **Gửi** in the inline composer is the explicit confirmation; the separate confirm step is removed, and the fresh session check before sending stays.
-- Decision: Per the same 2026-12-21 request, replace the four tabs with one panel: a Cần bạn strip on top (recommended session first, then sessions needing input or checking) and every session grouped by project below it, with foldable project groups.
-  Rows carry their primary action, details expand in place, a dot marks changed sessions, and opening a row acknowledges it.
-  A project dropdown with a Tất cả dự án option replaces the separate project and workspace pickers, with no text search; the view starts with all projects.
+- Decision (Human request, 2026-12-24, approving `docs/mockups/radar/index.html`): Radar has two layers, a compact list and a session detail that replaces it, instead of cards that expand in place.
+  The list has two tabs, **Phiên** and **Theo dự án**, and a project dropdown with **Tất cả dự án**, with no text search; the view starts with all projects.
+- Decision (same request): The list shows every status in four groups: **Cần bạn** (the agent is stopped until the user acts), **Chờ xem** (stopped, look when free), **Đang chạy** and **Đang nghỉ** (folded).
+  Only **Cần bạn** rows take two lines; guesses appear in words only in the detail.
+  **Cần bạn** lists the oldest request first, which replaces the separate **Nên làm tiếp** recommendation.
+  A dot marks changed sessions, and opening a session acknowledges it.
 - Why: Reduce the time and tokens spent supervising parallel agents while preserving direct conversations with each agent.
 - Constraints: No manual task registration, supervisor, automatic dispatch, separate web dashboard, continuous LLM calls, or fabricated progress.
 
@@ -155,7 +158,9 @@ Source: Human request, 2026-12-21: track unfinished work that is easy to forget 
 - Decision: Each item has a kind (Chưa làm, Bị chặn, Chưa kiểm chứng, Agent đề xuất, Chờ bạn chốt), a one-line title, and a full detail the agent writes, because forcing short reports would make them hard to understand.
 - Decision: **Giao** adds items as lines in the chat draft and supports picking several items or all of them; sending marks them as given. **Đóng** acts only in Radar and sends nothing to the agent; items the agent completes close themselves.
 - Decision: **Rà việc treo** asks the agent to review the whole session and record items with the tool, and lists the items the user closed so they are not added again.
-- Decision: Open items appear on cards, as a count on compact rows, and in a **Việc còn treo** section between **Cần bạn** and **Theo dự án**; they do not change card prominence.
+- Decision (Human request, 2026-12-24, approving `docs/mockups/radar/index.html`): Open items are read in the session detail, split by filters, with multi-select across filters.
+  List rows show only "N việc chờ", the open items that wait on the user (Chờ bạn chốt, Bị chặn) and are not given yet; an idle session with such items moves to **Chờ xem**.
+  This replaces the item previews on cards and the cross-session **Việc còn treo** section.
 - Why: Text heuristics miss or misread unfinished work; the agent has the full session context.
 - Constraints: Only sessions opened after Radar loads, on hosts running Radar, with providers that accept plugin tools get the tool; recording depends on the agent following the instruction.
 

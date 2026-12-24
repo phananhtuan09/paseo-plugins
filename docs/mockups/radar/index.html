@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radar · Hai lớp</title>
+<style>
+/* Theme tokens match the Paseo themes that the panel reads from theme.colors. */
+.t-light{--s0:#ffffff;--s1:#fafafa;--s2:#f0f0f2;--fg:#1a1a1e;--muted:#63636b;--border:#e4e4e7;--line:#1a1a1e29;--accent:#20744A;--accentfg:#fff;--ok:#3e704a;--bad:#9d433b;--warn:#7b5d39;--page:#e9ebea}
+.t-dark{--s0:#181B1A;--s1:#1E2120;--s2:#272A29;--fg:#fafafa;--muted:#A1A5A4;--border:#2f3534;--line:#fafafa29;--accent:#20744A;--accentfg:#fff;--ok:#6cb17b;--bad:#d8847b;--warn:#c09664;--page:#0f1211}
+*{box-sizing:border-box}
+html{color-scheme:dark}html:has(.t-light){color-scheme:light}
+body{margin:0;background:var(--page);color:var(--fg);font:13px/19px Ubuntu,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+::selection{background:#20744A88}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--ok);outline-offset:1px}
+svg{flex:none;display:block}
+.page{padding:28px 28px 56px}
+.top{display:flex;gap:16px 32px;align-items:flex-end;flex-wrap:wrap;margin-bottom:28px}
+.top h1{font-size:20px;line-height:26px;margin:0 0 4px}
+.top p{margin:0;color:var(--muted);max-width:68ch;font-size:14px;line-height:21px}
+.ctl{display:flex;gap:12px;margin-left:auto;flex-wrap:wrap}
+.seg{display:flex;padding:2px;border-radius:8px;background:var(--s2)}
+.seg button{padding:5px 11px;border-radius:6px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--s0);color:var(--fg);font-weight:600}
+.boards{display:flex;flex-wrap:wrap;gap:36px 28px;align-items:flex-start}
+figure{margin:0;width:min(var(--w),100%)}
+figcaption{min-height:66px;margin-bottom:10px;color:var(--muted)}
+figcaption b{display:block;color:var(--fg);font-size:14px;line-height:22px}
+/* Panel */
+.panel{position:relative;display:flex;flex-direction:column;height:820px;background:var(--s0);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.head{padding:12px 12px 0;border-bottom:1px solid var(--border)}
+.row{display:flex;align-items:center;gap:6px;min-width:0}
+.grow{flex:1;min-width:0}.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.two{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.meta{font-size:12px;line-height:16px;color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+.ptitle{font-size:16px;line-height:21px;font-weight:700}
+.filter{max-width:168px;min-height:32px;display:flex;align-items:center;gap:5px;padding:0 10px;border:1px solid var(--border);border-radius:8px}
+.filter:hover,.filter[aria-expanded=true]{background:var(--s2)}
+.menu{margin-top:8px;padding:4px;border:1px solid var(--border);border-radius:8px;background:var(--s1)}
+.menu button{display:flex;width:100%;min-height:34px;align-items:center;gap:8px;padding:0 8px;border-radius:6px}
+.menu button:hover,.menu [aria-selected=true]{background:var(--s2)}
+.tabs{display:flex;margin-top:8px}
+.tabs button{flex:1;min-height:40px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--muted);border-bottom:2px solid transparent;font-weight:500}
+.tabs button:hover{color:var(--fg)}
+.tabs [aria-selected=true]{color:var(--fg);font-weight:700;border-color:var(--ok)}
+.news{padding:4px 12px;border-bottom:1px solid var(--border)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.scroll{flex:1;overflow-y:auto;padding-bottom:16px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.sec{display:flex;width:100%;align-items:center;gap:6px;padding:16px 12px 6px;font-weight:600}
+button.sec:hover{color:var(--ok)}
+.btn{min-height:32px;color:var(--fg);display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:6px;background:var(--s2);font-weight:500;white-space:nowrap}
+.btn:not(:disabled):hover{background:color-mix(in srgb,var(--fg) 14%,var(--s1))}
+.btn.pri{background:var(--accent);color:var(--accentfg);font-weight:600}.btn.pri:not(:disabled):hover{background:color-mix(in srgb,var(--accent) 86%,#000)}
+.btn.gh{background:none;color:var(--muted);padding:0 8px}.btn.gh:not(:disabled):hover{background:var(--s2);color:var(--fg)}
+/* Session */
+.ses{margin:0 8px 8px;border:1px solid var(--line);border-radius:8px}
+.ses.compact{margin-bottom:4px}
+.ses.open{background:var(--s1)}
+.ses.urgent{border-width:2px;border-color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,transparent)}
+.ses.active{border-color:color-mix(in srgb,var(--tone) 55%,transparent)}
+.ses.urgent.open{background:color-mix(in srgb,var(--tone) 5%,var(--s1))}
+.hit{display:block;width:100%;padding:9px 10px;border-radius:7px}
+.hit>*+*{margin-top:4px}
+.compact .hit{padding:7px 10px}
+.name{font-size:14px;line-height:20px;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:1px 8px;border-radius:99px;font-size:12px;line-height:18px;font-weight:700;color:var(--tone);background:color-mix(in srgb,var(--tone) 18%,transparent);white-space:nowrap;flex:none}
+.next{font-size:12px;line-height:16px;font-weight:700;color:var(--ok)}
+.acts{display:flex;gap:6px;align-items:center;padding:0 10px 10px}
+.counts{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;line-height:18px;color:var(--muted)}
+.counts span{display:inline-flex;align-items:center;gap:4px}
+.counts b{color:var(--fg);font-weight:600}
+.spin{animation:spin 1.4s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.body{padding:0 10px 10px}
+.read{font-size:14px;line-height:21px;margin:0 0 4px}
+/* Open items */
+.todo{border-top:1px solid var(--line);margin:8px -10px 0;padding:4px 0 0}
+.thead{display:flex;align-items:center;min-height:36px;padding:0 4px 0 10px;font-weight:700}
+.kind{display:flex;align-items:center;gap:6px;padding:9px 10px 3px;font-size:12px;line-height:16px;font-weight:700;color:var(--tone)}
+.kind .num{color:var(--muted);font-weight:500}
+.it{display:flex;align-items:flex-start;border-radius:6px;margin:0 4px}
+.it:hover{background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.it.sel{background:color-mix(in srgb,var(--accent) 28%,transparent)}
+.chk{padding:6px 7px 6px 6px;min-height:30px}
+.box{width:18px;height:18px;border:1.5px solid var(--muted);border-radius:5px;display:grid;place-items:center;color:transparent}
+.sel .box{background:var(--accent);border-color:var(--accent);color:#fff}
+.txt{flex:1;min-width:0;display:flex;gap:6px;padding:5px 6px 5px 2px;min-height:30px}
+.txt svg{margin-top:3px;color:var(--muted)}
+.given .txt .grow{color:var(--muted)}
+.det{padding:2px 10px 10px 35px;color:var(--muted)}
+.det p{margin:0 0 8px}
+.more{display:block;padding:6px 10px 6px 35px;color:var(--muted);font-weight:500}.more:hover{color:var(--fg)}
+.foot{display:flex;align-items:center;gap:8px;padding:8px 10px 0;margin-top:8px;border-top:1px solid var(--line)}
+/* Dock */
+.dock{border-top:1px solid var(--line);background:var(--s1);padding:10px 12px;box-shadow:0 -8px 20px -8px #0006}
+.dock textarea{display:block;width:100%;height:112px;resize:none;margin:8px 0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--s2);color:var(--fg);font-family:inherit;font-size:14px;line-height:20px;caret-color:var(--ok)}
+.dock textarea:focus{outline:none;border-color:var(--ok)}
+.dock textarea::placeholder{color:var(--muted)}
+.toast{position:absolute;left:12px;right:12px;bottom:12px;padding:10px 12px;border-radius:8px;background:var(--fg);color:var(--s0);font-weight:500}
+.grp{display:flex;width:calc(100% - 16px);align-items:center;gap:6px;margin:10px 8px 4px;padding:0 6px;min-height:34px;border-radius:6px;font-weight:600}
+.grp:hover{background:var(--s1)}
+.empty{padding:16px 12px;color:var(--muted)}
+@media(max-width:640px){.page{padding:16px 12px 40px}.ctl{margin-left:0}figcaption{min-height:0}}
+.nw{white-space:nowrap}.warn{color:var(--warn);font-weight:600}.st{display:inline-flex;align-items:center;gap:5px;color:var(--tone);font-size:12px;line-height:18px;font-weight:700;white-space:nowrap}.acts{flex-wrap:wrap}
+.sec{justify-content:center;padding:18px 12px 4px}.sec .grow{flex:none}
+.grp{margin-top:16px;border-radius:0;border-bottom:1px solid var(--line);width:calc(100% - 24px);margin-inline:12px;padding:0}
+.talk{padding:8px 12px 10px}
+.hit{padding:2px 0;border-radius:4px}.hit:hover .name{color:var(--ok)}
+.hit>*+*{margin-top:1px}
+.bub{width:fit-content;max-width:92%;margin-top:6px!important;padding:8px 12px;border-radius:4px 16px 16px 16px;background:var(--s2)}
+.urgent .bub.say{background:color-mix(in srgb,var(--tone) 24%,var(--s0))}
+.bub .counts{color:var(--muted)}.bub .two+.counts{margin-top:3px}
+.acts{justify-content:flex-end;padding:6px 0 0}.acts .btn{border-radius:16px}.acts .btn:not(.pri){background:none;border:1px solid var(--line)}
+.thead{padding:0;margin-top:6px;min-height:32px}
+.bub.list{width:92%;padding:8px 6px 6px;margin-top:4px!important}
+.bub .kind{padding:0 6px 2px}.it{margin:0}.det{padding-left:33px}.more{padding-left:33px}
+.bub.mine{margin-left:auto;border-radius:16px 4px 16px 16px;background:color-mix(in srgb,var(--accent) 34%,var(--s0))}
+.bub.mine .kind,.bub.mine .kind .num,.mine .given .txt .grow{color:var(--fg)}
+.foot{border:0;padding:0;margin-top:6px}
+
+h2{font-size:17px;line-height:24px;margin:44px 0 16px}section:first-child h2{margin-top:0}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.four{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.fg{color:var(--fg)}.talk.open{padding-top:0;padding-bottom:16px;background:var(--s1);margin:6px 0 10px;border-block:1px solid var(--line)}
+.stick{position:sticky;top:0;z-index:2;background:var(--s1);padding:10px 0 6px;border-radius:0}
+.chg{font-size:12px;line-height:17px;color:var(--ok);font-weight:600}
+.lbl{margin-top:6px;font-size:12px;line-height:16px;font-weight:600;color:var(--muted)}.lbl.r{text-align:right}
+.bub{max-width:94%}.bub.say.wide{width:94%}.hit .bub.say{overflow:hidden}.bub.say.mine{background:color-mix(in srgb,var(--accent) 34%,var(--s0))}
+.bub i{color:var(--muted);font-weight:600}
+.rd{display:block;margin-top:4px;min-height:28px;color:var(--ok);font-weight:600}.mine .rd{color:var(--fg)}
+.md{font-size:14px;line-height:21px;overflow-wrap:anywhere}.det .md{font-size:13px;line-height:19px;margin-bottom:8px}
+.md p{margin:0 0 8px}.md ul,.md ol{margin:0 0 10px;padding-left:20px}.md li{margin-bottom:4px}.md>:last-child{margin-bottom:0}
+.md code{font:12px/18px "Ubuntu Mono",ui-monospace,monospace;padding:1px 4px;border-radius:4px;background:color-mix(in srgb,var(--fg) 10%,transparent)}
+.md pre{margin:0 0 10px;padding:9px 10px;border-radius:6px;background:var(--s0);font:12px/18px "Ubuntu Mono",ui-monospace,monospace;overflow-x:auto}
+.hint{margin-top:6px;font-size:12px;line-height:17px;color:var(--muted)}
+.bub.list{width:94%}.pickd{margin-left:auto;color:var(--fg)!important}
+.txt .grow .meta{display:block;margin-top:2px;color:var(--fg)}
+.lnk{display:flex;align-items:center;gap:5px;min-height:32px;margin-top:4px;color:var(--muted);font-size:12px}.lnk:hover{color:var(--fg)}.lnk b{font-size:13px}
+.shut{padding:0 0 4px 18px}.shut s{color:var(--muted)}.rt{align-items:flex-start;gap:10px;margin-bottom:5px}
+.stale{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;line-height:17px;flex-wrap:wrap}.stale .grow{min-width:180px}
+.dock textarea{height:56px}.menu{max-height:260px;overflow-y:auto}
+.alert{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line)}
+.meta.fg{color:var(--fg)}.grp .dot{margin-left:4px}.grp .grow{flex:1 0 auto}
+.toast{overflow-wrap:anywhere}
+
+.panel{container-type:inline-size}
+.gh1{display:flex;width:100%;align-items:center;gap:7px;min-height:36px;padding:8px 12px 2px;font-weight:700}.gh1:not(:first-child){margin-top:8px;border-top:1px solid var(--border)}.gh1:hover{color:var(--ok)}
+.ok{color:var(--ok)}
+.lr{display:flex;width:100%;gap:8px;padding:6px 12px;min-height:34px;align-items:flex-start}.lr:hover{background:var(--s2)}
+.gut{width:16px;height:20px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.ring{width:9px;height:9px;border-radius:50%;border:2px solid var(--ok)}
+.lr .row{gap:8px;min-height:20px}.lt{font-size:14px;line-height:20px;flex-shrink:1;min-width:0}.new .lt{font-weight:700}.lt .dot{display:inline-block;margin-right:6px;vertical-align:2px}
+.pj{flex:0 0 auto;max-width:88px;margin-right:auto}
+.nb{font-size:12px;line-height:18px;font-weight:700;color:var(--warn);white-space:nowrap}
+.l2{color:var(--muted)}.l2 .cut{line-height:19px}
+.mr2{display:block;width:100%;padding:7px 12px 9px 36px;color:var(--muted);font-weight:500}.mr2:hover{color:var(--fg)}
+.dh{padding-bottom:10px}.dh .row{align-items:flex-start}.bk{width:32px;height:32px;margin:-6px 0 0 -8px;display:grid;place-items:center;border-radius:6px;flex:none}.bk:hover{background:var(--s2)}
+.dh .name{font-size:16px;line-height:21px}.dm{padding-left:30px;margin-top:3px;display:flex;flex-wrap:wrap;gap:0 8px;align-items:center}.dh .da{padding:9px 0 0 30px}
+.d1{padding:6px 12px 2px}.d1 .foot{padding-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;position:sticky;top:0;z-index:2;background:var(--s0);border-block:1px solid var(--border);margin-top:6px}
+.chips button{min-height:32px;padding:0 11px;border-radius:16px;background:var(--s2);color:var(--muted);font-weight:500;white-space:nowrap}.chips button:hover{color:var(--fg)}
+.chips [aria-selected=true]{background:var(--fg);color:var(--s0);font-weight:700}.pk{margin-left:6px;font-size:12px;color:var(--ok);font-weight:700}[aria-selected=true] .pk{color:inherit}
+.allr{display:flex;justify-content:flex-end;padding:2px 8px 0}
+.its{padding:0 6px 6px}.its .it{margin:0;border-radius:6px}.its .txt{padding-top:6px;min-height:34px}.its .chk{padding:8px 7px 8px 6px}.ki svg{margin-top:2px!important;color:inherit!important}
+.its .det{padding:2px 10px 12px 33px}.i1{display:flex;gap:10px;padding:6px}.i1 s{color:var(--muted)}
+@container (max-width:380px){.pj{display:none}.lt{flex:1}}
+.intro{margin:-8px 0 18px;max-width:76ch;font-size:14px;line-height:21px;color:var(--muted)}
+.sg{max-width:1120px;margin-bottom:26px;border-top:1px solid var(--line)}.sgh{padding:12px 0 4px;display:flex;gap:4px 12px;flex-wrap:wrap;align-items:baseline}.sgh b{font-size:15px}
+.sr{display:flex;gap:20px;align-items:center;padding:8px 0;border-top:1px solid var(--border)}.sr>:nth-child(1){flex:1.1}.sr>:nth-child(2){flex:1}.sr>:nth-child(3){flex:1.5;min-width:0}.sr>:nth-child(4){flex:1}.sh{border:0;padding:4px 0}
+.sr .lr{background:var(--s0);border:1px solid var(--border);border-radius:6px;cursor:default}
+.nc{padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--s0);max-width:230px}.nc.u{border:2px solid var(--tone);background:color-mix(in srgb,var(--tone) 14%,var(--s0))}.nc.a{border-color:color-mix(in srgb,var(--tone) 55%,transparent);background:color-mix(in srgb,var(--tone) 6%,var(--s0))}.nc.v{border-color:color-mix(in srgb,var(--tone) 30%,transparent)}
+.np{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;color:var(--tone);background:color-mix(in srgb,var(--tone) 14%,transparent)}.u .np{padding:3px 9px;font-size:13px;border:1px solid var(--tone);background:color-mix(in srgb,var(--tone) 30%,transparent)}
+@media(max-width:760px){.sr{flex-direction:column;align-items:stretch;gap:6px}.sr>*{flex:none!important}.sh{display:none}.sr [data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);font-weight:500}}
+</style>
+</head>
+<body class="t-dark">
+<main class="page">
+  <div class="top">
+    <div>
+      <h1>Radar · Hai lớp</h1>
+      <p>Danh sách chỉ cho biết phiên nào cần bạn. Lời nhắn, việc treo và thao tác nằm trong màn chi tiết. Mọi khung đều bấm được, dữ liệu là mẫu. Bảng trạng thái nằm ở cuối trang.</p>
+    </div>
+    <div class="ctl">
+      <div class="seg" id="theme" role="group" aria-label="Giao diện"><button data-v="t-dark" aria-pressed="true">Tối</button><button data-v="t-light" aria-pressed="false">Sáng</button></div>
+      <div class="seg" id="width" role="group" aria-label="Độ rộng panel"><button data-v="320" aria-pressed="false">320</button><button data-v="420" aria-pressed="true">420</button><button data-v="560" aria-pressed="false">560</button></div>
+    </div>
+  </div>
+  <div id="boards" style="--w:420px"></div>
+</main>
+<script>
+const P={chevL:'<path d="m15 18-6-6 6-6"/>',error:'<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>',slash:'<circle cx="12" cy="12" r="9"/><path d="m9 15 6-6"/>',
+ chevD:'<path d="m6 9 6 6 6-6"/>',chevR:'<path d="m9 18 6-6-6-6"/>',chevU:'<path d="m18 15-6-6-6 6"/>',
+ check:'<path d="M20 6 9 17l-5-5"/>',folder:'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+ list:'<path d="M13 5h8M13 12h8M13 19h8"/><path d="m3 17 2 2 4-4"/><rect x="3" y="4" width="6" height="6" rx="1"/>',
+ ask:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9.5 8a2.5 2.5 0 0 1 4.8.8c0 1.7-2.4 2.2-2.4 2.2M12 14h.01"/>',
+ blocked:'<path d="M7.9 2h8.2L22 7.900v8.2L16.100 22H7.900L2 16.100V7.900z"/><path d="M12 8v4M12 16h.01"/>',
+ verify:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.300-4.300M8 11l2 2 4-4"/>',
+ todo:'<circle cx="12" cy="12" r="9"/>',propose:'<path d="M15 14c.2-1 .7-1.700 1.500-2.500C17.500 10.500 18 9.300 18 8A6 6 0 0 0 6 8c0 1.300.5 2.500 1.500 3.500.8.8 1.300 1.500 1.500 2.500M9 18h6M10 22h4"/>',
+ shield:'<path d="M20 13c0 5-3.500 7.500-8 9-4.500-1.500-8-4-8-9V6c3 0 6-1.500 8-4 2 2.500 5 4 8 4zM12 8v4M12 16h.01"/>',
+ run:'<path d="M21 12a9 9 0 1 1-6.200-8.600"/>',done:'<circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/>',idle:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="1"/>',
+ open:'<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',msg:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+ scan:'<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
+const I=(n,s=14,k='')=>`<svg class="${k}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+// Synthetic sample data.
+// "Cần bạn" follows the plugin's priority order; other sections are newest first.
+const HOST={'website@nha':'website · may-nha','website@cty':'website · server-cong-ty'};
+const LONGMSG=`Đã chuyển xong 4/6 màn hình sang luồng thanh toán mới, 2 màn hình còn lại phụ thuộc API hoàn tiền chưa có trên staging.
+
+**Đã làm**
+- Trang giỏ hàng, chọn địa chỉ, chọn phương thức và xác nhận đơn dùng chung một nguồn trạng thái, không còn gọi lại API khi người dùng bấm Quay lại.
+- Thêm khóa chống bấm hai lần ở nút Thanh toán. Trước đây bấm nhanh hai lần tạo ra hai đơn.
+- Viết lại phần tính phí vận chuyển: phí được tính ở server, client chỉ hiển thị.
+
+**Kết quả kiểm tra**
+1. \`npm run typecheck\` không có lỗi.
+2. 142 test qua, 3 test bỏ qua vì cần tài khoản cổng thanh toán thật.
+3. Chạy thử trên Chrome và Safari, chưa thử trên máy Android đời cũ.
+
+**Lỗi tìm thấy khi làm**
+Mã giảm giá đã hết hạn vẫn được áp dụng nếu người dùng mở sẵn trang trước lúc hết hạn. Nguyên nhân là client giữ kết quả kiểm tra mã trong bộ nhớ:
+
+\`\`\`
+const discount = cache.get(code) ?? await checkCode(code)
+// cache has no expiry, so an expired code stays valid
+\`\`\`
+
+Tôi chưa sửa lỗi này vì nằm ngoài yêu cầu ban đầu và ảnh hưởng cả app di động.`;
+const BIG=[
+['ask','Các case UAT cần khách hàng trả lời: 004, 022, 024, 060, 074, 111, 118','Bảy case này phụ thuộc quy định nội bộ của khách.\n\n- 004, 022, 024: ai được xem tài liệu mật sau khi chuyển phòng ban\n- 060, 074: thời hạn giữ bản nháp\n- 111, 118: định dạng số văn bản theo năm\n\nCó câu trả lời thì cập nhật kết quả mong đợi rồi chạy lại.'],
+['ask','Giữ hay bỏ 12 case trùng nội dung giữa bộ test nội bộ và bộ UAT?','Nếu bỏ, tổng số case giảm từ 638 xuống 626 và báo cáo đã gửi cần sửa lại số.'],
+['ask','Chọn trình duyệt chuẩn để chụp ảnh đối chiếu: Chrome hay Edge?','Khách dùng Edge, còn CI đang chạy Chrome. Font hiển thị lệch khoảng 1px giữa hai trình duyệt.'],
+['blocked','5 case chạy tay cần thiết bị hoặc người hỗ trợ: TC-QR-045, 046, 047, TC-NEW-126, 127','Ba case QR cần điện thoại thật để quét. Hai case còn lại cần hai người thao tác cùng lúc.'],
+['blocked','Không đăng nhập được tài khoản quyền Kiểm soát viên trên DEV, 31 case phân quyền chưa chạy được','Tài khoản bị khóa sau 5 lần nhập sai. Cần quản trị viên mở khóa, hoặc cấp tài khoản mới có cùng quyền.\n\nĐã thử đặt lại mật khẩu nhưng email không về hộp thư test.'],
+['verify','110 script UAT chưa chạy lần nào trên DEV, còn vài nút chưa dò được','Chạy thử từng nhóm 20 script và sửa các nút chưa dò được trước.'],
+['verify','488 case "Tự động" chưa có script chạy đủ mọi bước để chứng minh','Cần đối chiếu từng bước trong case với script tương ứng.'],
+['verify','Chưa kiểm tra file xuất Excel khi danh sách có trên 10.000 dòng và tên tài liệu chứa ký tự đặc biệt như dấu ngoặc kép, dấu chấm phẩy hoặc xuống dòng','Bản hiện tại chỉ thử với 50 dòng và tên thường.'],
+['verify','Chưa thử tải lên cùng lúc 20 file, mỗi file 100 MB','Giới hạn trong tài liệu là 20 file một lần.'],
+['verify','Kết quả chạy trên Safari chỉ có 1 lần, chưa đủ để kết luận lỗi chập chờn','Cần chạy lại ít nhất 5 lần.'],
+['todo','17 case mới và 4 case sửa (23/12) chưa có script, chưa chạy, chưa ai review','Viết script cho 17 case mới trước, sau đó nhờ review cả 21 case.'],
+['todo','Còn 197 dòng Nên sửa và 71 dòng Gợi ý từ đợt review 638 case','Ưu tiên các dòng Nên sửa thuộc module có lỗi gần đây.'],
+['todo','Script và kết quả chạy local của các case đã sửa vẫn theo bản cũ','Cập nhật script theo case mới rồi chạy lại.'],
+['todo','Trả giới hạn upload trên DEV từ 200 về 20 lượt/giờ khi QC test xong','Giới hạn đang được nới tạm để QC test.'],
+['todo','Cập nhật sheet Summary: số case theo module đang lệch 3 dòng so với sheet chi tiết','Lệch ở module Phân quyền, Tìm kiếm và Thông báo.'],
+['todo','Thêm ảnh chụp cho 26 case lỗi trong báo cáo gửi khách','Ảnh gốc nằm trong thư mục kết quả chạy.'],
+['todo','Xóa dữ liệu test cũ trên DEV: 1.240 tài liệu có tiền tố AUTO_','Xóa sau khi QC xác nhận không cần đối chiếu nữa.'],
+['todo','Viết hướng dẫn chạy lại toàn bộ script cho người mới',''],
+['todo','Gộp 3 file cấu hình môi trường test thành một','Ba file đang lặp phần lớn nội dung và dễ sửa sót.'],
+['propose','Chỉnh bộ test nội bộ theo cách test của khách: thêm 7 luồng đầu-cuối, góc nhìn "Thực tế", ma trận chức năng','Giúp bộ test nội bộ và UAT dùng chung một cách phân loại.'],
+['propose','Chạy 60 script ngắn nhất ở mỗi lần push, phần còn lại chạy ban đêm','Thời gian chờ CI ước tính giảm đáng kể vì phần lớn thời gian nằm ở các luồng dài. Chưa đo.'],
+['propose','Tự gắn nhãn case bị ảnh hưởng khi spec đổi','']];
+const FIX=[
+{k:'sso',t:'Đổi luồng đăng nhập sang SSO',p:'cong-khach-hang',w:'feat/sso',s:'permission',at:'18 phút',n:1,m:'Chạy lệnh: npm run db:migrate -- --env dev. Lệnh thêm bảng sso_identities và thêm cột last_sso_at vào bảng users.',y:'Chuyển đăng nhập sang SSO của công ty, giữ đăng nhập mật khẩu cho tài khoản quản trị.',i:[['verify','Chưa thử đăng nhập SSO bằng tài khoản bị khóa','Cần một tài khoản bị khóa trên dev.']]},
+{k:'color',t:'Đổi bảng màu trang chủ theo nhận diện mới',p:'website@nha',w:'feat/brand',s:'gask',at:'12 phút',n:1,m:'Tôi đã áp bảng màu mới cho 9 trang. Bạn muốn đổi luôn màu nút trong email tự động không?',y:'Đổi màu website theo bộ nhận diện mới.',i:[]},
+{k:'his',t:'Chọn cách lưu lịch sử thông báo',p:'thong-bao',w:'main',s:'question',at:'6 phút',m:'Giữ lịch sử thông báo bao lâu? 30 ngày dùng bảng hiện tại. 90 ngày cần thêm một bảng lưu trữ và một job dọn dữ liệu hằng đêm.',y:'Thêm trang lịch sử thông báo cho người dùng.',i:[]},
+{k:'push',t:'Gửi thông báo đẩy cho Android 15',p:'app-di-dong',w:'fix/push-android-15',s:'error',at:'9 phút',n:1,ch:'Đang chạy → Lỗi',m:'You\'ve hit your usage limit. Try again at 16:30.',y:'Sửa lỗi không nhận thông báo đẩy trên Android 15.',i:[['blocked','Chưa thử được trên máy thật vì hết hạn mức giữa chừng','Còn bước cài bản debug lên máy Pixel và gửi thử 3 loại thông báo.']]},
+{k:'exp',t:'Sửa lỗi xuất báo cáo tháng',p:'cong-khach-hang',w:'fix/export',s:'check',at:'41 phút',n:1,ch:'Đang chạy → Đang nghỉ',m:'Chưa đánh dấu xong · Chạy lại test xuất file với dữ liệu tháng 11',y:'File báo cáo tháng bị thiếu cột Ghi chú.',i:[['todo','Chưa thêm test cho báo cáo có trên 10.000 dòng','Test hiện tại chỉ dùng 50 dòng.'],['propose','Tách phần tạo file khỏi request để tránh timeout','Đưa việc tạo file vào hàng đợi rồi gửi link tải.']]},
+{k:'cache',t:'Thêm bộ nhớ đệm cho trang sản phẩm',p:'website@cty',w:'perf/cache',s:'gtest',at:'1 giờ',m:'Đã thêm bộ nhớ đệm 5 phút, tôi chưa kiểm tra trường hợp sản phẩm đổi giá.',y:'Trang sản phẩm tải chậm vào giờ cao điểm.',i:[]},
+{k:'opt',t:'Tối ưu truy vấn danh sách thông báo',p:'thong-bao',w:'perf/list',s:'running',at:'vừa xong',m:'Đang chạy lại benchmark sau khi thêm index (user_id, created_at).',y:'Danh sách thông báo tải mất 4 giây với tài khoản nhiều dữ liệu.',i:[['ask','Có xóa index cũ idx_created_at không?','Không còn truy vấn nào trong code dùng index này, nhưng chưa kiểm tra các báo cáo chạy ngoài.'],['verify','Chưa đo trên dữ liệu gần giống production','Dữ liệu dev có 2.000 dòng, chưa đủ để kết luận.']]},
+{k:'sync',t:'Đồng bộ đơn hàng với kho theo thời gian thực thay cho chạy theo lịch 15 phút',p:'thanh-toan',w:'feat/realtime-stock-sync',s:'running',at:'vừa xong',n:1,ch:'Đang nghỉ → Đang chạy',m:'2 tiến trình đang chạy nền',y:'Tồn kho hiển thị sai khi có nhiều đơn cùng lúc.',i:[]},
+{k:'ios',t:'Nâng SDK lên iOS 26',p:'app-di-dong',w:'chore/ios-26',s:'init',at:'vừa xong',m:'Chờ cập nhật từ agent.',y:'Nâng SDK và sửa cảnh báo khi build.',i:[]},
+{k:'pay',t:'Chuyển giỏ hàng và thanh toán sang luồng mới, gộp trạng thái đơn hàng',p:'thanh-toan',w:'feat/checkout-v2',s:'finished',at:'8 phút',n:1,ch:'Đang chạy → Đang nghỉ',m:LONGMSG,y:'Chuyển 6 màn hình thanh toán sang luồng mới. Không đổi API đang có. Báo lại nếu gặp lỗi ngoài phạm vi, đừng tự sửa.',i:[['ask','Có sửa lỗi mã giảm giá hết hạn vẫn dùng được trong nhánh này không?','Lỗi nằm ngoài yêu cầu ban đầu và ảnh hưởng cả app di động. Sửa ở server thì cả hai cùng hết lỗi.'],['blocked','2 màn hình hoàn tiền chờ API trên staging','API có trong tài liệu nhưng staging trả về 404.'],['verify','3 test cần tài khoản cổng thanh toán thật',''],['verify','Chưa thử trên máy Android đời cũ','']]},
+{k:'uat',t:'[Testcase] Review và update testcase theo bộ UAT khách gửi ngày 23/12',p:'kho-tai-lieu',w:'main',s:'idle',at:'22 phút',n:1,m:'Đã cập nhật 638 case theo bản UAT mới và ghi lại các phần còn thiếu. Bộ script cũ vẫn chạy được, nhưng 21 case thêm hoặc sửa chưa có script.',y:'Đối chiếu bộ test nội bộ với bộ UAT khách gửi, cập nhật case và script.',i:BIG,done:[['todo','Đổi tên 14 case bị trùng mã','agent'],['verify','Đối chiếu lại số case trong báo cáo tuần','agent'],['propose','Chuyển bộ test sang công cụ quản lý mới','user']]},
+{k:'ci',t:'Dọn cấu hình CI cũ',p:'cong-cu-noi-bo',w:'chore/ci',s:'finished',at:'1 giờ',m:'Đã xóa 4 workflow không còn dùng. CI vẫn chạy qua.',y:'Dọn các workflow không dùng.',i:[['ask','Có xóa luôn token deploy cũ không?','Token không còn được workflow nào dùng.']]},
+{k:'mail',t:'Gửi email nhắc thanh toán',p:'thanh-toan',w:'feat/reminder',s:'gdone',at:'2 giờ',m:'Hoàn tất. Email nhắc được gửi trước hạn 3 ngày và 1 ngày.',y:'Nhắc khách trước hạn thanh toán.',i:[['todo','Chưa dịch mẫu email sang tiếng Nhật',''],['verify','Chưa xem email trên Outlook','']]},
+{k:'old',t:'Khảo sát thư viện biểu đồ',p:'website@cty',w:'main',s:'closed',at:'3 giờ',m:'Đã so sánh 3 thư viện, bảng so sánh nằm trong docs/charts.md.',y:'Chọn thư viện biểu đồ cho trang báo cáo.',i:[['ask','Chọn thư viện nào trong 3 thư viện đã so sánh?','Bảng so sánh nằm trong docs/charts.md.']]},
+{k:'search',t:'Thêm tìm kiếm toàn văn',p:'kho-tai-lieu',w:'feat/search',s:'idle',at:'3 giờ',m:'Đã so sánh hai cách làm và ghi lại kết quả.',y:'Tìm được nội dung bên trong tài liệu.',i:[]},
+{k:'dir',t:'Hỏi về cấu trúc thư mục',p:'cong-cu-noi-bo',w:'main',s:'idle',at:'5 giờ',m:'Đã giải thích cách chia thư mục.',y:'Vì sao mã chung nằm ở shared?',i:[]},
+{k:'dark',t:'Giao diện tối cho trang cài đặt',p:'app-di-dong',w:'feat/dark',s:'idle',at:'7 giờ',m:'Đã thêm giao diện tối cho 5 màn hình cài đặt.',y:'Thêm giao diện tối.',i:[]},
+{k:'seo',t:'Sửa thẻ mô tả cho trang tin tức',p:'website@nha',w:'fix/seo',s:'idle',at:'1 ngày',m:'Đã thêm mô tả cho 40 bài.',y:'Bài viết thiếu mô tả khi chia sẻ.',i:[]},
+{k:'docs',t:'Cập nhật tài liệu cài đặt',p:'thong-bao',w:'docs/setup',s:'idle',at:'1 ngày',m:'Đã cập nhật README.',y:'Tài liệu cài đặt bị cũ.',i:[]},
+{k:'dep',t:'Nâng phiên bản thư viện',p:'cong-cu-noi-bo',w:'chore/deps',s:'closed',at:'2 ngày',m:'Đã nâng 12 thư viện.',y:'Nâng các thư viện có cảnh báo bảo mật.',i:[]},
+{k:'log',t:'Giảm log ở server',p:'website@cty',w:'chore/log',s:'idle',at:'3 ngày',m:'Đã bỏ log ở các API đọc.',y:'Log quá nhiều.',i:[]}];
+const KINDS=[['ask','Chờ bạn chốt','chờ chốt','--warn'],['blocked','Bị chặn','bị chặn','--bad'],['verify','Chưa kiểm chứng','chưa kiểm','--warn'],['todo','Chưa làm','chưa làm','--fg'],['propose','Agent đề xuất','đề xuất','--muted']];
+// status: label, icon, tone, level, section, canSend, reading heading, guess label
+const S=(l,ic,tone,lv,sec,can,h,g)=>({l,ic,tone,lv,sec,can,h,g});
+const ST={permission:S('Chờ bạn cấp quyền','shield','--warn','urgent','need',0,'Agent xin quyền'),question:S('Đang hỏi bạn','ask','--warn','urgent','need',0,'Agent hỏi'),error:S('Lỗi','error','--bad','urgent','need',0,'Lỗi'),
+gask:S('Đang nghỉ','ask','--muted','','need',1,'Agent có thể đang hỏi','Có thể đang hỏi bạn'),check:S('Cần kiểm tra','verify','--warn','review','need',1,'Cần kiểm tra'),gtest:S('Đang nghỉ','verify','--muted','','need',1,'Có thể chưa kiểm thử','Có thể chưa kiểm thử'),
+running:S('Đang chạy','run','--ok','active','run',0,'Đang làm'),init:S('Đang khởi tạo','run','--ok','active','run',0,'Đang làm'),finished:S('Xong · chờ bạn xem','done','--ok','review','left',1,'Kết quả'),gdone:S('Đang nghỉ','done','--muted','','',1,'Kết quả','Có thể đã xong'),
+idle:S('Đang nghỉ','idle','--muted','','',1,'Phản hồi gần nhất'),closed:S('Đã đóng','slash','--muted','','',0,'Phản hồi cuối')};
+const SECS=[['need','Cần bạn'],['run','Đang chạy'],['left','Còn việc treo hoặc chờ xem'],['idle','Đang nghỉ']];
+const HEAD='Làm tiếp các việc còn treo sau:';
+const pn=p=>HOST[p]||p, short=p=>p.split('@')[0];
+const plain=t=>t.replace(/```[\s\S]*?```/g,' ').replace(/[*`#]/g,'').replace(/^\s*(?:-|\d+\.)\s+/gm,'').replace(/\s+/g,' ').trim();
+const quota=t=>/hit your usage limit/.test(t)?'Hết hạn mức · Thử lại lúc '+t.match(/at ([^.]+)/)[1]:t;
+function md(t){const inl=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+ return t.split(/(```[\s\S]*?```)/).map(b=>{if(b.startsWith('```'))return `<pre>${esc(b.replace(/^```\n?|\n?```$/g,''))}</pre>`;let o='',l='';const end=()=>{if(l){o+=`</${l}>`;l=''}};
+  b.split('\n').forEach(x=>{const u=x.match(/^- (.*)/),n=x.match(/^\d+\. (.*)/);if(u||n){const w=u?'ul':'ol';if(l!==w){end();o+=`<${w}>`;l=w}o+=`<li>${inl((u||n)[1])}</li>`}else{end();if(x.trim())o+=`<p>${inl(x)}</p>`}});end();return o}).join('')}
+class Panel{
+ constructor(el,o={}){this.el=el;Object.assign(this,{tab:'session',filter:null,menu:false,fold:{idle:true},full:{},read:{},ctx:{},shut:{},open:null,det:null,d:{},toast:'',mode:''},o.set||{});
+  this.rows=(o.only?FIX.filter(r=>o.only.includes(r.k)):FIX).map(r=>({...r,i:r.i.map((x,n)=>({id:r.k+n,kind:x[0],t:x[1],d:x[2]})),done:(r.done||[]).map(x=>({kind:x[0],t:x[1],by:x[2]}))}));
+  o.init?.(this);
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const{a,v}=b.dataset;this[a](v);this.draw();
+   if(['write','giveSel','giveOne'].includes(a))el.querySelector('textarea')?.focus({preventScroll:true});
+   else [...el.querySelectorAll('[data-a]')].find(x=>x.dataset.a===a&&x.dataset.v===v)?.focus({preventScroll:true});
+   if(a==='toggle'&&this.open)this.near()});
+  el.addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA'){this.D.text=e.target.value;this.size();el.querySelector('[data-a=send]').disabled=!this.can(this.cur)||this.D.stale||!this.D.text.trim()}});
+  el.addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();const b=el.querySelector('[data-a=send]');if(!b.disabled)b.click()}});
+  this.draw();if(o.to)this.jump(o.to)}
+ jump(q){const s=this.el.querySelector('.scroll'),c=this.el.querySelector(q);if(c)s.scrollTop+=c.getBoundingClientRect().top-s.getBoundingClientRect().top-(q==='.open'?0:150)}
+ near(){const s=this.el.querySelector('.scroll'),c=this.el.querySelector('.open');if(!c)return;const y=c.getBoundingClientRect().top-s.getBoundingClientRect().top;if(y<0||y>s.clientHeight*.55)s.scrollTop+=y-8}
+ size(){const t=this.el.querySelector('textarea');if(t){t.style.height='56px';t.style.height=Math.min(190,Math.max(56,t.scrollHeight+2))+'px'}}
+ get cur(){return this.rows.find(r=>r.k===this.open)}
+ get D(){return this.d[this.open]??={sel:new Set(),text:'',on:false,stale:false}}
+ get shown(){return this.rows.filter(r=>!this.filter||r.p===this.filter)}
+ can(r){return !!ST[r.s].can&&r.scan!=='waiting'}
+ sec(r){const s=ST[r.s].sec;return s||(r.i.length?'left':'idle')}
+ // Actions
+ setTab(v){this.tab=v;this.open=null}
+ toggle(v){this.open=this.open===v?null:v;this.det=null;if(this.open){this.cur.n=0;this.cur.ch=''}}
+ foldIt(v){this.fold[v]=!this.fold[v]} more(v){this.full[v]=!this.full[v]} readIt(v){this.read[v]=!this.read[v]} ctxT(v){this.ctx[v]=!this.ctx[v]} shutT(v){this.shut[v]=!this.shut[v]}
+ detail(v){this.det=this.det===v?null:v}
+ line(x){return '- '+x.t}
+ add(xs){const D=this.D;const t=D.text.trimEnd();D.text=[t||HEAD,...xs.map(x=>this.line(x))].join('\n')}
+ cutLines(xs){const D=this.D,l=xs.map(x=>this.line(x));D.text=D.text.split('\n').filter(x=>!l.includes(x)).join('\n');if(D.text.trim()===HEAD&&!D.sel.size){D.text='';D.on=false}}
+ items(ids){return this.cur.i.filter(x=>ids.includes(x.id))}
+ pick(v){const D=this.D,x=this.items([v]);if(D.sel.delete(v)){if(D.on)this.cutLines(x)}else{D.sel.add(v);if(D.on)this.add(x)}}
+ all(){const D=this.D,f=this.cur.i.filter(x=>!x.g),on=f.every(x=>D.sel.has(x.id));f.forEach(x=>{if(on||!D.sel.has(x.id))this.pick(x.id)})}
+ giveSel(){const D=this.D;if(!D.on){D.on=true;this.add(this.items([...D.sel]))}}
+ giveOne(v){const D=this.D;if(!D.sel.has(v)){D.sel.add(v);if(D.on)this.add(this.items([v]))}this.giveSel()}
+ write(v){if(this.open!==v)this.toggle(v);this.D.on=true}
+ cancel(){this.d[this.open]={sel:this.D.sel,text:'',on:false}}
+ clear(){delete this.d[this.open]}
+ drop(ids){const r=this.cur,xs=this.items(ids),D=this.D;ids.forEach(x=>D.sel.delete(x));if(D.on)this.cutLines(xs);r.i=r.i.filter(x=>!ids.includes(x.id));r.done.unshift(...xs.map(x=>({kind:x.kind,t:x.t,by:'user'})))}
+ closeSel(){this.drop([...this.D.sel])} closeOne(v){this.drop([v])}
+ keep(){this.D.stale=false}
+ send(){const r=this.cur,D=this.D;if(D.busy)return;D.busy=true;setTimeout(()=>{r.i.forEach(x=>{if(D.sel.has(x.id))x.g='15:42'});delete this.d[r.k];r.s='running';r.m='Chờ cập nhật từ agent.';r.at='vừa xong';this.det=null;this.say(`Đã gửi đến ${r.t}.`);this.draw();this.near()},700)}
+ seen(){this.shown.forEach(r=>{r.n=0;r.ch=''})}
+ menuT(){this.menu=!this.menu} setFilter(v){this.filter=v||null;this.menu=false;this.open=null}
+ openS(v){const r=this.rows.find(r=>r.k===v);r.n=0;r.ch='';this.say('Mockup: Paseo sẽ mở phiên này trong khung chat chính.')}
+ scan(v){const r=this.rows.find(r=>r.k===v);r.scan='waiting';clearTimeout(r.tm);r.tm=setTimeout(()=>{const n=Date.now();r.i.push({id:r.k+n,kind:'verify',t:'Chưa kiểm tra lại sau lần sửa cuối cùng',d:'Agent tìm thấy khi rà lại toàn phiên.'},{id:r.k+n+'b',kind:'todo',t:'Chưa cập nhật tài liệu theo thay đổi mới',d:''});r.scan='Rà lúc 15:42 · thêm 2 việc, đóng 0 việc';this.draw()},3000)}
+ unscan(v){const r=this.rows.find(r=>r.k===v);clearTimeout(r.tm);r.scan=''}
+ retry(){this.mode='';}
+ say(t){this.toast=t;clearTimeout(this.tm);this.tm=setTimeout(()=>{this.toast='';this.el.querySelector('.toast')?.remove()},2800)}
+ // Views
+ counts(r){return r.i.length?`<div class="counts"><span>${I('list',13)}<b class="num">${r.i.length} việc treo</b></span>${KINDS.map(([k,,s,c])=>{const n=r.i.filter(x=>x.kind===k).length;return n?`<span class="num" ${k==='ask'||k==='blocked'?`style="color:var(${c})"`:''}>${n} ${s}</span>`:''}).join('')}</div>`:''}
+ reading(id,text,mine){const long=text.length>200||text.split('\n').length>4,on=this.read[id];return `<div class="bub say ${mine?'mine':''} ${on?'wide':''}">${long&&!on?`<div class="four">${esc(plain(text))}</div>`:`<div class="md">${md(text)}</div>`}${long?`<button class="rd" aria-expanded="${!!on}" data-a="readIt" data-v="${id}">${on?'Thu gọn':'Xem thêm'}</button>`:''}</div>`}
+ item(r,x){const D=this.D,on=D.sel.has(x.id),d=this.det===x.id;return `<div class="it ${on?'sel':''} ${x.g?'given':''}"><button class="chk" role="checkbox" aria-checked="${on}" aria-label="Chọn: ${esc(x.t)}" data-a="pick" data-v="${x.id}"><span class="box">${I('check',12)}</span></button><button class="txt" aria-expanded="${d}" data-a="detail" data-v="${x.id}"><span class="grow"><span class="${d?'':'two'}">${esc(x.t)}</span>${x.g?`<span class="meta">Đã giao lúc ${x.g}</span>`:''}</span>${I(d?'chevU':'chevD',13)}</button></div>
+  ${d?`<div class="det">${x.d?`<div class="md">${md(x.d)}</div>`:''}<div class="row"><button class="btn" data-a="giveOne" data-v="${x.id}" ${this.can(r)?'':'disabled'}>${I('msg')}${x.g?'Giao lại':'Giao'}</button><button class="btn gh" data-a="closeOne" data-v="${x.id}">Đóng</button></div></div>`:''}`}
+ todos(r){const free=r.i.filter(x=>!x.g),given=r.i.filter(x=>x.g),D=this.D;
+  const part=(k,l,ic,c,list)=>{if(!list.length)return'';const id=r.k+k,long=list.length>4,f=this.full[id],n=list.filter(x=>D.sel.has(x.id)).length;return `<div class="bub list ${k==='given'?'mine':''}"><div class="kind" style="--tone:var(${c})">${I(ic,13)}<span>${l}</span><span class="num">${list.length}</span>${n?`<span class="num pickd">đã chọn ${n}</span>`:''}</div>${(long&&!f?list.slice(0,3):list).map(x=>this.item(r,x)).join('')}${long?`<button class="more" data-a="more" data-v="${id}">${f?'Thu gọn':`Xem thêm ${list.length-3} việc`}</button>`:''}</div>`};
+  const sc=r.scan,run=r.s==='running'||r.s==='init';
+  const note=sc==='failed'?'Agent chưa ghi việc treo qua tool. Host này có thể chưa chạy Radar, hoặc provider không hỗ trợ tool của plugin.':sc||(r.i.length||r.done.length?`Cập nhật ${r.at==='vừa xong'?'1 phút':r.at} trước.`:'Phiên này chưa có danh sách việc treo.')+(run?' Agent đang chạy, rà khi agent rảnh.':'');
+  return `${r.i.length?`<div class="thead"><span class="grow">Việc còn treo <span class="num meta">${r.i.length}</span></span>${free.length>1?`<button class="btn gh" data-a="all">${free.every(x=>D.sel.has(x.id))?'Bỏ chọn tất cả':'Chọn tất cả'}</button>`:''}</div>`:''}
+  ${KINDS.map(([k,l,,c])=>part(k,l,k,c,free.filter(x=>x.kind===k))).join('')}${part('given','Đã giao, chờ agent làm','clock','--muted',given)}
+  ${r.done.length?`<button class="lnk" aria-expanded="${!!this.shut[r.k]}" data-a="shutT" data-v="${r.k}">${I(this.shut[r.k]?'chevD':'chevR',13)}${r.done.length} việc đã đóng</button>${this.shut[r.k]?`<div class="shut">${r.done.map(x=>`<div class="row rt"><s class="grow">${esc(x.t)}</s><span class="meta nw">${x.by==='user'?'bạn đóng':'agent làm xong'}</span></div>`).join('')}</div>`:''}`:''}
+  <div class="foot">${sc==='waiting'?`${I('run',14,'spin')}<span class="meta grow">Đang nhờ agent rà toàn phiên…</span><button class="btn gh" data-a="unscan" data-v="${r.k}">Hủy</button>`:`<span class="meta grow ${sc==='failed'?'warn':''}">${note}</span><button class="btn gh" data-a="scan" data-v="${r.k}" ${this.can(r)?'':'disabled'}>${I('scan')}${sc==='failed'?'Thử lại':'Rà việc treo'}</button>`}</div>`}
+ why(r){return r.s==='permission'||r.s==='question'?'Câu hỏi hoặc yêu cầu quyền này được xử lý trong phiên Paseo.':r.s==='closed'?'Phiên đã đóng, không nhận tin mới.':r.s==='running'||r.s==='init'?'Phiên đang chạy. Chờ lượt hiện tại xong để gửi.':r.s==='error'?'Trạng thái phiên chưa cho phép gửi.':''}
+ card(r,best){const p=ST[r.s],open=this.open===r.k,big=this.tab==='session'&&p.sec==='need',m=quota(r.m),dr=this.d[r.k],nat=r.s==='permission'||r.s==='question';
+  const head=`${best?'<div class="next">Nên làm tiếp</div>':''}<div class="row">${r.n?'<span class="dot" role="img" aria-label="Có cập nhật mới"></span>':''}<span class="name grow ${open?'two':'cut'}">${esc(r.t)}</span><span class="meta nw">${r.at}</span>${I(open?'chevU':'chevD')}</div>
+  <div class="row"><span class="st">${I(p.ic,13,p.ic==='run'?'spin':'')}${p.l}</span><span class="meta grow cut">${this.tab==='project'?'':short(r.p)+' › '}${r.w}</span>${dr?.text.trim()&&!open?'<b class="fg nw meta">Nháp chưa gửi</b>':''}</div>${r.ch?`<div class="chg">${r.ch}</div>`:''}`;
+  const acts=`<div class="acts"><button class="btn pri" data-a="openS" data-v="${r.k}">${I('open')}Mở phiên</button>${this.can(r)?`<button class="btn" data-a="write" data-v="${r.k}">${I('msg')}Nhắn</button>`:''}</div>`;
+  if(!open)return `<article class="talk ${p.lv}" style="--tone:var(${p.tone})"><button class="hit" aria-expanded="false" data-a="toggle" data-v="${r.k}">${head}<div class="bub say"><div class="${big?'two':'one'}">${p.g?`<i>${p.g}:</i> `:''}${esc(plain(m))}</div>${this.counts(r)}</div></button>${big?acts:''}</article>`;
+  const c=this.ctx[r.k];
+  return `<article class="talk open ${p.lv}" style="--tone:var(${p.tone})"><button class="hit stick" aria-expanded="true" data-a="toggle" data-v="${r.k}">${head}</button><div class="lbl">${p.h}</div>${this.reading(r.k+'m',m)}${this.why(r)?`<div class="hint">${this.why(r)}</div>`:''}${acts}${this.todos(r)}
+  <button class="lnk" aria-expanded="${!!c}" data-a="ctxT" data-v="${r.k}">${I(c?'chevD':'chevR',13)}<b>Ngữ cảnh</b> · tiến độ, yêu cầu</button>${c?`<div class="lbl">Tiến độ</div>${this.reading(r.k+'p',r.m)}<div class="lbl r">Yêu cầu</div>${this.reading(r.k+'y',r.y,1)}`:''}</article>`}
+ sessions(){const R=this.shown;return SECS.map(([k,l])=>{const L=R.filter(r=>this.sec(r)===k);if(!L.length)return'';const f=this.fold[k];return `<button class="sec" aria-expanded="${!f}" data-a="foldIt" data-v="${k}"><span>${l}</span><span class="meta num">${L.length}</span>${I(f?'chevR':'chevD')}</button>${f?'':L.map((r,i)=>this.card(r,k==='need'&&!i)).join('')}`}).join('')}
+ projects(){const g={};this.shown.forEach(r=>(g[r.p]??=[]).push(r));const n=l=>l.filter(r=>this.sec(r)==='need').length;return Object.entries(g).sort((a,b)=>!!n(b[1])-!!n(a[1])).map(([p,l])=>{const f=!this.filter&&this.fold['p'+p],q=n(l),t=l.reduce((s,r)=>s+r.i.length,0);return `<button class="grp" aria-expanded="${!f}" data-a="foldIt" data-v="p${p}">${I(f?'chevR':'chevD')}${I('folder')}<span class="cut">${pn(p)}</span><span class="meta num grow">${l.length}</span>${l.some(r=>r.n)?'<span class="dot" role="img" aria-label="Có cập nhật mới"></span>':''}<span class="meta num nw">${q?`<span class="warn">${q} cần bạn</span>`:''}${q&&t?' · ':''}${t?t+' việc treo':''}</span></button>${f?'':l.map(r=>this.card(r)).join('')}`}).join('')}
+ dock(){const r=this.cur;if(!r||!this.d[r.k])return'';const D=this.D,n=D.sel.size,ok=this.can(r);
+  if(D.on)return `<div class="dock"><div class="meta cut">Gửi đến <b class="fg">${esc(r.t)}</b></div><textarea ${D.busy?'readonly':''} aria-label="Tin nhắn gửi đến ${esc(r.t)}" placeholder="Nhắn cho agent… (Ctrl+Enter để gửi)">${esc(D.text)}</textarea>${D.stale?`<div class="stale"><span class="warn grow">Phiên vừa có hoạt động mới. Xem lại nội dung ở trên trước khi gửi.</span><button class="btn" data-a="keep">Đã xem, giữ nháp</button></div>`:!ok?`<div class="stale"><span class="warn">${this.why(r)||'Trạng thái phiên chưa cho phép gửi.'}</span></div>`:''}<div class="row"><button class="btn gh" data-a="cancel" ${D.busy?'disabled':''}>Xóa nháp</button><span class="grow"></span><button class="btn pri" data-a="send" ${ok&&!D.stale&&!D.busy&&D.text.trim()?'':'disabled'}>${D.busy?'Đang gửi…':n?`Gửi ${n} việc`:'Gửi'}</button></div></div>`;
+  return n?`<div class="dock">${ok?'':`<div class="meta" style="margin-bottom:6px">${this.why(r)}</div>`}<div class="row"><button class="btn gh" data-a="clear" style="margin-left:-8px">Bỏ chọn</button><span class="grow"></span><button class="btn" data-a="closeSel">Đóng ${n}</button><button class="btn pri" data-a="giveSel" ${ok?'':'disabled'}>${I('msg')}Giao ${n} việc</button></div></div>`:''}
+ draw(){const top=this.el.querySelector('.scroll')?.scrollTop||0,R=this.mode==='empty'||this.mode==='load'?[]:this.shown,A=this.mode==='empty'||this.mode==='load'?[]:this.rows,cnt=k=>R.filter(r=>this.sec(r)===k).length,t=R.reduce((s,r)=>s+r.i.length,0),news=R.filter(r=>r.n).length,ps=[...new Set(A.map(r=>r.p))].sort();
+  const sum=this.mode==='load'?'Đang tải phiên…':[cnt('need')&&cnt('need')+' cần bạn',cnt('run')&&cnt('run')+' đang chạy',t&&t+' việc treo'].filter(Boolean).join(' · ')||'Không có phiên nào cần bạn';
+  const tab=(k,l,n)=>`<button role="tab" aria-selected="${this.tab===k}" data-a="setTab" data-v="${k}">${l}<span class="meta num">${n}</span></button>`;
+  this.el.innerHTML=`<div class="head"><div class="row" style="gap:8px"><div class="grow"><div class="ptitle">Radar</div><div class="meta cut num">${sum}</div></div><button class="filter" aria-expanded="${this.menu}" aria-label="Lọc theo dự án" data-a="menuT">${I('folder')}<span class="cut">${this.filter?pn(this.filter):'Tất cả dự án'}</span>${I(this.menu?'chevU':'chevD')}</button></div>
+  ${this.menu?`<div class="menu" role="listbox">${[['','Tất cả dự án',A.length],...ps.map(p=>[p,pn(p),A.filter(r=>r.p===p).length])].map(([v,l,n])=>`<button role="option" aria-selected="${(this.filter||'')===v}" data-a="setFilter" data-v="${v}"><span class="grow cut">${l}</span><span class="meta num">${n}</span>${(this.filter||'')===v?I('check'):''}</button>`).join('')}</div>`:''}
+  <div class="tabs" role="tablist">${tab('session','Phiên',R.length)}${tab('project','Theo dự án',new Set(R.map(r=>r.p)).size)}</div></div>
+  ${news?`<div class="news row"><span class="dot"></span><span class="meta grow">${news} phiên có cập nhật mới</span><button class="btn gh" data-a="seen">Đánh dấu đã xem</button></div>`:''}
+  <div class="scroll">${this.mode==='bad'?`<div class="alert"><span class="warn">Không đọc được dữ liệu đã lưu của Radar.</span><button class="btn" data-a="retry">Thử lại</button></div>`:''}${R.length?(this.tab==='session'?this.sessions():this.projects()):`<div class="empty">${this.mode==='load'?'Đang tải phiên…':'Chưa có phiên nào.'}</div>`}</div>${this.dock()}${this.toast?`<div class="toast" role="status">${esc(this.toast)}</div>`:''}`;
+  this.el.querySelector('.scroll').scrollTop=top;this.size()}
+}
+// Extra sample sessions: 20 running, several with 20-30 open items.
+const POOL={ask:['Giữ hay bỏ API cũ sau khi chuyển xong?','Chọn giới hạn dung lượng cho mỗi file: 20 MB hay 50 MB?','Có áp dụng thay đổi này cho dữ liệu cũ không?','Ai được quyền tắt tính năng này trên production?','Đặt tên hiển thị tiếng Việt hay tiếng Anh cho mục mới?'],
+blocked:['Chưa có quyền đọc bảng thống kê trên staging','API đối tác trả về lỗi 503 từ sáng nay','Thiếu khóa truy cập dịch vụ gửi tin nhắn','Pull request phụ thuộc chưa được gộp'],
+verify:['Chưa thử với tài khoản không có quyền quản trị','Chưa thử khi mất mạng giữa chừng','Chưa kiểm tra trên màn hình rộng 320px','Chưa chạy lại toàn bộ test sau khi đổi cấu hình','Chưa đo thời gian phản hồi khi có 100 người dùng cùng lúc','Chưa kiểm tra bản dịch tiếng Nhật','Chưa thử nâng cấp từ phiên bản cũ có dữ liệu thật','Chưa kiểm tra lịch chạy lúc chuyển ngày'],
+todo:['Viết test cho trường hợp dữ liệu rỗng','Xóa cờ tính năng cũ sau khi phát hành','Cập nhật tài liệu API','Thêm thông báo lỗi dễ hiểu khi hết phiên đăng nhập','Đổi tên biến cấu hình cho thống nhất với các dịch vụ khác','Tách hàm xử lý chính vì đã dài hơn 300 dòng','Thêm index cho cột trạng thái','Bỏ thư viện ngày giờ không còn dùng','Ghi log khi gọi dịch vụ ngoài thất bại','Thêm trạng thái đang tải cho bảng','Sửa cảnh báo khi build','Chuyển thời gian chờ sang file cấu hình'],
+propose:['Gộp hai bảng cấu hình thành một','Thêm cảnh báo khi hàng đợi vượt 1.000 mục','Chạy phần kiểm tra chậm vào ban đêm','Tạo dữ liệu mẫu dùng chung cho các test','Thêm trang xem lại lịch sử thay đổi']};
+const mk=(seed,a,b,v,t,p)=>[['ask',a],['blocked',b],['verify',v],['todo',t],['propose',p]].flatMap(([k,n])=>Array.from({length:n},(_,i)=>[k,POOL[k][(seed+i)%POOL[k].length],i%2?'':'Agent ghi lại khi làm phần liên quan. Bối cảnh, nguyên nhân và cách làm tiếp nằm ở đây.']));
+const RUN=[['Tìm nguyên nhân rò bộ nhớ ở dịch vụ báo cáo','cong-khach-hang','fix/leak',[1,1,8,12,4]],['Chuyển hàng đợi sang dịch vụ mới','thong-bao','feat/queue',[2,2,7,11,3]],['Viết lại bộ lọc sản phẩm','website@cty','feat/filter',[0,0,6,12,4]],['Thêm đăng nhập bằng vân tay','app-di-dong','feat/biometric',[1,0,8,10,5]],['Tự động đối soát giao dịch cuối ngày','thanh-toan','feat/reconcile',[3,1,8,12,4]],
+['Chuẩn hóa mã lỗi API','cong-khach-hang','refactor/errors'],['Nén ảnh khi tải lên','website@nha','perf/images'],['Thêm phân quyền theo phòng ban','kho-tai-lieu','feat/acl',[0,0,2,1,0]],['Chạy test song song trên CI','cong-cu-noi-bo','perf/ci'],['Sửa lỗi múi giờ trong lịch gửi','thong-bao','fix/timezone'],['Xem trước tài liệu PDF','kho-tai-lieu','feat/pdf',[1,0,1,0,0]],['Thêm trang so sánh sản phẩm','website@cty','feat/compare'],['Hoàn tiền một phần','thanh-toan','feat/partial-refund',[0,0,0,2,0]],['Chế độ ngoại tuyến cho danh sách đơn','app-di-dong','feat/offline'],['Tạo công cụ sinh dữ liệu mẫu','cong-cu-noi-bo','feat/seed'],['Kiểm tra liên kết hỏng','website@nha','chore/links'],['Tách dịch vụ gửi email','thong-bao','refactor/mail']];
+const RMSG=['Đang chạy test.','Đang đọc mã nguồn liên quan.','Đang sửa theo kết quả test vừa rồi.','Chờ cập nhật từ agent.'];
+FIX.push(...RUN.map(([t,p,w,n],i)=>({k:'r'+i,t,p,w,s:'running',at:'vừa xong',n:i%5===1?1:0,m:RMSG[i%4],y:t+'.',i:n?mk(i,...n):[]})));
+FIX.push({k:'mig',t:'Chuyển dữ liệu khách hàng cũ',p:'cong-khach-hang',w:'chore/migrate',s:'blocked',at:'4 phút',n:1,m:'Mất kết nối tới database nguồn sau 3 lần thử lại.',y:'Chuyển 40.000 khách hàng từ hệ thống cũ.',i:mk(3,1,2,7,10,2)});
+const by=k=>FIX.find(r=>r.k===k);by('exp').i=mk(2,2,0,8,11,3);by('ci').i=[];by('exp').at='41 phút';
+ST.blocked=S('Bị chặn','blocked','--bad','urgent','need',1,'Trở ngại');
+// List layer: four groups. reason is the word shown with the message.
+const G={need:'Cần bạn',wait:'Chờ xem',run:'Đang chạy',rest:'Đang nghỉ'},ORD=['need','wait','run','rest'];
+const RE={permission:'Xin quyền',question:'Đang hỏi',error:'Lỗi',blocked:'Bị chặn'};
+const CH=[['mine','Cần bạn',['ask','blocked']],['verify','Chưa kiểm',['verify']],['todo','Chưa làm',['todo']],['propose','Đề xuất',['propose']]];
+const mineN=r=>r.i.filter(x=>!x.g&&(x.kind==='ask'||x.kind==='blocked')).length;
+const kd=k=>KINDS.find(x=>x[0]===k);
+class Two extends Panel{
+ grp(r){if(RE[r.s])return'need';if(['running','init'].includes(r.s))return'run';if(['check','gask','gtest','finished'].includes(r.s))return'wait';return mineN(r)&&r.s!=='closed'?'wait':'rest'}
+ near(){} jump(){} 
+ toggle(v){const s=this.el.querySelector('.scroll');if(this.open){this.open=null;this.go=this.y||0}else{this.y=s.scrollTop;this.open=v;this.go=0;this.cur.n=0;this.chip=null}this.det=null}
+ setChip(v){this.chip=v;this.det=null}
+ all(){const l=this.vis.filter(x=>!x.g),D=this.D,on=l.every(x=>D.sel.has(x.id));l.forEach(x=>{if(on||!D.sel.has(x.id))this.pick(x.id)})}
+ get chips(){const r=this.cur,f=r.i.filter(x=>!x.g);return [...CH.map(([k,l,ks])=>[k,l,ks.flatMap(q=>f.filter(x=>x.kind===q))]),['given','Đã giao',r.i.filter(x=>x.g)],['done','Đã đóng',r.done]].filter(c=>c[2].length)}
+ get act(){const c=this.chips;return c.find(x=>x[0]===this.chip)||c[0]}
+ get vis(){return this.act?.[2]||[]}
+ ico(r,s=15){const p=ST[r.s],g=this.grp(r);if(g==='run')return `<span class="ring" role="img" aria-label="${p.l}"></span>`;if(g==='wait'&&['idle','gdone'].includes(r.s))return I('list',s);return `<span style="color:var(${p.tone})">${I(r.s==='gdone'?'idle':p.ic,s)}</span>`}
+ lrow(r){const g=this.grp(r),n=mineN(r),proj=this.tab==='project',st=ST[r.s],icon=proj||g==='need'||g==='wait'||r.s==='closed';
+  return `<button class="lr ${r.n?'new':''}" aria-label="${esc(r.t)}, ${st.g||st.l}${n?`, ${n} việc cần bạn`:''}" data-a="toggle" data-v="${r.k}"><span class="gut">${icon?this.ico(r):''}</span><span class="grow"><span class="row"><span class="lt cut ${proj||g==='need'?'grow':''}">${r.n?'<span class="dot" role="img" aria-label="Có cập nhật mới"></span>':''}${esc(r.t)}</span>${!proj&&g!=='need'?`<span class="meta cut pj">${short(r.p)}</span>`:''}${n?`<span class="nb num">${n} việc chờ</span>`:''}${this.d[r.k]?.text.trim()?'<span class="meta nw">Nháp</span>':''}${!proj&&g==='run'?'':`<span class="meta nw">${proj&&g!=='need'?(g==='wait'?G.wait:st.l):r.at}</span>`}</span>${g==='need'?`<span class="row l2"><span class="cut"><b style="color:var(${st.tone})">${RE[r.s]}</b> · ${esc(plain(quota(r.m)))}</span></span>`:''}</span></button>`}
+ list(L,id,cap,all){const f=this.full[id],v=f||L.length<=cap+1?L:L.slice(0,cap);return v.map(r=>this.lrow(r)).join('')+(L.length>cap+1?`<button class="mr2" data-a="more" data-v="${id}">${f?'Thu gọn':`Xem thêm ${L.length-cap} phiên`}</button>`:'')}
+ layer1(){const R=this.shown;if(this.tab==='session')return ORD.map(g=>{let L=R.filter(r=>this.grp(r)===g);if(!L.length)return'';if(g==='run')L=[...L].sort((a,b)=>!!mineN(b)-!!mineN(a));const k='g'+g,f=g==='rest'?!this.fold[k]:this.fold[k];return `<button class="gh1" aria-expanded="${!f}" data-a="foldIt" data-v="${k}">${g==='run'?`<span class="ok">${I('run',14,'spin')}</span>`:''}<span>${G[g]}</span><span class="meta num grow">${L.length}</span>${I(f?'chevR':'chevD')}</button>${f?'':this.list(L,g,g==='need'?99:g==='run'?3:6)}`}).join('');
+  const m={};R.forEach(r=>(m[r.p]??=[]).push(r));const c=(l,g)=>l.filter(r=>this.grp(r)===g).length;
+  return Object.entries(m).sort((a,b)=>c(b[1],'need')-c(a[1],'need')||c(b[1],'wait')-c(a[1],'wait')).map(([p,l])=>{const k='p'+p,quiet=!c(l,'need')&&!c(l,'wait'),f=!this.filter&&(quiet?!this.fold[k]:this.fold[k]);l=[...l].sort((a,b)=>ORD.indexOf(this.grp(a))-ORD.indexOf(this.grp(b)));
+   return `<button class="gh1" aria-expanded="${!f}" data-a="foldIt" data-v="${k}">${I('folder')}<span class="cut">${pn(p)}</span><span class="grow"></span><span class="meta num nw">${[c(l,'need')&&`<span class="warn">${c(l,'need')} cần bạn</span>`,c(l,'wait')&&c(l,'wait')+' chờ xem',c(l,'run')&&c(l,'run')+' đang chạy'].filter(Boolean).slice(0,2).join(' · ')||l.length+' phiên'}</span>${I(f?'chevR':'chevD')}</button>${f?'':this.list(l,k,5)}`}).join('')}
+ line1(x,r,a){if(a[0]==='done')return `<div class="i1"><s class="grow">${esc(x.t)}</s><span class="meta nw">${x.by==='user'?'bạn đóng':'agent làm xong'}</span></div>`;
+  const on=this.D.sel.has(x.id),d=this.det===x.id,q=kd(x.kind);return `<div class="it ${on?'sel':''}"><button class="chk" role="checkbox" aria-checked="${on}" aria-label="Chọn: ${esc(x.t)}" data-a="pick" data-v="${x.id}"><span class="box">${I('check',12)}</span></button><button class="txt" aria-expanded="${d}" data-a="detail" data-v="${x.id}">${a[0]==='mine'?`<span class="ki" style="color:var(${q[3]})">${I(x.kind,14)}</span>`:''}<span class="grow ${d?'':'one'}">${esc(x.t)}</span>${I(d?'chevU':'chevD',13)}</button></div>${d?`<div class="det"><div class="meta" style="margin-bottom:5px"><b style="color:var(${q[3]})">${q[1]}</b>${x.g?` · Đã giao lúc ${x.g}`:''}</div>${x.d?`<div class="md">${md(x.d)}</div>`:''}<div class="row"><button class="btn" data-a="giveOne" data-v="${x.id}" ${this.can(r)?'':'disabled'}>${I('msg')}${x.g?'Giao lại':'Giao'}</button><button class="btn gh" data-a="closeOne" data-v="${x.id}">Đóng</button></div></div>`:''}`}
+ layer2(){const r=this.cur,p=ST[r.s],a=this.act,c=this.ctx[r.k],D=this.D,sc=r.scan,sel=l=>l.filter(x=>D.sel.has(x.id)).length;
+  return `<div class="d1"><div class="lbl">${p.h}</div>${this.reading(r.k+'m',quota(r.m))}${this.why(r)?`<div class="hint">${this.why(r)}</div>`:''}<button class="lnk" aria-expanded="${!!c}" data-a="ctxT" data-v="${r.k}">${I(c?'chevD':'chevR',13)}<b>Ngữ cảnh</b> · tiến độ, yêu cầu</button>${c?`<div class="lbl r">Yêu cầu</div>${this.reading(r.k+'y',r.y,1)}<div class="lbl">Tiến độ</div>${this.reading(r.k+'p',r.m)}`:''}</div>
+  ${a?`<div class="chips" role="tablist" aria-label="Loại việc treo">${this.chips.map(([k,l,L])=>`<button role="tab" aria-selected="${a[0]===k}" data-a="setChip" data-v="${k}">${l} <span class="num">${L.length}</span>${k!=='done'&&sel(L)?`<span class="pk num">${sel(L)} đã chọn</span>`:''}</button>`).join('')}</div>${a[0]!=='done'&&a[0]!=='given'&&a[2].length>1?`<div class="allr"><button class="btn gh" data-a="all">${a[2].every(x=>D.sel.has(x.id))?'Bỏ chọn tất cả':`Chọn cả ${a[2].length} việc`}</button></div>`:''}<div class="its">${a[2].map(x=>this.line1(x,r,a)).join('')}</div>`:''}
+  <div class="d1"><div class="foot">${sc==='waiting'?`${I('run',14,'spin')}<span class="meta grow">Đang nhờ agent rà toàn phiên…</span><button class="btn gh" data-a="unscan" data-v="${r.k}">Hủy</button>`:`<span class="meta grow">${sc||(a?'':'Phiên này chưa có danh sách việc treo.')}</span><button class="btn gh" data-a="scan" data-v="${r.k}" ${this.can(r)?'':'disabled'}>${I('scan')}Rà việc treo</button>`}</div></div>`}
+ draw(){const old=this.el.querySelector('.scroll')?.scrollTop||0,top=this.go??old;this.go=undefined;const r=this.cur,R=this.shown,ps=[...new Set(this.rows.map(r=>r.p))].sort(),c=g=>R.filter(r=>this.grp(r)===g).length,news=R.filter(r=>r.n).length;
+  const tab=(k,l,n)=>`<button role="tab" aria-selected="${this.tab===k}" data-a="setTab" data-v="${k}">${l}<span class="meta num">${n}</span></button>`;let h;
+  if(r){const p=ST[r.s];h=`<div class="head dh"><div class="row"><button class="bk" aria-label="Quay lại danh sách" data-a="toggle" data-v="">${I('chevL',18)}</button><span class="name grow two">${esc(r.t)}</span></div><div class="dm"><span class="st" style="--tone:var(${p.tone})">${I(p.ic,14,p.ic==='run'?'spin':'')}${p.g||p.l}</span><span class="meta">${pn(r.p)} › ${r.w} · ${r.at}</span></div>${r.ch?`<div class="chg dm">${r.ch}</div>`:''}<div class="row da"><button class="btn pri" data-a="openS" data-v="${r.k}">${I('open')}Mở phiên</button>${this.can(r)?`<button class="btn" data-a="write" data-v="${r.k}">${I('msg')}Nhắn</button>`:''}</div></div>`}
+  else h=`<div class="head"><div class="row" style="gap:8px"><div class="grow"><div class="ptitle">Radar</div><div class="meta cut num">${[c('need')&&c('need')+' cần bạn',c('wait')&&c('wait')+' chờ xem',c('run')&&c('run')+' đang chạy'].filter(Boolean).join(' · ')||'Không có phiên nào cần bạn'}</div></div><button class="filter" aria-expanded="${this.menu}" aria-label="Lọc theo dự án" data-a="menuT">${I('folder')}<span class="cut">${this.filter?pn(this.filter):'Tất cả dự án'}</span>${I(this.menu?'chevU':'chevD')}</button></div>${this.menu?`<div class="menu" role="listbox">${[['','Tất cả dự án',this.rows.length],...ps.map(p=>[p,pn(p),this.rows.filter(r=>r.p===p).length])].map(([v,l,n])=>`<button role="option" aria-selected="${(this.filter||'')===v}" data-a="setFilter" data-v="${v}"><span class="grow cut">${l}</span><span class="meta num">${n}</span></button>`).join('')}</div>`:''}<div class="tabs" role="tablist">${tab('session','Phiên',R.length)}${tab('project','Theo dự án',new Set(R.map(r=>r.p)).size)}</div></div>${news?`<div class="news row"><span class="dot"></span><span class="meta grow">${news} phiên có cập nhật mới</span><button class="btn gh" data-a="seen">Đánh dấu đã xem</button></div>`:''}`;
+  this.el.innerHTML=`${h}<div class="scroll">${r?this.layer2():this.layer1()}</div>${this.dock()}${this.toast?`<div class="toast" role="status">${esc(this.toast)}</div>`:''}`;this.el.querySelector('.scroll').scrollTop=top;this.size()}
+}
+const at=(k,f)=>p=>{p.open=k;p.cur.n=0;f?.(p)};
+const BOARDS=[
+['Lớp 1: danh sách','1. Toàn cảnh','Chỉ phiên cần bạn có hai dòng. Phiên đang chạy hiện 3 phiên, ưu tiên phiên có việc cần bạn. "Việc chờ" chỉ đếm việc chờ chốt hoặc bị chặn. Bấm vào phiên để sang lớp 2.',{}],
+['','2. Mở hết 20 phiên đang chạy','Mỗi phiên vẫn một dòng. Chữ đậm và chấm xanh là phiên có cập nhật mới.',{init:p=>{p.full.run=true;p.fold.gneed=true;p.fold.gwait=true}}],
+['','3. Theo dự án','Mỗi dòng ghi trạng thái bằng chữ. Dự án không có gì cần bạn gập sẵn.',{set:{tab:'project'}}],
+['Lớp 2: chi tiết một phiên','4. Phiên có 22 việc treo','Mở ra là nhóm Cần bạn: việc chờ chốt và bị chặn. Các loại khác nằm sau từng nút lọc.',{init:at('uat')}],
+['','5. Đổi loại và đọc một việc','Mỗi việc một dòng. Bấm vào để đọc hết, giao hoặc đóng riêng việc đó.',{init:at('uat',p=>{p.chip='verify';p.det='uat7'})}],
+['','6. Chọn việc ở nhiều loại','Chuyển loại không mất phần đã chọn. Nút lọc ghi số việc đã chọn.',{init:at('uat',p=>{['uat0','uat3','uat10','uat11','uat15'].forEach(x=>p.pick(x));p.chip='todo'})}],
+['','7. Soạn tin giao việc','Tin soạn sẵn từ các việc đã chọn, sửa được trước khi gửi.',{init:at('uat',p=>{['uat0','uat3','uat10','uat11','uat15'].forEach(x=>p.pick(x));p.chip='todo';p.giveSel()})}],
+['','8. Phiên đang chạy có 28 việc','Vẫn xem và đóng việc được. Nút giao bị khóa và có lý do.',{init:at('r4',p=>p.pick('r40'))}],
+['','9. Phiên xin quyền','Lý do cần bạn nằm ngay đầu, bấm Mở phiên để trả lời trong Paseo.',{init:at('sso')}],
+['','10. Phản hồi dài','Hiện 4 dòng rồi Xem thêm, nên việc treo vẫn thấy ngay.',{init:at('pay')}]];
+const root=document.getElementById('boards');let group;
+BOARDS.forEach(([g,h,d,o])=>{if(g){const s=document.createElement('section');s.innerHTML=`<h2>${g}</h2><div class="boards"></div>`;root.append(s);group=s.lastChild}const f=document.createElement('figure');f.innerHTML=`<figcaption><b>${h}</b>${d}</figcaption><div class="panel"></div>`;group.append(f);f.panel=new Two(f.lastChild,o)});
+// Status review: how PR #14 draws each status today, and the proposal.
+const LV={urgent:'u',active:'a',review:'v'};
+const now=(l,ic,tone,lv,extra='')=>`<div class="nc ${LV[lv]||''}" style="--tone:var(${tone})"><b>Tên phiên</b><div class="row wr">${lv?`<span class="np">${I(ic,lv==='urgent'?14:12,lv==='active'?'spin':'')}${l}</span>`:`<span class="meta">${I(ic,13)}</span><span class="meta">${l}</span>`}</div>${extra?`<div class="meta"><i>${extra}</i> …</div>`:''}</div>`;
+const demo=(s,x={})=>{const p=Object.create(Two.prototype);Object.assign(p,{tab:'session',d:{}});return p.lrow({k:'x',t:'Tên phiên',p:'du-an',w:'main',s,at:'6 phút',m:x.m||'Lời nhắn của agent',i:x.i||[],n:x.n}).replace('data-a="toggle"','tabindex="-1"')};
+const det=(s)=>{const p=ST[s];return `<span class="st" style="--tone:var(${p.tone})">${I(p.ic,14,p.ic==='run'?'spin':'')}${p.g||p.l}</span>`};
+const ROWS=[['Cần bạn','Agent dừng hẳn, chờ bạn. Có màu, có lý do bằng chữ.',[['permission','Agent xin quyền chạy lệnh','Chạy lệnh db:migrate'],['question','Agent hỏi bằng câu hỏi của Paseo','Giữ 30 hay 90 ngày?'],['error','Paseo báo phiên lỗi','Hết hạn mức · Thử lại lúc 16:30'],['blocked','Lượt gần nhất kết thúc bằng một lỗi','Mất kết nối tới database']]],
+['Chờ xem','Agent đã dừng, bạn xem khi rảnh. Biểu tượng cho biết xem gì.',[['finished','Paseo báo lượt đã xong, bạn chưa xem'],['check','Còn bước chưa xong hoặc công cụ báo lỗi'],['gask','Đoán: lời nhắn cuối kết thúc bằng câu hỏi'],['gtest','Đoán: lời nhắn có câu "chưa kiểm thử"'],['idle','Đang nghỉ nhưng còn việc chờ chốt hoặc bị chặn','',[{kind:'ask'},{kind:'blocked'}]]]],
+['Đang chạy','Chưa cần bạn. Không lặp biểu tượng ở từng dòng, chỉ tên nhóm có vòng quay.',[['running','Agent đang làm'],['init','Phiên đang mở']]],
+['Đang nghỉ','Không có gì cần xem. Gập sẵn.',[['idle','Không có việc cần bạn'],['gdone','Đoán: lời nhắn cuối nói đã xong'],['closed','Phiên đã đóng, không nhắn được']]]];
+const nowOf=s=>{const p=ST[s];return now(p.l,p.ic,p.tone,p.lv,p.g?p.g+':':'')};
+const sx=document.createElement('section');sx.innerHTML=`<h2>Tất cả trạng thái của phiên</h2><p class="intro">Hiện tại có 13 trạng thái với 4 kiểu vẽ khác nhau. Đề xuất gom về 4 nhóm, mỗi nhóm một cách hiển thị. Trạng thái Radar tự đoán chỉ ghi bằng chữ trong màn chi tiết.</p>${ROWS.map(([g,d,L])=>`<div class="sg"><div class="sgh"><b>${g}</b><span class="meta">${d}</span></div><div class="sr sh meta"><span>Khi nào</span><span>Hiện tại (PR #14)</span><span>Danh sách mới</span><span>Chi tiết mới</span></div>${L.map(([s,w,m,i])=>`<div class="sr"><span>${w}</span><span data-l="Hiện tại">${nowOf(s)}</span><span data-l="Danh sách mới">${demo(s,{m,i})}</span><span data-l="Chi tiết mới">${det(s)}</span></div>`).join('')}</div>`).join('')}
+<div class="sg"><div class="sgh"><b>Dấu hiệu đi kèm</b><span class="meta">Có thể xuất hiện ở mọi nhóm.</span></div><div class="sr sh meta"><span>Khi nào</span><span>Hiện tại (PR #14)</span><span>Danh sách mới</span><span>Chi tiết mới</span></div>
+<div class="sr"><span>Có cập nhật từ lần xem trước</span><span data-l="Hiện tại"><span class="row"><span class="dot"></span><b>Tên phiên</b></span><span class="chg">Đang chạy → Đang nghỉ</span></span><span data-l="Danh sách mới">${demo('running',{n:1})}</span><span class="chg" data-l="Chi tiết mới">Đang chạy → Đang nghỉ</span></div>
+<div class="sr"><span>Có việc chờ chốt hoặc bị chặn</span><span data-l="Hiện tại"><span class="counts"><span>${I('list',13)}<b>22 việc treo</b></span></span></span><span data-l="Danh sách mới">${demo('running',{i:[{kind:'ask'},{kind:'ask'},{kind:'blocked'}]})}</span><span data-l="Chi tiết mới">Nút lọc <b>Cần bạn 3</b></span></div></div>`;
+root.append(sx);
+const seg=(id,fn)=>document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...b.parentNode.children].forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset.v)});
+seg('theme',v=>document.body.className=v);
+seg('width',v=>{root.style.setProperty('--w',v+'px');document.querySelectorAll('figure').forEach(f=>f.panel.size())});
+</script>
+</body>
+</html>

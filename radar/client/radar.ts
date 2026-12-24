@@ -45,7 +45,6 @@ export function statusChange(previous: Status | undefined, current: Status) {
 
 export const priority = ["question", "permission", "blocked", "running", "idle", "done"] as const;
 export type State = (typeof priority)[number];
-export const needsInput = (state: State) => priority.indexOf(state) < 3;
 
 // Keep only entries that describe user-visible session activity.
 // Reasoning/compaction/plugin noise must not move checkpoints or ordering.
@@ -382,24 +381,34 @@ export function changedSince(
     (previous.status !== undefined && previous.status !== signal.status);
 }
 
-export function compareSignals(a: Signal, b: Signal) {
-  return (
-    priority.indexOf(a.state) - priority.indexOf(b.state) ||
-    (needsInput(a.state)
-      ? Date.parse(a.at) - Date.parse(b.at)
-      : Date.parse(b.at) - Date.parse(a.at))
-  );
+// The list shows four groups, ordered by how much they need the user.
+export const groups = ["need", "wait", "run", "rest"] as const;
+export type Group = (typeof groups)[number];
+
+// need: Paseo confirms the agent is stopped until the user acts.
+// wait: the agent stopped and left something to look at, including guesses from its text.
+export function groupOf(
+  signal: Pick<Signal, "state" | "native" | "status" | "finished">,
+  warning: boolean,
+  waiting: number,
+): Group {
+  if (signal.native || signal.state === "blocked") return "need";
+  if (signal.state === "running") return "run";
+  if (signal.finished) return "wait";
+  if (signal.status === "closed") return "rest";
+  return signal.state === "question" || warning || waiting ? "wait" : "rest";
 }
 
-export function recommend(rows: Signal[]) {
-  const oldest = rows
-    .filter((r) => needsInput(r.state))
-    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0];
+type Ranked = { group: Group; waiting: number; signal: Pick<Signal, "at"> };
+
+// The oldest request comes first; running sessions with items waiting on the user lead their group.
+export function compareRows(a: Ranked, b: Ranked) {
+  const newest = Date.parse(b.signal.at) - Date.parse(a.signal.at);
   return (
-    oldest ??
-    rows.find((r) => r.warning) ??
-    rows.find((r) => r.state === "running") ??
-    rows.find((r) => r.state === "idle")
+    groups.indexOf(a.group) - groups.indexOf(b.group) ||
+    (a.group === "need"
+      ? -newest
+      : (a.group === "run" ? Number(b.waiting > 0) - Number(a.waiting > 0) : 0) || newest)
   );
 }
 

@@ -102,6 +102,10 @@ export const closedItems = (store: OpenItemsStore | null) =>
     (b.closedAt ?? "").localeCompare(a.closedAt ?? ""),
   );
 
+// Items only the user can move forward and has not handed back to the agent yet.
+export const waitsOnUser = (item: OpenItem) =>
+  !item.givenAt && (item.kind === "ask" || item.kind === "blocked");
+
 const normalize = (text: string) => text.toLowerCase().replace(/\s+/g, " ").trim();
 
 function prune(store: OpenItemsStore): OpenItemsStore {
