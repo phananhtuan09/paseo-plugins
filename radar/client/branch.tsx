@@ -90,8 +90,11 @@ export function Branch(props: BranchProps & { node: Node<Row>; guides?: Guide[] 
   const folded = !!props.folds[id];
   const full = !!props.expanded[id];
   const { children } = node;
-  // Sessions that need the user are never cut.
-  const cap = Math.max(CHILD_CAP, children.filter((child) => child.group === "need").length);
+  // Sessions that need the user or may be stuck are never cut.
+  const cap = Math.max(
+    CHILD_CAP,
+    children.findLastIndex((child) => child.group === "need" || child.signal.stuck) + 1,
+  );
   const long = children.length > cap + 1;
   // A session being answered stays visible in its branch.
   const shown =
@@ -182,12 +185,20 @@ function SessionRow({
   const look = lookOf(row);
   const byProject = tab === "project";
   const need = row.group === "need";
+  const reason = need || !!row.signal.stuck;
   const draft = composing !== key && drafts.has(key);
   const fresh = row.changed;
   const name = title(row);
   const time = relativeTime(row.signal.at);
-  // A folded branch still says how many hidden sessions need the user.
-  const hidden = folded ? node.members.filter((item) => item !== row && item.group === "need").length : 0;
+  // A folded branch still says how many hidden sessions need the user or may be stuck.
+  const inside = folded ? node.members.filter((item) => item !== row) : [];
+  const hiddenNeed = inside.filter((item) => item.group === "need").length;
+  const hiddenStuck = inside.filter((item) => item.signal.stuck).length;
+  const hidden = hiddenNeed
+    ? `${hiddenNeed} cần bạn`
+    : hiddenStuck
+      ? `${hiddenStuck} có thể kẹt`
+      : "";
   const { waiting } = row;
   // Items already handed to the agent need no attention here.
   const items = row.open.filter((item) => !item.givenAt).length;
@@ -211,7 +222,7 @@ function SessionRow({
   // The icon already tells the status, so the words go when the actions need the space.
   const end = narrow
     ? ""
-    : byProject && !need
+    : byProject && !reason
       ? (look.short ?? look.label)
       : row.group === "run"
         ? ""
@@ -242,6 +253,7 @@ function SessionRow({
         aria-label={[
           `Mở phiên ${name}`,
           look.label,
+          row.signal.stuck,
           parent
             ? `${node.via === "message" ? "nhận tin từ" : "phiên con của"} ${title(parent.row)}`
             : "",
@@ -321,7 +333,7 @@ function SessionRow({
               </Text>
             )}
           </View>
-          {need && (
+          {reason && (
             <Text
               numberOfLines={1}
               style={{ fontSize: 13, lineHeight: 19, color: c.foregroundMuted }}
@@ -336,7 +348,7 @@ function SessionRow({
         <Pressable
           role="button"
           aria-expanded={!folded}
-          aria-label={`${children.length} phiên con của ${name}${hidden ? `, ${hidden} cần bạn` : ""}`}
+          aria-label={`${children.length} phiên con của ${name}${hidden ? `, ${hidden}` : ""}`}
           onPress={toggle}
           style={(state) => ({
             minWidth: Math.max(36, TARGET),
@@ -359,7 +371,7 @@ function SessionRow({
               ...(hidden ? { fontWeight: "700", color: c.statusWarning } : {}),
             }}
           >
-            {hidden ? `${hidden} cần bạn` : children.length}
+            {hidden || children.length}
           </Text>
           <Icon
             name={folded ? "ChevronRight" : "ChevronDown"}

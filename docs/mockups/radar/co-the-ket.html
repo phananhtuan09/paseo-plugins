@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar · phiên có thể kẹt</title>
+<style>
+  .dark { --bg:#181B1A; --s1:#1E2120; --s2:#272A29; --fg:#e6e6e6; --muted:#A1A5A4; --line:#2f3332; --guide:rgba(230,230,230,.32); --ok:#6cb17b; --warn:#c09664; --bad:#d8847b; --page:#101211; --pick:rgba(32,116,74,.28); color-scheme: dark; }
+  .light { --bg:#ffffff; --s1:#fafafa; --s2:#f0f0f1; --fg:#1a1a1e; --muted:#66666e; --line:#e4e4e7; --guide:rgba(26,26,30,.32); --ok:#3e704a; --warn:#7b5d39; --bad:#9d433b; --page:#ececee; --pick:rgba(32,116,74,.14); color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--page); color: var(--fg); font: 14px/20px Ubuntu, system-ui, sans-serif; }
+  ::selection { background: #20744A; color: #fff; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--ok); outline-offset: -2px; }
+  svg { display: block; flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .page { display: grid; grid-template-columns: auto minmax(240px, 340px); gap: 28px; justify-content: center; align-items: start; padding: 24px; }
+  @media (max-width: 960px) { .page { grid-template-columns: minmax(0, 1fr); padding: 12px; } }
+  .panel { width: 600px; max-width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding-bottom: 14px; overflow: hidden; }
+  .narrow .panel { width: 340px; }
+  .top { display: flex; align-items: center; padding: 12px 12px 8px; }
+  .top b { font-size: 16px; } .top div { flex: 1; }
+  .meta { font-size: 12px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; text-align: center; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .tabs span { padding: 8px; color: var(--muted); } .tabs .on { color: var(--fg); font-weight: 700; box-shadow: inset 0 -2px var(--ok); }
+  .group { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; margin-top: 6px; font-size: 13px; font-weight: 700; }
+  .row { position: relative; display: flex; align-items: flex-start; padding-right: 8px; }
+  .row:hover { background: var(--s1); }
+  .open { flex: 1; min-width: 0; display: flex; gap: 8px; padding: 7px 4px 7px 12px; min-height: 34px; }
+  .ico { position: relative; width: 16px; height: 20px; flex: none; display: grid; place-items: center; }
+  .text { flex: 1; min-width: 0; display: block; }
+  .first { display: flex; align-items: center; gap: 8px; }
+  .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .78; }
+  .fresh { font-weight: 700; opacity: 1; }
+  .row:hover .name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .first .meta { flex: none; } .time { margin-left: auto; }
+  .sub { display: block; font-size: 13px; line-height: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fold { display: flex; align-items: center; gap: 2px; height: 34px; padding: 0 6px; border-radius: 6px; }
+  .acts { display: flex; align-items: center; height: 34px; }
+  .act { display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 7px; border-radius: 6px; color: var(--muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .todo { width: 74px; } .act:not(:disabled):hover, .fold:hover, .act[aria-expanded=true] { background: var(--s2); color: var(--fg); }
+  .act.warn, .act.warn:hover { color: var(--warn); font-weight: 700; } .act:disabled { opacity: .38; }
+  .narrow .todo { width: 46px; } .narrow .word, .narrow .project, .narrow .time { display: none; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); } .muted { color: var(--muted); }
+  .guide { position: relative; width: 20px; flex: none; align-self: stretch; margin: -7px -8px -7px 0; }
+  .guide i { position: absolute; background: var(--guide); }
+  .guide .v { left: 7px; top: 0; bottom: 0; width: 1.5px; } .guide.end .v { bottom: auto; height: 17px; } .guide .h { left: 7px; top: 16px; height: 1.5px; width: 10px; }
+  .stem { position: absolute; left: 19px; top: 27px; bottom: 0; width: 1.5px; background: var(--guide); }
+  .spin { animation: spin 1.4s linear infinite; } .slow { animation: spin 2.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .page { display: block; width: fit-content; max-width: 100%; margin: 0 auto; }
+  header { max-width: 760px; margin-bottom: 18px; } header h1 { margin: 0 0 4px; font-size: 20px; line-height: 26px; } header p { margin: 0 0 12px; color: var(--muted); }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn { min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--s2); font-size: 13px; font-weight: 600; } .btn:hover { border-color: var(--muted); }
+  .panels { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  .panel { width: 560px; color: var(--fg); } .panel .proj { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .tabs button { padding: 8px; text-align: center; color: var(--muted); } .tabs .on { color: var(--fg); }
+  .top { gap: 12px; } .meta.warn { white-space: nowrap; color: var(--warn); font-weight: 700; } .end.warn { font-weight: 600; } .act { cursor: default; }
+  .rules { max-width: 860px; margin-top: 28px; } .rules h2 { margin: 0 0 8px; font-size: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 19px; } th, td { padding: 8px 16px 8px 0; text-align: left; vertical-align: top; border-top: 1px solid var(--line); } th { font-weight: 600; color: var(--muted); border-top: 0; }
+  td .ico { display: inline-grid; height: 16px; margin-right: 8px; vertical-align: -3px; } td:first-child { white-space: nowrap; }
+  @media (max-width: 620px) { td:first-child { white-space: normal; } }
+  @media (prefers-reduced-motion: reduce) { .spin, .slow { animation: none; } }
+</style>
+</head>
+<body class="dark">
+<main class="page">
+  <header>
+    <h1>Phiên có thể kẹt</h1>
+    <p>Đồng hồ cát màu cam, đứng yên, kèm lý do. Đã duyệt ngày 25/12/2026. Phiên vẫn ở nhóm Đang chạy nhưng lên đầu nhóm. Tên phiên và nội dung là ví dụ.</p>
+    <div class="tools"><button class="btn" id="wake"></button><button class="btn" id="width">Xem panel hẹp</button></div>
+  </header>
+  <div class="panels"><section class="panel dark" aria-label="Radar nền tối"></section><section class="panel light" aria-label="Radar nền sáng"></section></div>
+  <section class="rules">
+    <h2>Khi nào báo</h2>
+    <table><thead><tr><th>Phiên đang chờ</th><th>Báo khi</th><th>Dòng lý do</th></tr></thead><tbody>
+      <tr><td><span class="ico warn" data-i="Hourglass"></span>Model trả lời</td><td>Im quá 5 phút, không có lệnh nào đang chạy</td><td>6 phút chờ model</td></tr>
+      <tr><td><span class="ico warn" data-i="Hourglass"></span>Lệnh hoặc công cụ</td><td>Một lệnh chạy quá 10 phút</td><td>14 phút chạy npm test</td></tr>
+      <tr><td><span class="ico warn" data-i="Hourglass"></span>Agent con trong phiên</td><td>Chạy quá 15 phút</td><td>18 phút chờ agent con</td></tr>
+      <tr><td><span class="ico ok" data-i="LoaderCircle"></span>Vẫn ra hoạt động đều</td><td>Không báo, dù đã chạy nhiều giờ</td><td></td></tr>
+      <tr><td><span class="ico muted" data-i="background"></span>Chỉ còn tiến trình nền</td><td>Không báo, vì dev server chạy mãi là bình thường</td><td></td></tr>
+      <tr><td><span class="ico warn" data-i="ShieldAlert"></span>Bạn cấp quyền hoặc trả lời</td><td>Không báo, vì đã nằm ở Cần bạn</td><td></td></tr>
+    </tbody></table>
+  </section>
+</main>
+<script>
+const I = {"ShieldAlert": "<svg viewBox=\"0 0 24 24\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"M12 8v4\"/><path d=\"M12 16h.01\"/></svg>", "MessageCircleQuestion": "<svg viewBox=\"0 0 24 24\"><path d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\"/><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\"/><path d=\"M12 17h.01\"/></svg>", "CircleCheck": "<svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/></svg>", "SearchCheck": "<svg viewBox=\"0 0 24 24\"><path d=\"m8 11 2 2 4-4\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg>", "CircleDot": "<svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/></svg>", "LoaderCircle": "<svg viewBox=\"0 0 24 24\"><path d=\"M21 12a9 9 0 1 1-6.219-8.56\"/></svg>", "ChevronDown": "<svg viewBox=\"0 0 24 24\"><path d=\"m6 9 6 6 6-6\"/></svg>", "ChevronRight": "<svg viewBox=\"0 0 24 24\"><path d=\"m9 18 6-6-6-6\"/></svg>", "ChevronUp": "<svg viewBox=\"0 0 24 24\"><path d=\"m18 15-6-6-6 6\"/></svg>", "ListTodo": "<svg viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"5\" width=\"6\" height=\"6\" rx=\"1\"/><path d=\"m3 17 2 2 4-4\"/><path d=\"M13 6h8\"/><path d=\"M13 12h8\"/><path d=\"M13 18h8\"/></svg>", "MessageSquare": "<svg viewBox=\"0 0 24 24\"><path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/></svg>", "Check": "<svg viewBox=\"0 0 24 24\"><path d=\"M20 6 9 17l-5-5\"/></svg>", "X": "<svg viewBox=\"0 0 24 24\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg>", "ScanLine": "<svg viewBox=\"0 0 24 24\"><path d=\"M3 7V5a2 2 0 0 1 2-2h2\"/><path d=\"M17 3h2a2 2 0 0 1 2 2v2\"/><path d=\"M21 17v2a2 2 0 0 1-2 2h-2\"/><path d=\"M7 21H5a2 2 0 0 1-2-2v-2\"/><path d=\"M7 12h10\"/></svg>", "ExternalLink": "<svg viewBox=\"0 0 24 24\"><path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/></svg>", "FolderGit2": "<svg viewBox=\"0 0 24 24\"><path d=\"M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5\"/><circle cx=\"13\" cy=\"12\" r=\"2\"/><path d=\"M18 19c-2.8 0-5-2.2-5-5v8\"/><circle cx=\"20\" cy=\"19\" r=\"2\"/></svg>", "OctagonAlert": "<svg viewBox=\"0 0 24 24\"><path d=\"M12 16h.01\"/><path d=\"M12 8v4\"/><path d=\"M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z\"/></svg>", "ClipboardList": "<svg viewBox=\"0 0 24 24\"><rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/></svg>", "Lightbulb": "<svg viewBox=\"0 0 24 24\"><path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/></svg>"};
+I.Hourglass = '<svg viewBox="0 0 24 24"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>';
+const spokes = '<svg class="slow" viewBox="0 0 24 24">' + [...Array(8)].map((_, i) => `<path d="M12 1.2v5" opacity="${(0.3 + i * 0.1).toFixed(1)}" transform="rotate(${i * 45} 12 12)"/>`).join("") + "</svg>";
+const glyph = (n) => n === "background" ? spokes : n === "LoaderCircle" ? I[n].replace("<svg", '<svg class="spin"') : I[n];
+const looks = { ask: ["ShieldAlert", "warn", "Chờ bạn cấp quyền"], stuck: ["Hourglass", "warn", "Có thể kẹt"], run: ["LoaderCircle", "ok", "Đang chạy"], background: ["background", "muted", "Đang chạy nền"], done: ["CircleCheck", "ok", "Xong"] };
+const data = [
+  { id: "deploy", group: "need", state: "ask", name: "Deploy bản mới lên DEV", fresh: 1, project: "shop-api", time: "2 phút", reason: "Xin quyền", text: "Chạy lệnh deploy" },
+  { id: "form", group: "wait", state: "done", name: "Sửa form sản phẩm", fresh: 1, project: "shop-web", time: "3 phút" },
+  { id: "tests", group: "run", stuck: "14 phút chạy npm test", name: "Sửa lỗi tính phí vận chuyển", project: "shop-api", items: 1 },
+  { id: "model", group: "run", stuck: "6 phút chờ model", name: "Viết tài liệu cho API đơn hàng", project: "shop-api" },
+  { id: "e2e", group: "run", state: "run", name: "Kiểm thử trang thanh toán", project: "shop-web", kids: ["pay"] },
+  { id: "pay", parent: "e2e", stuck: "18 phút chờ agent con", name: "E2E thanh toán bằng thẻ" , project: "shop-web" },
+  { id: "perf", group: "run", state: "run", name: "Tối ưu trang danh sách", project: "shop-web" },
+  { id: "dev", group: "run", state: "background", name: "Dựng môi trường thử", project: "shop-web" },
+];
+let tab = "session", awake = false, folded = false;
+const find = (id) => data.find((s) => s.id === id);
+const isStuck = (s) => !!s.stuck && !awake;
+const rank = (s) => isStuck(s) || s.kids?.some((k) => isStuck(find(k))) ? 0 : 1;
+function row(s) {
+  const stuck = isStuck(s), [icon, tone, label] = looks[stuck ? "stuck" : s.state || "run"];
+  const byProject = tab === "project", need = s.group === "need";
+  const hidden = folded && s.kids?.filter((k) => isStuck(find(k))).length;
+  const reason = stuck ? ["Có thể kẹt", s.stuck] : need ? [s.reason, s.text] : null;
+  const end = byProject ? (reason ? "" : label) : s.group === "run" || s.parent ? "" : s.time;
+  return `<div class="row">${s.kids && !folded ? '<i class="stem"></i>' : ""}<button class="open" title="Mở phiên trong Paseo">
+    ${s.parent ? '<span class="guide end"><i class="v"></i><i class="h"></i></span>' : ""}<span class="ico ${tone}" title="${label}">${glyph(icon)}</span>
+    <span class="text"><span class="first"><span class="name ${s.fresh ? "fresh" : ""}">${s.name}</span>${!byProject && !s.parent && !need ? `<span class="meta project">${s.project}</span>` : ""}<span class="meta time">${end || ""}</span></span>
+    ${reason ? `<span class="sub"><b class="${tone}">${reason[0]}</b> · ${reason[1]}</span>` : ""}</span></button>
+    ${s.kids ? `<button class="fold meta ${hidden ? "warn" : ""}" data-fold aria-expanded="${!folded}">${hidden ? hidden + " có thể kẹt" : s.kids.length}${I[folded ? "ChevronRight" : "ChevronDown"]}</button>` : ""}
+    <span class="acts"><span class="act todo">${I.ListTodo}<span>${s.items || ""}</span></span><span class="act">${I.MessageSquare}</span></span></div>`;
+}
+const list = (tops) => [...tops].sort((a, b) => (a.group === "run" && b.group === "run" ? rank(a) - rank(b) : 0)).map((s) => row(s) + (s.kids && !folded ? s.kids.map((k) => row(find(k))).join("") : "")).join("");
+function render() {
+  const n = data.filter(isStuck).length, tops = data.filter((s) => !s.parent);
+  const body = tab === "session"
+    ? [["need", "Cần bạn"], ["wait", "Chờ xem"], ["run", "Đang chạy"]].map(([id, label]) => { const g = tops.filter((s) => s.group === id); return `<div class="group">${id === "run" ? `<span class="ok">${glyph("LoaderCircle")}</span>` : ""}${label}<span class="meta">${g.length}</span></div>${list(g)}`; }).join("")
+    : ["shop-api", "shop-web"].map((p) => { const g = tops.filter((s) => s.project === p); return `<div class="group">${p}<span class="meta">${g.length}</span></div>${list(g)}`; }).join("");
+  document.querySelectorAll(".panel").forEach((el) => { el.innerHTML = `<div class="top"><div><b>Radar</b><br><span class="meta">1 cần bạn · 1 chờ xem · 6 đang chạy${n ? ` · <span class="meta warn">${n} có thể kẹt</span>` : ""}</span></div><span class="proj">Tất cả dự án</span></div>
+    <div class="tabs"><button data-tab="session" class="${tab === "session" ? "on" : ""}">Phiên</button><button data-tab="project" class="${tab === "project" ? "on" : ""}">Theo dự án</button></div>${body}`; });
+  document.getElementById("wake").textContent = awake ? "Cho các phiên kẹt lại" : "Giả lập có hoạt động mới";
+}
+document.querySelector(".panels").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.tab) tab = b.dataset.tab; else if ("fold" in b.dataset) folded = !folded; else return; render(); };
+document.getElementById("wake").onclick = () => { awake = !awake; render(); };
+document.getElementById("width").onclick = (e) => { e.target.textContent = document.body.classList.toggle("narrow") ? "Xem panel rộng" : "Xem panel hẹp"; };
+document.querySelectorAll("[data-i]").forEach((el) => { el.innerHTML = glyph(el.dataset.i); });
+const hash = location.hash.slice(1).split(","); // e.g. #project,narrow,folded,awake
+if (hash.includes("project")) tab = "project";
+folded = hash.includes("folded"); awake = hash.includes("awake");
+if (hash.includes("narrow")) document.getElementById("width").click();
+render();
+</script>
+</body>
+</html>

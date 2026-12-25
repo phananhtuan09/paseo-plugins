@@ -22,7 +22,7 @@ export type Look = {
   tone: keyof Colors;
   // Running only through work left after the turn; shown with a quieter spinner.
   background?: boolean;
-  // The short reason shown in the list for sessions that need the user.
+  // The short reason shown in the list for sessions that need the user or may be stuck.
   reason?: string;
 };
 
@@ -33,7 +33,7 @@ export function title(row: Row) {
 }
 
 // The one look that says what kind of decision this session needs.
-// Colored tones are states Paseo confirms; guesses from the agent's text stay muted.
+// Colored tones are states Paseo confirms, or a silence it measured; guesses from the agent's text stay muted.
 export function lookOf(row: Row): Look {
   const { signal, agent } = row;
   if (signal.state === "permission")
@@ -63,6 +63,13 @@ export function lookOf(row: Row): Look {
       icon: "OctagonAlert",
       tone: "statusDanger",
       reason: "Bị chặn",
+    };
+  if (signal.stuck)
+    return {
+      label: "Có thể kẹt",
+      icon: "Hourglass",
+      tone: "statusWarning",
+      reason: "Có thể kẹt",
     };
   if (signal.state === "running")
     return {
@@ -137,7 +144,7 @@ export function readingOf(row: Row) {
   return row.data?.details.answer || signal.summary;
 }
 
-export const previewOf = (row: Row) => previewText(readingOf(row));
+export const previewOf = (row: Row) => row.signal.stuck || previewText(readingOf(row));
 
 export function blockedReason(row: Row) {
   if (row.error || !row.data) return "Không đọc được phiên nên chưa thể gửi.";

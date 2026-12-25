@@ -16,13 +16,13 @@ const row = (
   id: string,
   group: Group,
   minute: number,
-  { parent = "", peers = [] as Peer[], hostId = "h", waiting = 0 } = {},
+  { parent = "", peers = [] as Peer[], hostId = "h", waiting = 0, stuck = "" } = {},
 ): TreeRow => ({
   agent: { ref: { id, hostId }, parentAgent: parent ? { id: parent, hostId } : null },
   peers,
   group,
   waiting,
-  signal: { at: time(minute) },
+  signal: { at: time(minute), stuck },
 });
 type Shape = string | [string, Shape[]];
 const shape = (nodes: Node<TreeRow>[]): Shape[] =>
@@ -109,4 +109,15 @@ it("reads message senders and keeps them after the message leaves the history", 
       ["c", "far", time(4)],
     ],
   );
+});
+
+it("lifts a branch when a session inside it may be stuck", () => {
+  const forest = buildForest([
+    row("busy", "run", 9),
+    row("lead", "run", 3),
+    row("a", "run", 5, { parent: "lead" }),
+    row("b", "run", 2, { parent: "lead", stuck: "12 phút chạy npm test" }),
+  ]);
+  assert.deepEqual(shape(forest), [["lead", ["b", "a"]], "busy"]);
+  assert.equal(forest[0]!.signal.stuck, "12 phút chạy npm test");
 });

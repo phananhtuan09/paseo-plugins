@@ -223,6 +223,40 @@ export function evidence(
 }
 export type Evidence = ReturnType<typeof evidence>;
 
+// How long a running session may stay silent, by what it waits for.
+// Measured on a month of real sessions: normal waits almost never get this long.
+const stuckAfter = { model: 5, tool: 10, subagent: 15 };
+const MINUTE = 60_000;
+
+const waitLabel = (item: Extract<Event["item"], { type: "tool_call" }>) => {
+  if (item.detail.type === "sub_agent") return "chờ agent con";
+  const command =
+    item.detail.type === "shell"
+      ? item.detail.command.replace(/\s+/g, " ").trim().replace(/^cd \S+ ?(?:&&|;) ?/, "")
+      : "";
+  return `chạy ${command || item.name.split("__").at(-1)}`;
+};
+
+// Says what a running session has been waiting for when it has been silent for too long.
+// Only silence counts: a session that keeps producing activity is never stuck, however long it runs.
+// `touchedAt` also covers activity without an entry, such as an answered permission request.
+export function stuckOn(entries: readonly Event[], touchedAt: string, now: number) {
+  const calls = entries.flatMap(({ item }) =>
+    item.type === "tool_call" && item.status === "running" ? [item] : [],
+  );
+  const kind = calls.some((item) => item.detail.type === "sub_agent")
+    ? "subagent"
+    : calls.length
+      ? "tool"
+      : "model";
+  const last = Math.max(
+    ...[touchedAt, ...entries.map((entry) => entry.timestamp)].map((at) => Date.parse(at) || 0),
+  );
+  if (!last || now - last <= stuckAfter[kind] * MINUTE) return "";
+  const call = calls.find((item) => item.detail.type === "sub_agent") ?? calls.at(-1);
+  return `${Math.floor((now - last) / MINUTE)} phút ${call ? waitLabel(call) : "chờ model"}`;
+}
+
 export async function readTimeline(handle: TimelineHandle) {
   const page = await handle.timeline.refetch({
     direction: "tail",
@@ -262,6 +296,8 @@ export async function readTimeline(handle: TimelineHandle) {
       agent.waitingOn
     ),
     permission: agent.attentionReason === "permission",
+    // Measured when the history is read, so a paused panel never counts its own pause.
+    stuck: agent.status === "running" ? stuckOn(page.entries, agent.updatedAt, Date.now()) : "",
   };
 }
 
@@ -316,6 +352,8 @@ export function describe(a: Snapshot, data?: Timeline) {
           : background
             ? background + " tiến trình đang chạy nền"
             : d?.progress;
+  // Work left after the turn may run forever, so only an open turn can be stuck.
+  const stuck = (state === "running" && a.status === "running" && data?.stuck) || "";
   const at = d?.at && d.at > a.lastActivityAt ? d.at : a.lastActivityAt;
   // The timeline version uses the filtered activity's epoch and tail sequence.
   const checkpoint = [d?.version, state, background];
@@ -332,6 +370,7 @@ export function describe(a: Snapshot, data?: Timeline) {
     warning,
     at,
     background,
+    stuck,
     summary:
       summary ||
       (running ? "Chờ cập nhật từ agent." : "Chưa thấy kết luận của agent."),
@@ -390,16 +429,20 @@ export function groupOf(
   return signal.state === "question" || warning || waiting ? "wait" : "rest";
 }
 
-type Ranked = { group: Group; waiting: number; signal: Pick<Signal, "at"> };
+type Ranked = { group: Group; waiting: number; signal: Pick<Signal, "at" | "stuck"> };
 
-// The oldest request comes first; running sessions with items waiting on the user lead their group.
+// The oldest request comes first; sessions that may be stuck lead the
+// running ones, followed by those with items waiting on the user.
 export function compareRows(a: Ranked, b: Ranked) {
   const newest = Date.parse(b.signal.at) - Date.parse(a.signal.at);
   return (
     groups.indexOf(a.group) - groups.indexOf(b.group) ||
     (a.group === "need"
       ? -newest
-      : (a.group === "run" ? Number(b.waiting > 0) - Number(a.waiting > 0) : 0) || newest)
+      : (a.group === "run"
+          ? Number(!!b.signal.stuck) - Number(!!a.signal.stuck) ||
+            Number(b.waiting > 0) - Number(a.waiting > 0)
+          : 0) || newest)
   );
 }
 

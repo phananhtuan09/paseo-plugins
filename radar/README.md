@@ -12,7 +12,7 @@ Radar excludes sessions with the paseo-bot label or a Paseo Bot workspace path b
 
 ### List
 
-The header counts the sessions in **Cần bạn**, **Chờ xem** and **Đang chạy**.
+The header counts the sessions in **Cần bạn**, **Chờ xem** and **Đang chạy**, and how many running ones may be stuck.
 A project dropdown narrows both tabs to one project; **Tất cả dự án** shows everything again, and each option shows its session count.
 
 The **Phiên** tab groups sessions by what they need:
@@ -21,12 +21,15 @@ The **Phiên** tab groups sessions by what they need:
 | --- | --- | --- |
 | **Cần bạn** | Native permission or question, error status, recorded error | Two lines with a colored reason (**Xin quyền**, **Đang hỏi**, **Lỗi**, **Bị chặn**) and message, oldest first, never cut |
 | **Chờ xem** | Unread finished turn, unfinished todos or failed tools, a possible question or untested work, idle sessions with items waiting on you | One line, newest first, six before **Xem thêm** |
-| **Đang chạy** | Running, starting, or background work | One line, sessions with items waiting on you first, three before **Xem thêm** |
+| **Đang chạy** | Running, starting, or background work | One line, or two with the reason for sessions that may be stuck; those come first and are never cut, then sessions with items waiting on you; three before **Xem thêm** |
 | **Đang nghỉ** | Idle and closed | One line, folded by default |
 
 - A bold title marks sessions that changed since you last looked, and seen ones are lighter; **Đánh dấu đã xem** acknowledges all of them in the selected project.
   The first visit marks all loaded sessions as changed.
 - A green spinner marks a running session, and slower gray spokes mark one whose turn ended while work it started is still running ("Đang chạy nền").
+- A still amber hourglass marks a running session that may be stuck ("Có thể kẹt"), with how long it has been silent and what it waits for, such as "14 phút chạy npm test".
+  It appears after more than 5 minutes without activity while waiting for the model, 10 minutes for a command or tool, and 15 minutes for a subagent, and goes away with the next activity.
+  A session that keeps producing activity is never marked, however long it runs; neither are sessions waiting for you or with only background work left.
 - "Nháp" marks a session with an unsent message, and a crossed-out cloud marks one whose host or history cannot be read.
 
 Sessions that agents coordinate form a tree in both tabs:
@@ -35,13 +38,13 @@ Sessions that agents coordinate form a tree in both tabs:
 - A session that already existed sits under the session that messaged it last, joined by a dashed line and marked "nhận tin".
   When two sessions message each other, the one that wrote first stays on top.
 - A branch sits in the group of its most urgent session, and each session appears once, so a group header counts branches while the summary at the top counts sessions.
-- The number at the end of a row counts its child sessions and folds the branch; a folded branch shows "N cần bạn" when hidden sessions need you.
+- The number at the end of a row counts its child sessions and folds the branch; a folded branch shows "N cần bạn" when hidden sessions need you, otherwise "N có thể kẹt" when some may be stuck.
 - A branch shows four child sessions before **Xem thêm**, and never cuts the ones that need you.
 
 The **Theo dự án** tab groups the same sessions by project, projects that need you first, five sessions before **Xem thêm**.
 Its rows end with the status of each session in words, such as "Xong" or "Cần kiểm tra", instead of the time; panels up to 380 px wide leave both out.
 A branch belongs to the project of its top session, and a child from another project shows its project name; the project dropdown shows only that project's own sessions.
-Projects with nothing to act on or look at start folded, and the selected project of the dropdown always stays open.
+Projects with nothing to act on, look at or check for being stuck start folded, and the selected project of the dropdown always stays open.
 Groups use Paseo project keys, so identically named projects on different hosts stay apart and show their host.
 
 ### Row actions
@@ -88,6 +91,8 @@ Agent status, permission attention, background work and idle activity changes tr
 Disconnected hosts and failed reads cannot send replies.
 
 Text question, verification-gap and completion detection is heuristic, using English and Vietnamese phrases, and is shown only as a muted hint; blockers come only from Paseo error status or recorded errors.
+"Có thể kẹt" is a hint from silence alone: a long build looks the same as a hung one, and an agent repeating the same failing step is not detected because it stays active.
+Its limits come from a month of local Claude sessions, so other providers may need different ones, and a remote host whose clock is off shifts the count.
 An idle session has an unknown result unless Paseo marks the turn finished.
 The bold title reflects the latest observed state of each changed session, so intermediate events outside the current history window may be absent.
 

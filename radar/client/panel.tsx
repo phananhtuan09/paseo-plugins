@@ -26,7 +26,7 @@ import {
 } from "../shared/open-items.ts";
 import { Composer, type Draft, isStale, versionOf } from "./composer";
 import { ItemsPopup } from "./items";
-import { SessionList, summaryOf } from "./list";
+import { SessionList, stuckOf, summaryOf } from "./list";
 import { preferences } from "./preferences";
 import {
   changedSince,
@@ -390,9 +390,16 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
   );
 
   const narrow = width > 0 && width <= 380;
+  const stuck = stuckOf(rows);
   const summary = (
-    <Text numberOfLines={1} style={{ ...meta, fontVariant: ["tabular-nums"] }}>
+    <Text numberOfLines={2} style={{ ...meta, fontVariant: ["tabular-nums"] }}>
       {summaryOf(rows).join(" · ") || (loading ? "Đang tải phiên…" : "Không có phiên nào cần bạn")}
+      {stuck > 0 && (
+        <>
+          {" · "}
+          <Text style={{ color: c.statusWarning, fontWeight: "700" }}>{`${stuck} có thể kẹt`}</Text>
+        </>
+      )}
     </Text>
   );
   const messaging = (row: Row) => ({

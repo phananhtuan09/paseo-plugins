@@ -10,6 +10,7 @@ import {
   readTimeline,
   sendReply,
   stripRemoteImages,
+  stuckOn,
   previewText,
   pruneRecords,
   type Event,
@@ -208,14 +209,15 @@ it("groups sessions by what they need from the user", () => {
   for (const [input, group] of cases) assert.equal(groupOf(...input), group);
 });
 
-it("puts the oldest request first and running sessions with waiting items ahead", () => {
-  const row = (group: Parameters<typeof compareRows>[0]["group"], minute: number, waiting = 0) => ({
+it("puts the oldest request first and running sessions that may be stuck or have waiting items ahead", () => {
+  const row = (group: Parameters<typeof compareRows>[0]["group"], minute: number, waiting = 0, stuck = "") => ({
     group,
     waiting,
-    signal: { at: `2026-01-01T00:${String(minute).padStart(2, "0")}:00.000Z` },
+    signal: { at: `2026-01-01T00:${String(minute).padStart(2, "0")}:00.000Z`, stuck },
   });
   const rows = [
     row("rest", 9),
+    row("run", 4, 0, "6 phút chờ model"),
     row("run", 8),
     row("run", 2, 1),
     row("need", 7),
@@ -225,7 +227,7 @@ it("puts the oldest request first and running sessions with waiting items ahead"
   ];
   assert.deepEqual(
     rows.sort(compareRows).map((item) => [item.group, new Date(item.signal.at).getUTCMinutes()]),
-    [["need", 3], ["need", 7], ["wait", 5], ["wait", 1], ["run", 2], ["run", 8], ["rest", 9]],
+    [["need", 3], ["need", 7], ["wait", 5], ["wait", 1], ["run", 4], ["run", 2], ["run", 8], ["rest", 9]],
   );
 });
 
@@ -512,4 +514,55 @@ it("ignores Radar scan turns and open-item tool calls as session activity", () =
   const recorded = evidence([prompt, answer, tool(3)], "e", []);
   assert.equal(recorded.answer, "Đã sửa xong middleware.");
   assert.equal(recorded.warning, "");
+});
+
+it("calls a session stuck only when it has been silent longer than its current wait allows", () => {
+  const now = Date.parse(at) + 60 * 60_000;
+  const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
+  const call = (minutes: number, detail: object, status = "running", name = "Bash") =>
+    ({
+      seqEnd: 1,
+      timestamp: ago(minutes),
+      item: { type: "tool_call", callId: "c", name, status, detail, error: null },
+    }) as unknown as Event;
+  const shell = { type: "shell", command: "cd /repo && npm test" };
+  const said = { ...question, timestamp: ago(6) };
+
+  assert.equal(stuckOn([said], ago(6), now), "6 phút chờ model");
+  assert.equal(stuckOn([{ ...said, timestamp: ago(5) }], ago(5), now), "");
+  // Activity without a new entry, such as an answered permission request.
+  assert.equal(stuckOn([said], ago(1), now), "");
+  assert.equal(stuckOn([call(9, shell)], ago(9), now), "");
+  assert.equal(stuckOn([call(14, shell)], ago(14), now), "14 phút chạy npm test");
+  assert.equal(
+    stuckOn([call(11, { type: "plain_text" }, "running", "mcp__web__open_page")], ago(11), now),
+    "11 phút chạy open_page",
+  );
+  // A long command is fine while other work in the same turn keeps moving.
+  assert.equal(stuckOn([call(40, shell), call(2, shell, "completed")], ago(2), now), "");
+  assert.equal(stuckOn([call(14, { type: "sub_agent", log: "" })], ago(14), now), "");
+  assert.equal(stuckOn([call(18, { type: "sub_agent", log: "" })], ago(18), now), "18 phút chờ agent con");
+  assert.equal(stuckOn([], "", now), "");
+});
+
+it("marks only open turns as stuck, never permission waits or background work", async () => {
+  const old = { status: "running", updatedAt: at } as const;
+  const read = async (patch: Partial<NonNullable<Page["agent"]>>) =>
+    readTimeline(fixture(timeline([prompt], { ...old, ...patch })).handle);
+  const running = { ...base, status: "running" as const };
+  assert.match(describe(running, await read({})).stuck, /phút chờ model$/);
+  assert.equal(describe(running, await read({ pendingPermissions: [permission] })).stuck, "");
+  assert.equal(
+    describe(
+      { ...base, backgroundWork: { count: 1 } },
+      await read({ status: "idle", backgroundWork: { count: 1 } as never }),
+    ).stuck,
+    "",
+  );
+  // Becoming stuck is not a new result, so it does not mark the session as changed.
+  const data = await read({});
+  assert.equal(
+    describe(running, data).checkpointVersion,
+    describe(running, { ...data, stuck: "" }).checkpointVersion,
+  );
 });
