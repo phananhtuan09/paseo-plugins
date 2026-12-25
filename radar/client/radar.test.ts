@@ -10,7 +10,7 @@ import {
   readTimeline,
   sendReply,
   stripRemoteImages,
-  stuckOn,
+  silenceOf,
   previewText,
   pruneRecords,
   type Event,
@@ -526,23 +526,33 @@ it("calls a session stuck only when it has been silent longer than its current w
       item: { type: "tool_call", callId: "c", name, status, detail, error: null },
     }) as unknown as Event;
   const shell = { type: "shell", command: "cd /repo && npm test" };
-  const said = { ...question, timestamp: ago(6) };
+  const other = { type: "plain_text" };
+  const agent = { type: "sub_agent", log: "" };
+  const check = (entries: Event[], touched: number) => silenceOf(entries, ago(touched), now);
+  const said = (minutes: number) => ({ ...question, timestamp: ago(minutes) });
 
-  assert.equal(stuckOn([said], ago(6), now), "6 phút chờ model");
-  assert.equal(stuckOn([{ ...said, timestamp: ago(5) }], ago(5), now), "");
+  assert.deepEqual(check([said(4)], 4), { stuck: true, text: "4 phút chờ model" });
+  assert.equal(check([said(3)], 3), null);
   // Activity without a new entry, such as an answered permission request.
-  assert.equal(stuckOn([said], ago(1), now), "");
-  assert.equal(stuckOn([call(9, shell)], ago(9), now), "");
-  assert.equal(stuckOn([call(14, shell)], ago(14), now), "14 phút chạy npm test");
-  assert.equal(
-    stuckOn([call(11, { type: "plain_text" }, "running", "mcp__web__open_page")], ago(11), now),
-    "11 phút chạy open_page",
-  );
+  assert.equal(check([said(6)], 1), null);
+  // A command shows its time first and only looks stuck much later.
+  assert.equal(check([call(3, shell)], 3), null);
+  assert.deepEqual(check([call(9, shell)], 9), { stuck: false, text: "9 phút chạy npm test" });
+  assert.deepEqual(check([call(14, shell)], 14), { stuck: true, text: "14 phút chạy npm test" });
+  const lines = { type: "shell", command: "cd /repo\nnpm run build\n" };
+  assert.equal(check([call(4, lines)], 4)?.text, "4 phút chạy npm run build");
+  assert.equal(check([call(5, other)], 5), null);
+  assert.deepEqual(check([call(6, other, "running", "mcp__web__open_page")], 6), {
+    stuck: true,
+    text: "6 phút chạy open_page",
+  });
+  assert.equal(check([call(10, agent)], 10), null);
+  assert.deepEqual(check([call(12, agent)], 12), { stuck: true, text: "12 phút chờ agent con" });
+  // The call that may take the longest decides.
+  assert.equal(check([call(8, agent), call(8, other)], 8), null);
   // A long command is fine while other work in the same turn keeps moving.
-  assert.equal(stuckOn([call(40, shell), call(2, shell, "completed")], ago(2), now), "");
-  assert.equal(stuckOn([call(14, { type: "sub_agent", log: "" })], ago(14), now), "");
-  assert.equal(stuckOn([call(18, { type: "sub_agent", log: "" })], ago(18), now), "18 phút chờ agent con");
-  assert.equal(stuckOn([], "", now), "");
+  assert.equal(check([call(40, shell), call(2, shell, "completed")], 2), null);
+  assert.equal(silenceOf([], "", now), null);
 });
 
 it("marks only open turns as stuck, never permission waits or background work", async () => {
@@ -563,6 +573,6 @@ it("marks only open turns as stuck, never permission waits or background work", 
   const data = await read({});
   assert.equal(
     describe(running, data).checkpointVersion,
-    describe(running, { ...data, stuck: "" }).checkpointVersion,
+    describe(running, { ...data, silence: null }).checkpointVersion,
   );
 });

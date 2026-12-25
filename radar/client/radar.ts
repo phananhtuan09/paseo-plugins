@@ -223,38 +223,45 @@ export function evidence(
 }
 export type Evidence = ReturnType<typeof evidence>;
 
-// How long a running session may stay silent, by what it waits for.
-// Measured on a month of real sessions: normal waits almost never get this long.
-const stuckAfter = { model: 5, tool: 10, subagent: 15 };
+// Minutes a running session may stay silent before it looks stuck, by what it waits for.
+// Measured on a month of real sessions: normal waits rarely get this long.
+const stuckAfter = { model: 3, tool: 5, shell: 10, subagent: 10 };
+// Builds and tests often take minutes, so a command shows its time first.
+const SLOW_SHELL = 3;
 const MINUTE = 60_000;
 
-const waitLabel = (item: Extract<Event["item"], { type: "tool_call" }>) => {
+type Call = Extract<Event["item"], { type: "tool_call" }>;
+const waitKind = ({ detail }: Call) =>
+  detail.type === "sub_agent" ? "subagent" : detail.type === "shell" ? "shell" : "tool";
+
+const waitLabel = (item: Call) => {
   if (item.detail.type === "sub_agent") return "chờ agent con";
   const command =
     item.detail.type === "shell"
-      ? item.detail.command.replace(/\s+/g, " ").trim().replace(/^cd \S+ ?(?:&&|;) ?/, "")
+      ? item.detail.command.trim().replace(/^cd \S+\s*?(?:&&|;|\n)\s*/, "").replace(/\s+/g, " ")
       : "";
   return `chạy ${command || item.name.split("__").at(-1)}`;
 };
 
-// Says what a running session has been waiting for when it has been silent for too long.
+// Says what a silent running session is waiting for, once that takes long enough to mention.
 // Only silence counts: a session that keeps producing activity is never stuck, however long it runs.
 // `touchedAt` also covers activity without an entry, such as an answered permission request.
-export function stuckOn(entries: readonly Event[], touchedAt: string, now: number) {
-  const calls = entries.flatMap(({ item }) =>
-    item.type === "tool_call" && item.status === "running" ? [item] : [],
-  );
-  const kind = calls.some((item) => item.detail.type === "sub_agent")
-    ? "subagent"
-    : calls.length
-      ? "tool"
-      : "model";
+export function silenceOf(entries: readonly Event[], touchedAt: string, now: number) {
+  // The running call that may take the longest decides.
+  const call = entries
+    .flatMap(({ item }) => (item.type === "tool_call" && item.status === "running" ? [item] : []))
+    .sort((a, b) => stuckAfter[waitKind(b)] - stuckAfter[waitKind(a)])[0];
+  const kind = call ? waitKind(call) : "model";
   const last = Math.max(
     ...[touchedAt, ...entries.map((entry) => entry.timestamp)].map((at) => Date.parse(at) || 0),
   );
-  if (!last || now - last <= stuckAfter[kind] * MINUTE) return "";
-  const call = calls.find((item) => item.detail.type === "sub_agent") ?? calls.at(-1);
-  return `${Math.floor((now - last) / MINUTE)} phút ${call ? waitLabel(call) : "chờ model"}`;
+  const silent = last ? now - last : 0;
+  const stuck = silent > stuckAfter[kind] * MINUTE;
+  if (!stuck && !(kind === "shell" && silent > SLOW_SHELL * MINUTE)) return null;
+  return {
+    stuck,
+    text: `${Math.floor(silent / MINUTE)} phút ${call ? waitLabel(call) : "chờ model"}`,
+  };
 }
 
 export async function readTimeline(handle: TimelineHandle) {
@@ -297,7 +304,7 @@ export async function readTimeline(handle: TimelineHandle) {
     ),
     permission: agent.attentionReason === "permission",
     // Measured when the history is read, so a paused panel never counts its own pause.
-    stuck: agent.status === "running" ? stuckOn(page.entries, agent.updatedAt, Date.now()) : "",
+    silence: agent.status === "running" ? silenceOf(page.entries, agent.updatedAt, Date.now()) : null,
   };
 }
 
@@ -353,7 +360,10 @@ export function describe(a: Snapshot, data?: Timeline) {
             ? background + " tiến trình đang chạy nền"
             : d?.progress;
   // Work left after the turn may run forever, so only an open turn can be stuck.
-  const stuck = (state === "running" && a.status === "running" && data?.stuck) || "";
+  const silence = state === "running" && a.status === "running" ? data?.silence : null;
+  const stuck = silence?.stuck ? silence.text : "";
+  // A command that takes a while but is not suspicious yet.
+  const slow = silence && !silence.stuck ? silence.text : "";
   const at = d?.at && d.at > a.lastActivityAt ? d.at : a.lastActivityAt;
   // The timeline version uses the filtered activity's epoch and tail sequence.
   const checkpoint = [d?.version, state, background];
@@ -371,6 +381,7 @@ export function describe(a: Snapshot, data?: Timeline) {
     at,
     background,
     stuck,
+    slow,
     summary:
       summary ||
       (running ? "Chờ cập nhật từ agent." : "Chưa thấy kết luận của agent."),

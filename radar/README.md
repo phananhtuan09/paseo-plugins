@@ -28,7 +28,8 @@ The **Phiên** tab groups sessions by what they need:
   The first visit marks all loaded sessions as changed.
 - A green spinner marks a running session, and slower gray spokes mark one whose turn ended while work it started is still running ("Đang chạy nền").
 - A still amber hourglass marks a running session that may be stuck ("Có thể kẹt"), with how long it has been silent and what it waits for, such as "14 phút chạy npm test".
-  It appears after more than 5 minutes without activity while waiting for the model, 10 minutes for a command or tool, and 15 minutes for a subagent, and goes away with the next activity.
+  It appears after more than 3 minutes without activity while waiting for the model, 5 for a tool, and 10 for a shell command or a subagent, and goes away with the next activity.
+  A shell command shows its time in gray under the title from 3 minutes on, while the session keeps the green spinner.
   A session that keeps producing activity is never marked, however long it runs; neither are sessions waiting for you or with only background work left.
 - "Nháp" marks a session with an unsent message, and a crossed-out cloud marks one whose host or history cannot be read.
 

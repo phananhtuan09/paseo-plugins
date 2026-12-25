@@ -74,9 +74,10 @@
   <section class="rules">
     <h2>Khi nào báo</h2>
     <table><thead><tr><th>Phiên đang chờ</th><th>Báo khi</th><th>Dòng lý do</th></tr></thead><tbody>
-      <tr><td><span class="ico warn" data-i="Hourglass"></span>Model trả lời</td><td>Im quá 5 phút, không có lệnh nào đang chạy</td><td>6 phút chờ model</td></tr>
-      <tr><td><span class="ico warn" data-i="Hourglass"></span>Lệnh hoặc công cụ</td><td>Một lệnh chạy quá 10 phút</td><td>14 phút chạy npm test</td></tr>
-      <tr><td><span class="ico warn" data-i="Hourglass"></span>Agent con trong phiên</td><td>Chạy quá 15 phút</td><td>18 phút chờ agent con</td></tr>
+      <tr><td><span class="ico warn" data-i="Hourglass"></span>Model trả lời</td><td>Im quá 3 phút, không có lệnh nào đang chạy</td><td>6 phút chờ model</td></tr>
+      <tr><td><span class="ico warn" data-i="Hourglass"></span>Lệnh Bash</td><td>Chạy quá 10 phút; từ 3 phút hiện thời gian màu xám</td><td>14 phút chạy npm test</td></tr>
+      <tr><td><span class="ico warn" data-i="Hourglass"></span>Công cụ khác</td><td>Chạy quá 5 phút</td><td>6 phút chạy open_page</td></tr>
+      <tr><td><span class="ico warn" data-i="Hourglass"></span>Agent con trong phiên</td><td>Chạy quá 10 phút</td><td>18 phút chờ agent con</td></tr>
       <tr><td><span class="ico ok" data-i="LoaderCircle"></span>Vẫn ra hoạt động đều</td><td>Không báo, dù đã chạy nhiều giờ</td><td></td></tr>
       <tr><td><span class="ico muted" data-i="background"></span>Chỉ còn tiến trình nền</td><td>Không báo, vì dev server chạy mãi là bình thường</td><td></td></tr>
       <tr><td><span class="ico warn" data-i="ShieldAlert"></span>Bạn cấp quyền hoặc trả lời</td><td>Không báo, vì đã nằm ở Cần bạn</td><td></td></tr>

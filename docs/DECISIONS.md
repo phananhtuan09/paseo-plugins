@@ -57,7 +57,8 @@ Source: Human request, 2026-12-20: implement Radar V3 and open it separately on 
   Messages and handed-over items may be sent to a session that is running or has background work; Paseo queues them until the turn ends.
 - Decision (Human request, 2026-12-25, approving option A in `docs/mockups/radar/chay-nen.html`): A session whose turn ended while its background work still runs has its own animated icon, slow gray spokes, less prominent than the green spinner of a running session.
 - Decision (Human request, 2026-12-25, approving `docs/mockups/radar/co-the-ket.html`): A running session that has been silent too long shows "Có thể kẹt" with a still amber hourglass and the reason, and leads **Đang chạy** without moving to **Cần bạn**.
-  The limits are more than 5 minutes waiting for the model, 10 for a command or tool, and 15 for a subagent; total running time never counts.
+  The limits are more than 3 minutes waiting for the model, 5 for a tool, and 10 for a shell command or a subagent; total running time never counts.
+  A shell command shows its time in gray from 3 minutes on, because builds and tests often take minutes and an early warning would be wrong several times a day (limits lowered on the same day at the human's request).
   Sessions waiting for the user or with only background work left are never marked, and Radar takes no action on a stuck session.
 - Decision (Human request, 2026-12-25, approving the proposals in `docs/mockups/radar/trang-thai.html`): Changed sessions show only a bold title and seen ones a lighter title, which replaces the green dot; rows in **Theo dự án** name each session's own status instead of the shared "Chờ xem".
 - Decision (Human request, 2026-12-24, approving `docs/mockups/radar/cay-dieu-phoi.html`): Sessions that agents coordinate show as a tree in the list and in the detail.

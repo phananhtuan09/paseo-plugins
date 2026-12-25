@@ -253,7 +253,7 @@ function SessionRow({
         aria-label={[
           `Mở phiên ${name}`,
           look.label,
-          row.signal.stuck,
+          row.signal.stuck || row.signal.slow,
           parent
             ? `${node.via === "message" ? "nhận tin từ" : "phiên con của"} ${title(parent.row)}`
             : "",
@@ -333,6 +333,11 @@ function SessionRow({
               </Text>
             )}
           </View>
+          {!!row.signal.slow && (
+            <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 19, color: c.foregroundMuted }}>
+              {row.signal.slow}
+            </Text>
+          )}
           {reason && (
             <Text
               numberOfLines={1}
