@@ -27,7 +27,7 @@ export const summaryOf = (rows: readonly Row[]) =>
     return count ? [`${count} ${groupLabels[group].toLowerCase()}`] : [];
   });
 
-export interface ListProps extends Omit<BranchProps, "place" | "current"> {
+export interface ListProps extends BranchProps {
   // Branches in list order, and the same branches by the project of their top session.
   forest: Node<Row>[];
   projects: ProjectGroup<Node<Row>>[];
@@ -87,7 +87,7 @@ export function SessionList(props: ListProps) {
     return (
       <>
         {(long && !full ? items.slice(0, cap) : items).map((node) => (
-          <Branch key={node.row.agent.ref.key} {...props} place="list" node={node} />
+          <Branch key={node.row.agent.ref.key} {...props} node={node} />
         ))}
         {long && (
           <Pressable

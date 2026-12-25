@@ -1,8 +1,7 @@
 import type { PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
-import { Icon, Markdown } from "@getpaseo/plugin/client/ui";
+import { Icon } from "@getpaseo/plugin/client/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, Text, View } from "react-native";
-import { previewText, stripRemoteImages } from "./radar";
 
 export type Theme = PluginWorkspacePanelProps["theme"];
 export type Colors = Theme["colors"];
@@ -181,64 +180,10 @@ export function Spinner({
   );
 }
 
-// A message bubble: the agent speaks on the left, the user on the right.
-export function Bubble({
-  theme,
-  label,
-  text,
-  mine = false,
-}: {
-  theme: Theme;
-  label: string;
-  text: string;
-  mine?: boolean;
-}) {
-  const [expanded, setExpanded] = useState(false);
-  const c = theme.colors;
-  const long = text.length > 200 || text.split("\n", 5).length > 4;
-  return (
-    <View style={{ gap: 4, alignItems: mine ? "flex-end" : "flex-start" }}>
-      <Text role="heading" aria-level={3} style={{ ...metaStyle(c), fontWeight: "600" }}>
-        {label}
-      </Text>
-      <View
-        style={{
-          maxWidth: "94%",
-          paddingHorizontal: 12,
-          paddingVertical: 8,
-          borderRadius: 16,
-          borderTopLeftRadius: mine ? 16 : 4,
-          borderTopRightRadius: mine ? 4 : 16,
-          backgroundColor: (mine && tint(c.accent, 0.3)) || c.surface2,
-        }}
-      >
-        {long && !expanded ? (
-          <Text
-            selectable
-            numberOfLines={4}
-            style={{ color: c.foreground, fontSize: 14, lineHeight: 21 }}
-          >
-            {previewText(text).slice(0, 400).trimEnd()}
-          </Text>
-        ) : (
-          <Markdown>{stripRemoteImages(text)}</Markdown>
-        )}
-        {long && (
-          <Pressable
-            role="button"
-            aria-label={`${expanded ? "Thu gọn" : "Xem thêm"} · ${label}`}
-            aria-expanded={expanded}
-            onPress={() => setExpanded(!expanded)}
-            style={{ alignSelf: "flex-start", minHeight: TARGET, justifyContent: "center" }}
-          >
-            <Text
-              style={{ fontSize: 13, fontWeight: "600", color: mine ? c.foreground : c.statusSuccess }}
-            >
-              {expanded ? "Thu gọn" : "Xem thêm"}
-            </Text>
-          </Pressable>
-        )}
-      </View>
-    </View>
-  );
-}
+// Icon-only controls explain themselves on hover; touch platforms have no hover.
+export const hint = (text: string) => (node: unknown) => {
+  if (Platform.OS === "web") (node as { setAttribute?: (name: string, value: string) => void } | null)?.setAttribute?.(
+      "title",
+      text,
+    );
+};

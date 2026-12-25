@@ -36,13 +36,6 @@ const toolStatusLabels = {
   canceled: "Đã hủy",
 };
 
-export function statusChange(previous: Status | undefined, current: Status) {
-  if (!previous || statusLabels[previous] === statusLabels[current]) {
-    return "Có cập nhật mới";
-  }
-  return statusLabels[previous] + " → " + statusLabels[current];
-}
-
 export const priority = ["question", "permission", "blocked", "running", "idle", "done"] as const;
 export type State = (typeof priority)[number];
 
@@ -274,6 +267,8 @@ export async function readTimeline(handle: TimelineHandle) {
 
 export type Timeline = Awaited<ReturnType<typeof readTimeline>>;
 
+const takesMessages = (status: Status) => status === "idle" || status === "running";
+
 export function describe(a: Snapshot, data?: Timeline) {
   const d = data?.details;
   const native =
@@ -342,13 +337,9 @@ export function describe(a: Snapshot, data?: Timeline) {
       (running ? "Chờ cập nhật từ agent." : "Chưa thấy kết luận của agent."),
     checkpointVersion: JSON.stringify(checkpoint),
     version: JSON.stringify([...checkpoint, a.lastActivityAt]),
+    // A running session takes messages too; Paseo queues them until the turn ends.
     canSend:
-      !!data &&
-      !data.details.error &&
-      !native &&
-      !running &&
-      a.status === "idle" &&
-      data.status === "idle",
+      !!data && !data.details.error && !native && takesMessages(a.status) && takesMessages(data.status),
   };
 }
 export type Signal = ReturnType<typeof describe>;
@@ -412,21 +403,23 @@ export function compareRows(a: Ranked, b: Ranked) {
   );
 }
 
+// `version` is the history the user answered. It is null for a message written while the session
+// was working: its history keeps moving, so the message only has to be deliverable.
 export async function sendReply(
   handle: TimelineHandle & Pick<Handle, "send">,
-  version: string,
+  version: string | null,
   input: string,
 ) {
   const text = input.trim();
   if (!text) throw new Error("Nhập phản hồi trước khi gửi.");
   const current = await readTimeline(handle);
   if (
-    current.details.version !== version ||
-    current.status !== "idle" ||
-    current.busy ||
+    !takesMessages(current.status) ||
     current.permission ||
     current.details.native ||
-    current.details.error
+    current.details.error ||
+    (version !== null &&
+      (current.details.version !== version || current.status !== "idle" || current.busy))
   ) {
     throw new Error("Phiên đã thay đổi. Hãy xem lại trước khi gửi.");
   }

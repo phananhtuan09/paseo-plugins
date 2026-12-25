@@ -7,7 +7,7 @@ Radar makes no model calls of its own; the instruction, the tool calls, and mess
 
 ## Features
 
-Radar shows every unarchived non-bot session in one panel with two layers: a compact list, and the detail of one session that replaces the list until you go back.
+Radar shows every unarchived non-bot session in one compact list; reading a session happens in Paseo itself.
 Radar excludes sessions with the paseo-bot label or a Paseo Bot workspace path before loading timelines.
 
 ### List
@@ -24,10 +24,9 @@ The **Phiên** tab groups sessions by what they need:
 | **Đang chạy** | Running, starting, or background work | One line, sessions with items waiting on you first, three before **Xem thêm** |
 | **Đang nghỉ** | Idle and closed | One line, folded by default |
 
-- "N việc chờ" counts open items of kind **Chờ bạn chốt** or **Bị chặn** that you have not given back to the agent.
 - A bold title marks sessions that changed since you last looked, and seen ones are lighter; **Đánh dấu đã xem** acknowledges all of them in the selected project.
   The first visit marks all loaded sessions as changed.
-- A green spinner marks a running session, and slower gray spokes mark one whose turn ended while work it started is still running ("Đang chạy nền" in the detail and in **Theo dự án**).
+- A green spinner marks a running session, and slower gray spokes mark one whose turn ended while work it started is still running ("Đang chạy nền").
 - "Nháp" marks a session with an unsent message, and a crossed-out cloud marks one whose host or history cannot be read.
 
 Sessions that agents coordinate form a tree in both tabs:
@@ -40,26 +39,25 @@ Sessions that agents coordinate form a tree in both tabs:
 - A branch shows four child sessions before **Xem thêm**, and never cuts the ones that need you.
 
 The **Theo dự án** tab groups the same sessions by project, projects that need you first, five sessions before **Xem thêm**.
-Its rows end with the status of each session in words, such as "Xong" or "Cần kiểm tra", instead of the time.
+Its rows end with the status of each session in words, such as "Xong" or "Cần kiểm tra", instead of the time; panels up to 380 px wide leave both out.
 A branch belongs to the project of its top session, and a child from another project shows its project name; the project dropdown shows only that project's own sessions.
 Projects with nothing to act on or look at start folded, and the selected project of the dropdown always stays open.
 Groups use Paseo project keys, so identically named projects on different hosts stay apart and show their host.
 
-### Session detail
+### Row actions
 
-Opening a session acknowledges it and shows its status in words, project and workspace, a status-change line such as "Đang chạy → Đang nghỉ", and the full message; long messages start at four lines with **Xem thêm**.
+- **Tapping a session** opens it in Paseo and acknowledges it; native permission and question requests are answered there.
+- **The list button** opens the session's open items in a popup.
+  An amber "N chờ" counts items of kind **Chờ bạn chốt** or **Bị chặn** that you have not given back to the agent; a gray number counts other open items when none wait on you.
+- **The message button** (**Nhắn**) opens an input under the row, with the agent's last reply above it; send with **Gửi** or Ctrl/Cmd+Enter.
+  It is dimmed when the session cannot take a message (closed, starting, failed, waiting for a permission or an answer, or unreadable), and tapping it says why.
+  A message to a running session is queued until its turn ends.
+  Drafts stay in memory while the panel is open and are never sent automatically.
+  If an idle session gets new activity while you answer it, sending is blocked until you confirm with **Đã xem, giữ nháp**; a message started while the session was working is only blocked when the session cannot take it.
+
+Hovering a status icon names the status.
 Statuses Radar only guesses from the agent's last message read "Có thể đang hỏi bạn", "Có thể chưa kiểm thử" or "Có thể đã xong" and stay muted.
 Radar does not infer blockers from prose.
-Progress and the original requests are folded under **Ngữ cảnh**.
-
-**Điều phối** shows the whole branch with the open session highlighted, and the three newest messages between it and other sessions; tap one to go to that session.
-It says so when the session that opened this one is archived or not in Radar.
-
-- **Mở phiên** opens the session in Paseo, where native permission and question requests are answered.
-- **Nhắn** opens the message input when the session can take a message; send with **Gửi** or Ctrl/Cmd+Enter.
-  Drafts stay in memory while other sessions are opened and are never sent automatically.
-  If the session gets new activity, sending is blocked until the user confirms with **Đã xem, giữ nháp**.
-- Going back returns to the same place in the list.
 
 ### Open items (việc treo)
 
@@ -67,10 +65,10 @@ Agents record unfinished work themselves with `radar_open_items`, so Radar never
 Each item has a kind (**Chưa làm**, **Bị chặn**, **Chưa kiểm chứng**, **Agent đề xuất**, **Chờ bạn chốt**), a one-line title, and an optional detail the agent writes in full.
 
 - Filters split the items into **Cần bạn** (waiting for your decision or blocked), **Chưa kiểm**, **Chưa làm**, **Đề xuất**, **Đã giao** and **Đã đóng**; empty ones are hidden.
-- Tapping an item shows its full title, detail, **Giao** and **Đóng**.
-- Checkboxes, or **Chọn cả N việc**, select items across filters; the bar at the bottom then offers **Đóng N** and **Giao N việc**.
-- **Giao** writes the selected items as lines in the message, which you can edit before sending; sending marks them "Đã giao lúc HH:MM".
-  While a message is being written, selecting or clearing an item adds or removes its line and keeps your other edits.
+- Tapping an item shows its full title and detail.
+- Checkboxes, or **Chọn cả N việc**, select items across filters; the bar at the bottom of the popup then offers **Đóng N** and **Giao N việc**.
+- **Giao** writes the selected items as lines in a message, which you edit and send in the popup; sending marks them "Đã giao lúc HH:MM".
+  While that message is being written, selecting or clearing an item adds or removes its line and keeps your other edits.
 - **Đóng** only removes the item from the open list and sends nothing to the agent.
   Items the agent completes close themselves.
 - **Rà việc treo** sends a marked prompt asking the agent to review the whole session and record items with `scan: true`, listing the items you closed so they are not added again.
@@ -91,7 +89,7 @@ Disconnected hosts and failed reads cannot send replies.
 
 Text question, verification-gap and completion detection is heuristic, using English and Vietnamese phrases, and is shown only as a muted hint; blockers come only from Paseo error status or recorded errors.
 An idle session has an unknown result unless Paseo marks the turn finished.
-The catch-up dot reflects the latest observed state of each changed session, so intermediate events outside the current history window may be absent.
+The bold title reflects the latest observed state of each changed session, so intermediate events outside the current history window may be absent.
 
 Sending re-reads the target timeline and uses Paseo's queue behavior.
 The SDK does not provide an atomic compare-and-send operation, so a concurrent change after that re-read may still affect when the message runs.
@@ -151,20 +149,20 @@ Use plugin reload to apply changes because restarting the daemon interrupts runn
 
 ## Verify
 
-Local tests cover open-item recording, closing, deduplication, scan state and metadata round trips, filtering of Radar's own scan traffic, status classification, permission detection, Paseo-confirmed versus guessed states, cross-host seen-version scoping, session grouping and ordering, coordination trees, short and long goals, project grouping, bot exclusion, and bounded timeline reads.
+Local tests cover open-item recording, closing, deduplication, scan state and metadata round trips, filtering of Radar's own scan traffic, status classification, permission detection, Paseo-confirmed versus guessed states, cross-host seen-version scoping, session grouping and ordering, message queuing, coordination trees, short and long goals, project grouping, bot exclusion, and bounded timeline reads.
 For live UI verification, use an isolated test daemon with disposable sessions.
 
 - Select Radar and confirm that a newly created session appears without a reload.
 - Switch between **Phiên** and **Theo dự án**, switch the project dropdown between one project and **Tất cả dự án**, and fold and unfold groups.
 - Verify the four groups, **Xem thêm**, empty states, and 320 px, desktop and compact widths in light and dark themes.
-- Ask a disposable session to open another session and to message an existing one, then confirm both appear under it, fold the branch, and move between them from **Điều phối**.
-- Scroll the list, open a session, go back, and confirm the list is at the same place.
-- Confirm that a native permission or question opens the correct session with **Mở phiên** and is handled using Paseo's controls.
-- Press **Nhắn**, type a reply, open another session, and return.
-  Confirm the draft is kept, sends only to the intended test session, and preserves the current chat.
+- Ask a disposable session to open another session and to message an existing one, then confirm both appear under it, and fold the branch.
+- Tap a session, including one waiting for a native permission or question, and confirm the correct session opens in Paseo.
+- Press **Nhắn**, type a reply, close the input, answer another session, and return.
+  Confirm the draft is kept ("Nháp") and sends only to the intended test session.
+- Send a message to a running disposable session and confirm it runs after the current turn.
 - Change a disposable session while a draft is open and confirm sending waits for **Đã xem, giữ nháp**.
-- Change a disposable session, confirm its row shows the update dot, open it to see the status-change line, and reload the panel to confirm the saved checkpoint.
-- Ask a disposable session to record items with `radar_open_items`, then confirm they appear under their filters and that decisions and blockers count as "việc chờ" on its row.
+- Change a disposable session, confirm its title turns bold, open it, and reload the panel to confirm the saved checkpoint.
+- Ask a disposable session to record items with `radar_open_items`, then confirm they appear under their filters and that decisions and blockers count as "N chờ" on its row.
 - Select two items under different filters, press **Giao 2 việc**, send, and confirm both show "Đã giao"; close one with **Đóng** and confirm the agent receives nothing.
 - Press **Rà việc treo** on an idle disposable session and confirm the waiting state, the result line, and that closed items are not added again.
 

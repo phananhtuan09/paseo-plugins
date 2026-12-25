@@ -106,11 +106,3 @@ export function buildForest<T extends TreeRow>(rows: readonly T[]): Node<T>[] {
   roots.forEach(settle);
   return roots.sort(compareRows);
 }
-
-export function findNode<T extends TreeRow>(nodes: readonly Node<T>[], row: T): Node<T> | null {
-  for (const node of nodes) {
-    const found = node.row === row ? node : findNode(node.children, row);
-    if (found) return found;
-  }
-  return null;
-}

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { Event, Group } from "./radar.ts";
-import { buildForest, findNode, mergePeers, type Node, type Peer, type TreeRow } from "./tree.ts";
+import { buildForest, mergePeers, type Node, type Peer, type TreeRow } from "./tree.ts";
 
 const time = (minute: number) => `2026-01-01T00:${String(minute).padStart(2, "0")}:00.000Z`;
 const peer = (id: string, first: number, at = first, hostId = "h"): Peer => ({
@@ -109,11 +109,4 @@ it("reads message senders and keeps them after the message leaves the history", 
       ["c", "far", time(4)],
     ],
   );
-});
-
-it("finds a nested session", () => {
-  const rows = [row("lead", "run", 1), row("child", "run", 2, { parent: "lead" })];
-  const forest = buildForest(rows);
-  assert.equal(findNode(forest, rows[1])?.parent, forest[0]);
-  assert.equal(findNode(forest, row("none", "run", 1)), null);
 });

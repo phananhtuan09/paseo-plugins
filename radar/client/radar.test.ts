@@ -1,7 +1,6 @@
 import { it } from "node:test";
 import assert from "node:assert/strict";
 import {
-  statusChange,
   statusLabels,
   changedSince,
   compareRows,
@@ -314,6 +313,31 @@ it("rejects sending when the session gains a permission, starts working, or cann
   assert.equal(target.sent.length, 0);
 });
 
+it("queues a message written while the session works, but not past a permission or a closed session", async () => {
+  const target = fixture(timeline([prompt], { status: "running" }));
+  const running = await readTimeline(target.handle);
+  assert.equal(describe({ ...base, status: "running" }, running).canSend, true);
+  assert.equal(describe({ ...base, backgroundWork: { count: 1 } }, await readTimeline(fixture().handle)).canSend, true);
+  // The history moved on and the turn may even have ended in the meantime.
+  target.setPage(timeline([prompt, question], { status: "running" }));
+  await sendReply(target.handle, null, "Then add tests");
+  target.setPage(timeline());
+  await sendReply(target.handle, null, "And docs");
+  assert.deepEqual(target.sent, [
+    { text: "Then add tests", options: { activeTurnBehavior: "queue" } },
+    { text: "And docs", options: { activeTurnBehavior: "queue" } },
+  ]);
+  for (const page of [
+    timeline([prompt], { status: "running", pendingPermissions: [permission] }),
+    timeline([prompt], { status: "closed" }),
+    timeline([prompt], { status: "error" }),
+  ]) {
+    target.setPage(page);
+    await assert.rejects(sendReply(target.handle, null, "No"), /Phiên đã thay đổi/);
+  }
+  assert.equal(target.sent.length, 2);
+});
+
 it("does not treat a partial completion report as a completed task", () => {
   const result = evidence(
     [
@@ -354,9 +378,6 @@ it("reads legacy checkpoints and notices a native status change", () => {
 it("distinguishes closed from idle in Vietnamese without enabling replies to closed sessions", async () => {
   assert.equal(statusLabels.idle, "Đang nghỉ");
   assert.equal(statusLabels.closed, "Đã đóng");
-  assert.equal(statusChange("idle", "closed"), "Đang nghỉ → Đã đóng");
-  assert.equal(statusChange("running", "idle"), "Đang chạy → Đang nghỉ");
-  assert.equal(statusChange("initializing", "error"), "Đang khởi tạo → Lỗi");
   const data = await readTimeline(fixture().handle);
   assert.equal(describe(base, data).canSend, true);
   assert.equal(describe({ ...base, status: "closed" }, data).canSend, false);

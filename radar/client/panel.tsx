@@ -7,7 +7,7 @@ import {
 } from "@getpaseo/plugin/client";
 import { Icon, useToast } from "@getpaseo/plugin/client/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, Pressable, ScrollView, Text, type TextInput, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import {
   GIVE_HEAD,
   OPEN_ITEMS_KEY,
@@ -24,7 +24,8 @@ import {
   type OpenItem,
   type OpenItemsStore,
 } from "../shared/open-items.ts";
-import { type Draft, SessionDetail } from "./detail";
+import { Composer, type Draft, isStale, versionOf } from "./composer";
+import { ItemsPopup } from "./items";
 import { SessionList, summaryOf } from "./list";
 import { preferences } from "./preferences";
 import {
@@ -33,14 +34,14 @@ import {
   describe,
   groupOf,
   pruneRecords,
+  previewText,
   sendReply,
-  statusChange,
 } from "./radar";
-import { title, type Row } from "./rows";
+import { blockedReason, title, type Row } from "./rows";
 import { groupByProject, isBotSession, type ProjectGroup } from "./scope";
 import { SessionWatcher, type Session } from "./session";
-import { buildForest, findNode } from "./tree";
-import { Button, hoverOf, metaStyle, TARGET } from "./ui";
+import { buildForest } from "./tree";
+import { bodyStyle, Button, hoverOf, metaStyle, TARGET } from "./ui";
 
 const omit = <T,>(record: Record<string, T>, key: string) => {
   if (!(key in record)) return record;
@@ -48,12 +49,6 @@ const omit = <T,>(record: Record<string, T>, key: string) => {
   delete next[key];
   return next;
 };
-
-// Keyboard users land where they left off; touch platforms have no focus to move.
-function focusOn(node: unknown) {
-  if (Platform.OS === "web")
-    (node as { focus?: (options: object) => void } | null)?.focus?.({ preventScroll: true });
-}
 
 export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
   const toast = useToast();
@@ -68,8 +63,9 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
   const [menu, setMenu] = useState(false);
   const [folds, setFolds] = useState<Record<string, boolean>>({});
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  // The session shown in place of the list, with what had changed when it was opened.
-  const [selected, setSelected] = useState<{ key: string; change: string } | null>(null);
+  // The session whose open items are shown, and whether its hand-over message is being edited.
+  const [popup, setPopup] = useState<{ key: string; giving: boolean } | null>(null);
+  // The session with the message input open under its row.
   const [composing, setComposing] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   // Ids of open items the user picked, by session.
@@ -78,18 +74,9 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
   const [writing, setWriting] = useState<string | null>(null);
   const sendingRef = useRef(false);
   const listRef = useRef<ScrollView>(null);
-  const offset = useRef(0);
-  const restore = useRef(false);
-  const rowNodes = useRef(new Map<string, View>());
-  const backRef = useRef<View>(null);
-  const inputRef = useRef<TextInput>(null);
 
   const publish = useCallback((key: string, session: Session | null) => {
     setSessions((previous) => (session ? { ...previous, [key]: session } : omit(previous, key)));
-  }, []);
-  const rowRef = useCallback((key: string, node: View | null) => {
-    if (node) rowNodes.current.set(key, node);
-    else rowNodes.current.delete(key);
   }, []);
 
   const c = theme.colors;
@@ -162,28 +149,7 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
   );
   const changes = rows.filter((row) => row.changed);
   const loading = allRows.length < refs.length || allRows.some((row) => row.loading);
-  const current = selected && allRows.find((row) => row.agent.ref.key === selected.key);
-  const currentKey = current ? current.agent.ref.key : null;
-
-  // A session that is gone must not reopen by itself if it ever comes back.
-  const gone = !!selected && !current && !loading;
-  useEffect(() => {
-    if (gone) setSelected(null);
-  }, [gone]);
-
-  // The browser can scroll at once; native waits until the content has a size.
-  function restoreScroll() {
-    if (!restore.current) return;
-    listRef.current?.scrollTo({ y: offset.current, animated: false });
-    if (Platform.OS === "web") restore.current = false;
-  }
-  const lastKey = useRef<string | null>(null);
-  useEffect(() => {
-    if (!currentKey) restoreScroll();
-    if (currentKey) focusOn(backRef.current);
-    else if (lastKey.current) focusOn(rowNodes.current.get(lastKey.current));
-    lastKey.current = currentKey;
-  }, [currentKey]);
+  const current = popup && allRows.find((row) => row.agent.ref.key === popup.key);
 
   // Equally named projects on different hosts show their host.
   function projectLabel(group: Pick<ProjectGroup<unknown>, "label" | "hostId">) {
@@ -214,46 +180,53 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
   }
 
   function openRow(row: Row) {
-    const previous = seen?.[row.agent.ref.key]?.status;
-    setSelected({
-      key: row.agent.ref.key,
-      change:
-        // An idle session with background work has not come to rest.
-        row.changed &&
-        previous &&
-        previous !== row.agent.status &&
-        !(row.agent.status === "idle" && row.signal.state === "running")
-          ? statusChange(previous, row.agent.status)
-          : "",
-    });
-    setMenu(false);
-    setComposing(null);
-    // Moving on from another session: what arrived there meanwhile has been seen too.
-    void markSeen(current ? [current, row] : [row]);
+    void markSeen([row]);
+    if (!navigation) {
+      toast.error("Bản Paseo này chưa hỗ trợ mở phiên từ Radar.");
+      return;
+    }
+    navigation.openAgent({ agentId: row.agent.ref.id, serverId: row.agent.ref.hostId });
   }
 
-  function back(row: Row) {
-    restore.current = true;
-    setSelected(null);
-    setComposing(null);
-    // Anything that arrived while the session was on screen has been seen.
-    void markSeen([row]);
+  function compose(row: Row) {
+    const key = row.agent.ref.key;
+    if (composing === key) setComposing(null);
+    // A kept draft stays reachable even when the session cannot take it now.
+    else if (row.signal.canSend || drafts[key]?.text.trim()) setComposing(key);
+    else toast.show(blockedReason(row));
+  }
+
+  function closePopup(key: string) {
+    setPopup(null);
+    // The selection only outlives the popup as part of a kept message.
+    if (!drafts[key]?.text.trim()) setPicked((previous) => omit(previous, key));
   }
 
   function setDraftText(row: Row, text: string) {
     const key = row.agent.ref.key;
     setDrafts((previous) => {
       const existing = previous[key];
-      if (existing) return { ...previous, [key]: { ...existing, text } };
+      // A message started over answers the session as it is now.
+      if (existing?.text.trim()) return { ...previous, [key]: { ...existing, text } };
       if (!row.data) return previous;
-      return { ...previous, [key]: { key, version: row.data.details.version, text } };
+      return { ...previous, [key]: { key, version: versionOf(row), text } };
     });
   }
 
   function dropDraft(key: string) {
     setDrafts((previous) => omit(previous, key));
     setPicked((previous) => omit(previous, key));
-    setComposing(null);
+    setComposing((value) => (value === key ? null : value));
+  }
+
+  // The user looked at what changed and still wants to send the same message.
+  function keepDraft(row: Row) {
+    const key = row.agent.ref.key;
+    setDrafts((previous) =>
+      previous[key]
+        ? { ...previous, [key]: { ...previous[key], version: versionOf(row) } }
+        : previous,
+    );
   }
 
   const pickedOf = (row: Row) => {
@@ -279,7 +252,7 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
     setPicked((previous) => ({ ...previous, [key]: on ? [...rest, ...ids] : rest }));
     const text = drafts[key]?.text ?? "";
     if (on) {
-      if (text.trim() || composing === key) addLines(row, items);
+      if (popup?.giving) addLines(row, items);
     } else if (text) {
       const lines = new Set(items.map(giveLine));
       const left = text
@@ -290,16 +263,11 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
     }
   }
 
-  // Writes the picked items, plus the given ones, into the message.
-  function give(row: Row, items: OpenItem[]) {
-    const key = row.agent.ref.key;
+  // Writes the picked items into the message, which the user edits before sending.
+  function give(row: Row) {
     if (!row.signal.canSend) return;
-    const already = pickedOf(row);
-    const all = [...already, ...items.filter((item) => !already.includes(item))];
-    setPicked((previous) => ({ ...previous, [key]: all.map((item) => item.id) }));
-    addLines(row, all);
-    setComposing(key);
-    inputRef.current?.focus();
+    addLines(row, pickedOf(row));
+    setPopup({ key: row.agent.ref.key, giving: true });
   }
 
   // Re-reads the agent's metadata before writing, so an item the agent just
@@ -358,7 +326,7 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
     if (
       !draft?.text.trim() ||
       !row.signal.canSend ||
-      draft.version !== row.data?.details.version ||
+      isStale(row, draft) ||
       sendingRef.current
     )
       return;
@@ -368,9 +336,15 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
       await sendReply(paseo.agents.ref(row.agent.ref), draft.version, draft.text);
       const given = pickedOf(row).map((item) => item.id);
       dropDraft(key);
+      setPopup((value) => (value?.key === key ? null : value));
       if (given.length)
         void updateLoops(row, (store, now) => (store ? markGiven(store, given, now) : null));
-      toast.show(`Đã gửi đến ${title(row)}.`, { variant: "success" });
+      toast.show(
+        row.agent.status === "running"
+          ? `Đã xếp hàng tin cho ${title(row)}.`
+          : `Đã gửi đến ${title(row)}.`,
+        { variant: "success" },
+      );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Gửi thất bại.");
     } finally {
@@ -421,6 +395,43 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
       {summaryOf(rows).join(" · ") || (loading ? "Đang tải phiên…" : "Không có phiên nào cần bạn")}
     </Text>
   );
+  const messaging = (row: Row) => ({
+    theme,
+    row,
+    draft: drafts[row.agent.ref.key],
+    sending,
+    setText: (text: string) => setDraftText(row, text),
+    keepDraft: () => keepDraft(row),
+    send: () => void send(row),
+  });
+  // Shows what the user is answering, so the session does not have to be opened first.
+  function inlineComposer(row: Row) {
+    const key = row.agent.ref.key;
+    const written = !!drafts[key]?.text.trim();
+    return (
+      <View
+        style={{
+          gap: 8,
+          padding: 10,
+          borderWidth: 1,
+          borderColor: c.border,
+          borderRadius: 8,
+          backgroundColor: c.surface1,
+        }}
+      >
+        <Text numberOfLines={3} style={{ ...bodyStyle(c), color: c.foregroundMuted }}>
+          <Text style={{ fontWeight: "700", color: c.foreground }}>Agent: </Text>
+          {previewText(row.data?.details.answer || row.signal.summary)}
+        </Text>
+        <Composer
+          {...messaging(row)}
+          sendLabel="Gửi"
+          leaveLabel={written ? "Xóa nháp" : "Hủy"}
+          leave={() => dropDraft(key)}
+        />
+      </View>
+    );
+  }
   const listHeader = () => (
     <View style={{ paddingTop: 12, borderBottomWidth: 1, borderColor: c.border }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12 }}>
@@ -574,124 +585,85 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
           publish={publish}
         />
       ))}
-      {current && currentKey ? (
-        <SessionDetail
-          key={currentKey}
+      {listHeader()}
+      {changes.length > 0 && (
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            paddingLeft: 12,
+            paddingRight: 4,
+          }}
+        >
+          <Text numberOfLines={1} style={{ ...meta, flex: 1 }}>
+            {changes.length} phiên có cập nhật
+          </Text>
+          <Button
+            theme={theme}
+            variant="ghost"
+            disabled={settings.saving}
+            onPress={() => void markSeen(changes)}
+          >
+            Đánh dấu đã xem
+          </Button>
+        </View>
+      )}
+      <ScrollView
+        ref={listRef}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: 16 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        {settingsNotice}
+        <SessionList
           theme={theme}
-          row={current}
+          forest={shown}
+          projects={branchProjects}
+          tab={tab}
           narrow={narrow}
-          change={selected.change}
-          node={findNode(forest, current)}
-          rows={allRows}
-          openRow={openRow}
-          {...folding}
-          backRef={backRef}
-          inputRef={inputRef}
-          draft={drafts[currentKey]}
-          composing={composing === currentKey}
-          picked={pickedOf(current)}
-          sending={sending}
-          writing={writing === currentKey}
-          back={() => back(current)}
-          openSession={
-            navigation &&
-            (() =>
-              navigation.openAgent({
-                agentId: current.agent.ref.id,
-                serverId: current.agent.ref.hostId,
-              }))
+          filtering={filtering}
+          drafts={
+            new Set(Object.values(drafts).flatMap((item) => (item.text.trim() ? [item.key] : [])))
           }
-          write={() => {
-            if (pickedOf(current).length) give(current, []);
-            else setComposing(currentKey);
-            inputRef.current?.focus();
+          {...folding}
+          projectLabel={projectLabel}
+          open={openRow}
+          showItems={(row) => setPopup({ key: row.agent.ref.key, giving: false })}
+          composing={composing}
+          compose={compose}
+          composer={inlineComposer}
+        />
+        {!rows.length && (
+          <Text style={{ ...meta, padding: 16 }}>
+            {loading
+              ? "Đang tải phiên…"
+              : filtering
+                ? "Dự án này chưa có phiên nào."
+                : "Chưa có phiên nào."}
+          </Text>
+        )}
+      </ScrollView>
+      {current && (
+        <ItemsPopup
+          {...messaging(current)}
+          key={popup.key}
+          narrow={narrow}
+          picked={pickedOf(current)}
+          giving={popup.giving}
+          setGiving={(giving) => setPopup({ ...popup, giving })}
+          writing={writing === popup.key}
+          dismiss={() => closePopup(popup.key)}
+          openSession={() => {
+            closePopup(popup.key);
+            openRow(current);
           }}
           pick={(items, on) => pick(current, items, on)}
-          give={(items) => give(current, items)}
+          give={() => give(current)}
           close={(items) => closeItems(current, items)}
           scan={() => void scan(current)}
           stopScan={() => void stopScan(current)}
-          setText={(text) => setDraftText(current, text)}
-          keepDraft={() =>
-            setDrafts((previous) => {
-              const draft = previous[currentKey];
-              return draft && current.data
-                ? {
-                    ...previous,
-                    [currentKey]: { ...draft, version: current.data.details.version },
-                  }
-                : previous;
-            })
-          }
-          dropDraft={() => dropDraft(currentKey)}
-          send={() => void send(current)}
         />
-      ) : (
-        <>
-          {listHeader()}
-          {changes.length > 0 && (
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 8,
-                paddingLeft: 12,
-                paddingRight: 4,
-              }}
-            >
-              <Text numberOfLines={1} style={{ ...meta, flex: 1 }}>
-                {changes.length} phiên có cập nhật
-              </Text>
-              <Button
-                theme={theme}
-                variant="ghost"
-                disabled={settings.saving}
-                onPress={() => void markSeen(changes)}
-              >
-                Đánh dấu đã xem
-              </Button>
-            </View>
-          )}
-          <ScrollView
-            ref={listRef}
-            style={{ flex: 1 }}
-            contentContainerStyle={{ paddingBottom: 16 }}
-            scrollEventThrottle={32}
-            onScroll={(event) => {
-              if (!restore.current) offset.current = event.nativeEvent.contentOffset.y;
-            }}
-            onContentSizeChange={() => {
-              restoreScroll();
-              restore.current = false;
-            }}
-          >
-            {settingsNotice}
-            <SessionList
-              theme={theme}
-              forest={shown}
-              projects={branchProjects}
-              tab={tab}
-              narrow={narrow}
-              filtering={filtering}
-              drafts={
-                new Set(Object.values(drafts).flatMap((item) => (item.text.trim() ? [item.key] : [])))
-              }
-              {...folding}
-              projectLabel={projectLabel}
-              open={openRow}
-              rowRef={rowRef}
-            />
-            {!rows.length && (
-              <Text style={{ ...meta, padding: 16 }}>
-                {loading
-                  ? "Đang tải phiên…"
-                  : filtering
-                    ? "Dự án này chưa có phiên nào."
-                    : "Chưa có phiên nào."}
-              </Text>
-            )}
-          </ScrollView>
-        </>
       )}
     </View>
   );

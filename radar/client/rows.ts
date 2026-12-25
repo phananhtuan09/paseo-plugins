@@ -16,9 +16,8 @@ export type Row = Session & {
 
 export type Look = {
   label: string;
-  // The label for list rows, when the full one is too long.
+  // The label for rows, when the full one is too long.
   short?: string;
-  heading: string;
   icon: string;
   tone: keyof Colors;
   // Running only through work left after the turn; shown with a quieter spinner.
@@ -40,7 +39,6 @@ export function lookOf(row: Row): Look {
   if (signal.state === "permission")
     return {
       label: "Chờ bạn cấp quyền",
-      heading: "Agent xin quyền",
       icon: "ShieldAlert",
       tone: "statusWarning",
       reason: "Xin quyền",
@@ -48,7 +46,6 @@ export function lookOf(row: Row): Look {
   if (signal.state === "question" && signal.native)
     return {
       label: "Đang hỏi bạn",
-      heading: "Agent hỏi",
       icon: "MessageCircleQuestion",
       tone: "statusWarning",
       reason: "Đang hỏi",
@@ -56,7 +53,6 @@ export function lookOf(row: Row): Look {
   if (agent.status === "error")
     return {
       label: "Lỗi",
-      heading: "Lỗi",
       icon: "CircleX",
       tone: "statusDanger",
       reason: "Lỗi",
@@ -64,7 +60,6 @@ export function lookOf(row: Row): Look {
   if (signal.state === "blocked")
     return {
       label: "Bị chặn",
-      heading: "Trở ngại",
       icon: "OctagonAlert",
       tone: "statusDanger",
       reason: "Bị chặn",
@@ -73,7 +68,6 @@ export function lookOf(row: Row): Look {
     return {
       // The turn ended, but Paseo still reports work the agent left running.
       label: agent.status === "idle" ? "Đang chạy nền" : statusLabels[agent.status],
-      heading: "Đang làm",
       icon: "LoaderCircle",
       background: agent.status === "idle",
       tone: agent.status === "idle" ? "foregroundMuted" : "statusSuccess",
@@ -81,7 +75,6 @@ export function lookOf(row: Row): Look {
   if (agent.status === "closed" && !signal.finished)
     return {
       label: statusLabels.closed,
-      heading: "Phản hồi cuối",
       icon: "CircleSlash",
       tone: "foregroundMuted",
     };
@@ -89,14 +82,12 @@ export function lookOf(row: Row): Look {
     return {
       label: "Có thể đang hỏi bạn",
       short: "Có thể hỏi bạn",
-      heading: "Agent có thể đang hỏi",
       icon: "MessageCircleQuestion",
       tone: "foregroundMuted",
     };
   if (row.warning && !signal.warningInferred)
     return {
       label: "Cần kiểm tra",
-      heading: "Cần kiểm tra",
       icon: "SearchCheck",
       tone: "statusWarning",
     };
@@ -104,7 +95,6 @@ export function lookOf(row: Row): Look {
     return {
       label: "Có thể chưa kiểm thử",
       short: "Có thể chưa test",
-      heading: "Phản hồi gần nhất",
       icon: "SearchCheck",
       tone: "foregroundMuted",
     };
@@ -112,20 +102,17 @@ export function lookOf(row: Row): Look {
     return {
       label: "Xong · chờ bạn xem",
       short: "Xong",
-      heading: "Kết quả",
       icon: "CircleCheck",
       tone: "statusSuccess",
     };
   if (signal.state === "done")
     return {
       label: "Có thể đã xong",
-      heading: "Kết quả",
       icon: "CircleCheck",
       tone: "foregroundMuted",
     };
   return {
     label: statusLabels.idle,
-    heading: "Phản hồi gần nhất",
     icon: "CircleDot",
     tone: "foregroundMuted",
   };
@@ -156,6 +143,5 @@ export function blockedReason(row: Row) {
   if (row.error || !row.data) return "Không đọc được phiên nên chưa thể gửi.";
   if (row.signal.native) return "Câu hỏi hoặc yêu cầu quyền này được xử lý trong phiên Paseo.";
   if (row.agent.status === "closed") return "Phiên đã đóng, không nhận tin mới.";
-  if (row.signal.state === "running") return "Phiên đang chạy. Chờ lượt hiện tại xong để gửi.";
   return "Trạng thái phiên chưa cho phép gửi.";
 }
