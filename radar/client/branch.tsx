@@ -176,7 +176,7 @@ function SessionRow({
   const { row, parent, children } = node;
   const c = theme.colors;
   const meta = metaStyle(c);
-  // The title gives way first; counts and times stay whole.
+  // The title gives way first; project names, counts and times stay whole.
   const tail = { ...meta, flexShrink: 0 };
   const key = row.agent.ref.key;
   const look = lookOf(row);
@@ -308,7 +308,7 @@ function SessionRow({
               </Text>
             )}
             {project && (
-              <Text numberOfLines={1} style={{ ...tail, maxWidth: 88 }}>
+              <Text numberOfLines={1} style={{ ...tail, maxWidth: "60%" }}>
                 {row.project}
               </Text>
             )}
