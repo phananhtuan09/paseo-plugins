@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { Event, Group } from "./radar.ts";
-import { buildForest, findNode, mergePeers, type Node, type Peer, type TreeRow } from "./tree.ts";
+import { buildForest, mergePeers, type Node, type Peer, type TreeRow } from "./tree.ts";
 
 const time = (minute: number) => `2026-01-01T00:${String(minute).padStart(2, "0")}:00.000Z`;
 const peer = (id: string, first: number, at = first, hostId = "h"): Peer => ({
@@ -16,13 +16,13 @@ const row = (
   id: string,
   group: Group,
   minute: number,
-  { parent = "", peers = [] as Peer[], hostId = "h", waiting = 0 } = {},
+  { parent = "", peers = [] as Peer[], hostId = "h", waiting = 0, stuck = "" } = {},
 ): TreeRow => ({
   agent: { ref: { id, hostId }, parentAgent: parent ? { id: parent, hostId } : null },
   peers,
   group,
   waiting,
-  signal: { at: time(minute) },
+  signal: { at: time(minute), stuck },
 });
 type Shape = string | [string, Shape[]];
 const shape = (nodes: Node<TreeRow>[]): Shape[] =>
@@ -111,9 +111,13 @@ it("reads message senders and keeps them after the message leaves the history", 
   );
 });
 
-it("finds a nested session", () => {
-  const rows = [row("lead", "run", 1), row("child", "run", 2, { parent: "lead" })];
-  const forest = buildForest(rows);
-  assert.equal(findNode(forest, rows[1])?.parent, forest[0]);
-  assert.equal(findNode(forest, row("none", "run", 1)), null);
+it("lifts a branch when a session inside it may be stuck", () => {
+  const forest = buildForest([
+    row("busy", "run", 9),
+    row("lead", "run", 3),
+    row("a", "run", 5, { parent: "lead" }),
+    row("b", "run", 2, { parent: "lead", stuck: "12 phút chạy npm test" }),
+  ]);
+  assert.deepEqual(shape(forest), [["lead", ["b", "a"]], "busy"]);
+  assert.equal(forest[0]!.signal.stuck, "12 phút chạy npm test");
 });

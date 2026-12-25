@@ -36,13 +36,6 @@ const toolStatusLabels = {
   canceled: "Đã hủy",
 };
 
-export function statusChange(previous: Status | undefined, current: Status) {
-  if (!previous || statusLabels[previous] === statusLabels[current]) {
-    return "Có cập nhật mới";
-  }
-  return statusLabels[previous] + " → " + statusLabels[current];
-}
-
 export const priority = ["question", "permission", "blocked", "running", "idle", "done"] as const;
 export type State = (typeof priority)[number];
 
@@ -230,6 +223,47 @@ export function evidence(
 }
 export type Evidence = ReturnType<typeof evidence>;
 
+// Minutes a running session may stay silent before it looks stuck, by what it waits for.
+// Measured on a month of real sessions: normal waits rarely get this long.
+const stuckAfter = { model: 3, tool: 5, shell: 10, subagent: 10 };
+// Builds and tests often take minutes, so a command shows its time first.
+const SLOW_SHELL = 3;
+const MINUTE = 60_000;
+
+type Call = Extract<Event["item"], { type: "tool_call" }>;
+const waitKind = ({ detail }: Call) =>
+  detail.type === "sub_agent" ? "subagent" : detail.type === "shell" ? "shell" : "tool";
+
+const waitLabel = (item: Call) => {
+  if (item.detail.type === "sub_agent") return "chờ agent con";
+  const command =
+    item.detail.type === "shell"
+      ? item.detail.command.trim().replace(/^cd \S+\s*?(?:&&|;|\n)\s*/, "").replace(/\s+/g, " ")
+      : "";
+  return `chạy ${command || item.name.split("__").at(-1)}`;
+};
+
+// Says what a silent running session is waiting for, once that takes long enough to mention.
+// Only silence counts: a session that keeps producing activity is never stuck, however long it runs.
+// `touchedAt` also covers activity without an entry, such as an answered permission request.
+export function silenceOf(entries: readonly Event[], touchedAt: string, now: number) {
+  // The running call that may take the longest decides.
+  const call = entries
+    .flatMap(({ item }) => (item.type === "tool_call" && item.status === "running" ? [item] : []))
+    .sort((a, b) => stuckAfter[waitKind(b)] - stuckAfter[waitKind(a)])[0];
+  const kind = call ? waitKind(call) : "model";
+  const last = Math.max(
+    ...[touchedAt, ...entries.map((entry) => entry.timestamp)].map((at) => Date.parse(at) || 0),
+  );
+  const silent = last ? now - last : 0;
+  const stuck = silent > stuckAfter[kind] * MINUTE;
+  if (!stuck && !(kind === "shell" && silent > SLOW_SHELL * MINUTE)) return null;
+  return {
+    stuck,
+    text: `${Math.floor(silent / MINUTE)} phút ${call ? waitLabel(call) : "chờ model"}`,
+  };
+}
+
 export async function readTimeline(handle: TimelineHandle) {
   const page = await handle.timeline.refetch({
     direction: "tail",
@@ -269,10 +303,14 @@ export async function readTimeline(handle: TimelineHandle) {
       agent.waitingOn
     ),
     permission: agent.attentionReason === "permission",
+    // Measured when the history is read, so a paused panel never counts its own pause.
+    silence: agent.status === "running" ? silenceOf(page.entries, agent.updatedAt, Date.now()) : null,
   };
 }
 
 export type Timeline = Awaited<ReturnType<typeof readTimeline>>;
+
+const takesMessages = (status: Status) => status === "idle" || status === "running";
 
 export function describe(a: Snapshot, data?: Timeline) {
   const d = data?.details;
@@ -321,6 +359,11 @@ export function describe(a: Snapshot, data?: Timeline) {
           : background
             ? background + " tiến trình đang chạy nền"
             : d?.progress;
+  // Work left after the turn may run forever, so only an open turn can be stuck.
+  const silence = state === "running" && a.status === "running" ? data?.silence : null;
+  const stuck = silence?.stuck ? silence.text : "";
+  // A command that takes a while but is not suspicious yet.
+  const slow = silence && !silence.stuck ? silence.text : "";
   const at = d?.at && d.at > a.lastActivityAt ? d.at : a.lastActivityAt;
   // The timeline version uses the filtered activity's epoch and tail sequence.
   const checkpoint = [d?.version, state, background];
@@ -337,18 +380,16 @@ export function describe(a: Snapshot, data?: Timeline) {
     warning,
     at,
     background,
+    stuck,
+    slow,
     summary:
       summary ||
       (running ? "Chờ cập nhật từ agent." : "Chưa thấy kết luận của agent."),
     checkpointVersion: JSON.stringify(checkpoint),
     version: JSON.stringify([...checkpoint, a.lastActivityAt]),
+    // A running session takes messages too; Paseo queues them until the turn ends.
     canSend:
-      !!data &&
-      !data.details.error &&
-      !native &&
-      !running &&
-      a.status === "idle" &&
-      data.status === "idle",
+      !!data && !data.details.error && !native && takesMessages(a.status) && takesMessages(data.status),
   };
 }
 export type Signal = ReturnType<typeof describe>;
@@ -399,34 +440,40 @@ export function groupOf(
   return signal.state === "question" || warning || waiting ? "wait" : "rest";
 }
 
-type Ranked = { group: Group; waiting: number; signal: Pick<Signal, "at"> };
+type Ranked = { group: Group; waiting: number; signal: Pick<Signal, "at" | "stuck"> };
 
-// The oldest request comes first; running sessions with items waiting on the user lead their group.
+// The oldest request comes first; sessions that may be stuck lead the
+// running ones, followed by those with items waiting on the user.
 export function compareRows(a: Ranked, b: Ranked) {
   const newest = Date.parse(b.signal.at) - Date.parse(a.signal.at);
   return (
     groups.indexOf(a.group) - groups.indexOf(b.group) ||
     (a.group === "need"
       ? -newest
-      : (a.group === "run" ? Number(b.waiting > 0) - Number(a.waiting > 0) : 0) || newest)
+      : (a.group === "run"
+          ? Number(!!b.signal.stuck) - Number(!!a.signal.stuck) ||
+            Number(b.waiting > 0) - Number(a.waiting > 0)
+          : 0) || newest)
   );
 }
 
+// `version` is the history the user answered. It is null for a message written while the session
+// was working: its history keeps moving, so the message only has to be deliverable.
 export async function sendReply(
   handle: TimelineHandle & Pick<Handle, "send">,
-  version: string,
+  version: string | null,
   input: string,
 ) {
   const text = input.trim();
   if (!text) throw new Error("Nhập phản hồi trước khi gửi.");
   const current = await readTimeline(handle);
   if (
-    current.details.version !== version ||
-    current.status !== "idle" ||
-    current.busy ||
+    !takesMessages(current.status) ||
     current.permission ||
     current.details.native ||
-    current.details.error
+    current.details.error ||
+    (version !== null &&
+      (current.details.version !== version || current.status !== "idle" || current.busy))
   ) {
     throw new Error("Phiên đã thay đổi. Hãy xem lại trước khi gửi.");
   }

@@ -16,10 +16,13 @@ export type Row = Session & {
 
 export type Look = {
   label: string;
-  heading: string;
+  // The label for rows, when the full one is too long.
+  short?: string;
   icon: string;
   tone: keyof Colors;
-  // The short reason shown in the list for sessions that need the user.
+  // Running only through work left after the turn; shown with a quieter spinner.
+  background?: boolean;
+  // The short reason shown in the list for sessions that need the user or may be stuck.
   reason?: string;
 };
 
@@ -30,13 +33,12 @@ export function title(row: Row) {
 }
 
 // The one look that says what kind of decision this session needs.
-// Colored tones are states Paseo confirms; guesses from the agent's text stay muted.
+// Colored tones are states Paseo confirms, or a silence it measured; guesses from the agent's text stay muted.
 export function lookOf(row: Row): Look {
   const { signal, agent } = row;
   if (signal.state === "permission")
     return {
       label: "Chờ bạn cấp quyền",
-      heading: "Agent xin quyền",
       icon: "ShieldAlert",
       tone: "statusWarning",
       reason: "Xin quyền",
@@ -44,7 +46,6 @@ export function lookOf(row: Row): Look {
   if (signal.state === "question" && signal.native)
     return {
       label: "Đang hỏi bạn",
-      heading: "Agent hỏi",
       icon: "MessageCircleQuestion",
       tone: "statusWarning",
       reason: "Đang hỏi",
@@ -52,7 +53,6 @@ export function lookOf(row: Row): Look {
   if (agent.status === "error")
     return {
       label: "Lỗi",
-      heading: "Lỗi",
       icon: "CircleX",
       tone: "statusDanger",
       reason: "Lỗi",
@@ -60,63 +60,66 @@ export function lookOf(row: Row): Look {
   if (signal.state === "blocked")
     return {
       label: "Bị chặn",
-      heading: "Trở ngại",
       icon: "OctagonAlert",
       tone: "statusDanger",
       reason: "Bị chặn",
     };
+  if (signal.stuck)
+    return {
+      label: "Có thể kẹt",
+      icon: "Hourglass",
+      tone: "statusWarning",
+      reason: "Có thể kẹt",
+    };
   if (signal.state === "running")
     return {
-      label: agent.status === "initializing" ? statusLabels.initializing : statusLabels.running,
-      heading: "Đang làm",
+      // The turn ended, but Paseo still reports work the agent left running.
+      label: agent.status === "idle" ? "Đang chạy nền" : statusLabels[agent.status],
       icon: "LoaderCircle",
-      tone: "statusSuccess",
+      background: agent.status === "idle",
+      tone: agent.status === "idle" ? "foregroundMuted" : "statusSuccess",
     };
   if (agent.status === "closed" && !signal.finished)
     return {
       label: statusLabels.closed,
-      heading: "Phản hồi cuối",
       icon: "CircleSlash",
       tone: "foregroundMuted",
     };
   if (signal.state === "question")
     return {
       label: "Có thể đang hỏi bạn",
-      heading: "Agent có thể đang hỏi",
+      short: "Có thể hỏi bạn",
       icon: "MessageCircleQuestion",
       tone: "foregroundMuted",
     };
   if (row.warning && !signal.warningInferred)
     return {
       label: "Cần kiểm tra",
-      heading: "Cần kiểm tra",
       icon: "SearchCheck",
       tone: "statusWarning",
     };
   if (row.warning)
     return {
       label: "Có thể chưa kiểm thử",
-      heading: "Phản hồi gần nhất",
+      short: "Có thể chưa test",
       icon: "SearchCheck",
       tone: "foregroundMuted",
     };
   if (signal.finished)
     return {
       label: "Xong · chờ bạn xem",
-      heading: "Kết quả",
+      short: "Xong",
       icon: "CircleCheck",
       tone: "statusSuccess",
     };
   if (signal.state === "done")
     return {
       label: "Có thể đã xong",
-      heading: "Kết quả",
       icon: "CircleCheck",
       tone: "foregroundMuted",
     };
   return {
     label: statusLabels.idle,
-    heading: "Phản hồi gần nhất",
     icon: "CircleDot",
     tone: "foregroundMuted",
   };
@@ -141,12 +144,11 @@ export function readingOf(row: Row) {
   return row.data?.details.answer || signal.summary;
 }
 
-export const previewOf = (row: Row) => previewText(readingOf(row));
+export const previewOf = (row: Row) => row.signal.stuck || previewText(readingOf(row));
 
 export function blockedReason(row: Row) {
   if (row.error || !row.data) return "Không đọc được phiên nên chưa thể gửi.";
   if (row.signal.native) return "Câu hỏi hoặc yêu cầu quyền này được xử lý trong phiên Paseo.";
   if (row.agent.status === "closed") return "Phiên đã đóng, không nhận tin mới.";
-  if (row.signal.state === "running") return "Phiên đang chạy. Chờ lượt hiện tại xong để gửi.";
   return "Trạng thái phiên chưa cho phép gửi.";
 }

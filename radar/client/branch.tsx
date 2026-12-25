@@ -1,8 +1,9 @@
 import { Icon } from "@getpaseo/plugin/client/ui";
 import { Pressable, Text, View } from "react-native";
-import { lookOf, previewOf, title, type Row } from "./rows";
+import type { ReactNode } from "react";
+import { blockedReason, lookOf, previewOf, title, type Row } from "./rows";
 import type { Node } from "./tree";
-import { Dot, hoverOf, metaStyle, relativeTime, TARGET, type Theme, tint } from "./ui";
+import { hint, hoverOf, metaStyle, relativeTime, Spinner, TARGET, type Theme, tint } from "./ui";
 
 const CHILD_CAP = 4;
 // The status icon is 16 wide and centered here, so the lines meet it.
@@ -14,16 +15,16 @@ export interface BranchProps {
   tab: "session" | "project";
   narrow: boolean;
   drafts: ReadonlySet<string>;
-  // Fold and "Xem thêm" states, keyed by place so the list and the detail stay apart.
-  place: "list" | "detail";
-  // The session on screen in the detail.
-  current?: string;
   folds: Record<string, boolean>;
   setFold: (key: string, folded: boolean) => void;
   expanded: Record<string, boolean>;
   setExpanded: (key: string, expanded: boolean) => void;
   open: (row: Row) => void;
-  rowRef?: (key: string, node: View | null) => void;
+  showItems: (row: Row) => void;
+  // The session being answered, and the message input shown under its row.
+  composing: string | null;
+  compose: (row: Row) => void;
+  composer: (row: Row) => ReactNode;
 }
 
 type Guide = "line" | "none" | "tee" | "end";
@@ -82,22 +83,25 @@ function Guides({
 
 // One session and everything it handed work to.
 export function Branch(props: BranchProps & { node: Node<Row>; guides?: Guide[] }) {
-  const { theme, node, place } = props;
+  const { theme, node } = props;
   const guides = props.guides ?? [];
   const c = theme.colors;
-  const id = `${place}|${node.row.agent.ref.key}`;
+  const id = `session|${node.row.agent.ref.key}`;
   const folded = !!props.folds[id];
   const full = !!props.expanded[id];
   const { children } = node;
-  // Sessions that need the user are never cut.
-  const cap = Math.max(CHILD_CAP, children.filter((child) => child.group === "need").length);
+  // Sessions that need the user or may be stuck are never cut.
+  const cap = Math.max(
+    CHILD_CAP,
+    children.findLastIndex((child) => child.group === "need" || child.signal.stuck) + 1,
+  );
   const long = children.length > cap + 1;
-  // The session on screen stays visible in its own branch.
+  // A session being answered stays visible in its branch.
   const shown =
     long && !full
       ? children.filter(
           (child, index) =>
-            index < cap || child.members.some((row) => row.agent.ref.key === props.current),
+            index < cap || child.members.some((row) => row.agent.ref.key === props.composing),
         )
       : children;
   const inner = guides.map((guide): Guide =>
@@ -111,6 +115,18 @@ export function Branch(props: BranchProps & { node: Node<Row>; guides?: Guide[] 
         folded={folded}
         toggle={() => props.setFold(id, !folded)}
       />
+      {props.composing === node.row.agent.ref.key && (
+        <View style={{ flexDirection: "row", paddingHorizontal: 12 }}>
+          <Guides
+            theme={theme}
+            narrow={props.narrow}
+            guides={children.length && !folded ? [...inner, "line"] : inner}
+          />
+          <View style={{ flex: 1, minWidth: 0, paddingTop: 2, paddingBottom: 10 }}>
+            {props.composer(node.row)}
+          </View>
+        </View>
+      )}
       {!folded &&
         shown.map((child, index) => (
           <Branch
@@ -152,10 +168,10 @@ function SessionRow({
   tab,
   narrow,
   drafts,
-  place,
-  current,
   open,
-  rowRef,
+  showItems,
+  composing,
+  compose,
   guides,
   folded,
   toggle,
@@ -163,65 +179,85 @@ function SessionRow({
   const { row, parent, children } = node;
   const c = theme.colors;
   const meta = metaStyle(c);
-  // The title gives way first; counts and times stay whole.
+  // The title gives way first; project names, counts and times stay whole.
   const tail = { ...meta, flexShrink: 0 };
   const key = row.agent.ref.key;
   const look = lookOf(row);
-  const detail = place === "detail";
-  const byProject = tab === "project" && !detail;
+  const byProject = tab === "project";
   const need = row.group === "need";
-  const draft = !detail && drafts.has(key);
-  const fresh = !detail && row.changed;
+  const reason = need || !!row.signal.stuck;
+  const draft = composing !== key && drafts.has(key);
+  const fresh = row.changed;
   const name = title(row);
   const time = relativeTime(row.signal.at);
-  // A folded branch still says how many hidden sessions need the user.
-  const hidden = folded ? node.members.filter((item) => item !== row && item.group === "need").length : 0;
-  const waiting = detail || hidden ? 0 : row.waiting;
+  // A folded branch still says how many hidden sessions need the user or may be stuck.
+  const inside = folded ? node.members.filter((item) => item !== row) : [];
+  const hiddenNeed = inside.filter((item) => item.group === "need").length;
+  const hiddenStuck = inside.filter((item) => item.signal.stuck).length;
+  const hidden = hiddenNeed
+    ? `${hiddenNeed} cần bạn`
+    : hiddenStuck
+      ? `${hiddenStuck} có thể kẹt`
+      : "";
+  const { waiting } = row;
+  // Items already handed to the agent need no attention here.
+  const items = row.open.filter((item) => !item.givenAt).length;
+  const itemsLabel = waiting
+    ? `${waiting} việc chờ bạn`
+    : items
+      ? `${items} việc treo`
+      : "Chưa có việc treo";
+  const blocked = row.signal.canSend ? "" : blockedReason(row);
   // A nested session names its project only when it differs from its parent's.
   const project =
     !narrow &&
     !hidden &&
-    (parent ? parent.row.projectKey !== row.projectKey : !byProject && !need && !detail);
+    (parent ? parent.row.projectKey !== row.projectKey : !byProject && !need);
   // These sessions sit in "Chờ xem" only because of their waiting items.
   const forItems =
     row.group === "wait" &&
     !row.warning &&
     !row.signal.finished &&
     (row.signal.state === "idle" || row.signal.state === "done");
-  // The icon already tells the status, so the words go first when space is short.
-  const end =
-    byProject && !need
-      ? narrow && waiting > 0
-        ? ""
-        : row.group === "wait"
-          ? "Chờ xem"
-          : look.label
+  // The icon already tells the status, so the words go when the actions need the space.
+  const end = narrow
+    ? ""
+    : byProject && !reason
+      ? (look.short ?? look.label)
       : row.group === "run"
         ? ""
         : time;
+  const action = (state: { pressed: boolean }, on = false) => ({
+    minWidth: TARGET,
+    height: Math.max(32, TARGET),
+    marginTop: 1,
+    paddingHorizontal: 7,
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    gap: 5,
+    borderRadius: 6,
+    backgroundColor: hoverOf(state) || on ? c.surface2 : "transparent",
+  });
   return (
     <View
       style={{
         flexDirection: "row",
         paddingLeft: 12,
-        paddingRight: children.length ? 4 : 12,
-        backgroundColor:
-          current === key ? (tint(c.accent, 0.28) ?? c.surface2) : "transparent",
+        paddingRight: 6,
       }}
     >
       <Guides theme={theme} narrow={narrow} guides={guides} dashed={node.via === "message"} />
       <Pressable
-        ref={(view) => rowRef?.(key, view as View | null)}
+        ref={hint("Mở phiên trong Paseo")}
         role="button"
-        aria-current={current === key || undefined}
         aria-label={[
-          name,
+          `Mở phiên ${name}`,
           look.label,
+          row.signal.stuck || row.signal.slow,
           parent
             ? `${node.via === "message" ? "nhận tin từ" : "phiên con của"} ${title(parent.row)}`
             : "",
           row.project,
-          row.waiting ? `${row.waiting} việc chờ` : "",
           draft ? "có nháp chưa gửi" : "",
           fresh ? "có cập nhật mới" : "",
           row.error,
@@ -229,7 +265,7 @@ function SessionRow({
         ]
           .filter(Boolean)
           .join(", ")}
-        onPress={() => current !== key && open(row)}
+        onPress={() => open(row)}
         style={(state) => ({
           flex: 1,
           minWidth: 0,
@@ -238,7 +274,7 @@ function SessionRow({
           flexDirection: "row",
           gap: 8,
           borderRadius: 6,
-          backgroundColor: hoverOf(state) && current !== key ? c.surface1 : "transparent",
+          backgroundColor: hoverOf(state) ? c.surface1 : "transparent",
         })}
       >
         {children.length > 0 && !folded && (
@@ -253,47 +289,43 @@ function SessionRow({
             }}
           />
         )}
-        <View style={{ width: 16, height: 20, alignItems: "center", justifyContent: "center" }}>
-          {row.group === "run" ? (
-            <View
-              style={{ width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: c.statusSuccess }}
-            />
+        <View
+          ref={hint(look.label)}
+          style={{ width: 16, height: 20, alignItems: "center", justifyContent: "center" }}
+        >
+          {look.icon === "LoaderCircle" ? (
+            <Spinner color={c[look.tone]} size={15} background={look.background} />
           ) : (
             <Icon name={forItems ? "ListTodo" : look.icon} size={15} color={c[look.tone]} />
           )}
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ minHeight: 20, flexDirection: "row", alignItems: "center", gap: 8 }}>
-            {fresh && <Dot color={c.statusSuccess} />}
             <Text
               numberOfLines={1}
               style={{
                 flexShrink: 1,
                 fontSize: 14,
                 lineHeight: 20,
-                fontWeight: fresh ? "700" : "500",
-                color: c.foreground,
+                // Like unread mail: changed sessions are bold, seen ones step back.
+                fontWeight: fresh ? "700" : "400",
+                color: fresh ? c.foreground : (tint(c.foreground, 0.75) ?? c.foreground),
               }}
             >
               {name}
             </Text>
-            {node.via === "message" && !(narrow && waiting > 0) && (
+            {node.via === "message" && !narrow && (
               <Text numberOfLines={1} style={tail}>
                 nhận tin
               </Text>
             )}
             {project && (
-              <Text numberOfLines={1} style={{ ...tail, maxWidth: 88 }}>
+              <Text numberOfLines={1} style={{ ...tail, maxWidth: "60%" }}>
                 {row.project}
               </Text>
             )}
             <View style={{ flex: 1 }} />
             {!!row.error && <Icon name="CloudOff" size={13} color={c.statusWarning} />}
-            {waiting > 0 && (
-              <Text numberOfLines={1} style={{ ...tail, fontWeight: "700", color: c.statusWarning }}>
-                {waiting} việc chờ
-              </Text>
-            )}
             {draft && <Text style={tail}>Nháp</Text>}
             {!!end && (
               <Text numberOfLines={1} style={tail}>
@@ -301,7 +333,12 @@ function SessionRow({
               </Text>
             )}
           </View>
-          {need && (
+          {!!row.signal.slow && (
+            <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 19, color: c.foregroundMuted }}>
+              {row.signal.slow}
+            </Text>
+          )}
+          {reason && (
             <Text
               numberOfLines={1}
               style={{ fontSize: 13, lineHeight: 19, color: c.foregroundMuted }}
@@ -316,7 +353,7 @@ function SessionRow({
         <Pressable
           role="button"
           aria-expanded={!folded}
-          aria-label={`${children.length} phiên con của ${name}${hidden ? `, ${hidden} cần bạn` : ""}`}
+          aria-label={`${children.length} phiên con của ${name}${hidden ? `, ${hidden}` : ""}`}
           onPress={toggle}
           style={(state) => ({
             minWidth: Math.max(36, TARGET),
@@ -339,7 +376,7 @@ function SessionRow({
               ...(hidden ? { fontWeight: "700", color: c.statusWarning } : {}),
             }}
           >
-            {hidden ? `${hidden} cần bạn` : children.length}
+            {hidden || children.length}
           </Text>
           <Icon
             name={folded ? "ChevronRight" : "ChevronDown"}
@@ -348,6 +385,48 @@ function SessionRow({
           />
         </Pressable>
       )}
+      <Pressable
+        ref={hint(`Việc treo: ${itemsLabel}`)}
+        role="button"
+        aria-label={`Xem việc treo của ${name}, ${itemsLabel}`}
+        onPress={() => showItems(row)}
+        // A fixed width keeps the actions of all rows in line.
+        style={(state) => ({ ...action(state), width: narrow ? Math.max(48, TARGET) : 76 })}
+      >
+        <Icon name="ListTodo" size={15} color={waiting ? c.statusWarning : c.foregroundMuted} />
+        {items > 0 && (
+          <Text
+            numberOfLines={1}
+            style={{
+              ...tail,
+              fontWeight: waiting ? "700" : "600",
+              fontVariant: ["tabular-nums"],
+              color: waiting ? c.statusWarning : c.foregroundMuted,
+            }}
+          >
+            {waiting || items}
+            {waiting && !narrow ? " chờ" : ""}
+          </Text>
+        )}
+      </Pressable>
+      <Pressable
+        ref={hint(blocked || "Nhắn")}
+        role="button"
+        aria-label={`Nhắn cho ${name}${blocked ? `. ${blocked}` : ""}`}
+        aria-expanded={composing === key}
+        onPress={() => compose(row)}
+        style={(state) => ({
+          ...action(state, composing === key),
+          justifyContent: "center",
+          opacity: blocked && composing !== key ? 0.4 : 1,
+        })}
+      >
+        <Icon
+          name="MessageSquare"
+          size={15}
+          color={composing === key ? c.foreground : c.foregroundMuted}
+        />
+      </Pressable>
     </View>
   );
 }

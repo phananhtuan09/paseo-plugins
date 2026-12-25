@@ -1,8 +1,7 @@
 import type { PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
-import { Icon, Markdown } from "@getpaseo/plugin/client/ui";
+import { Icon } from "@getpaseo/plugin/client/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, Text, View } from "react-native";
-import { previewText, stripRemoteImages } from "./radar";
 
 export type Theme = PluginWorkspacePanelProps["theme"];
 export type Colors = Theme["colors"];
@@ -110,10 +109,6 @@ export function Button({
   );
 }
 
-export function Dot({ color }: { color: string }) {
-  return <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} />;
-}
-
 function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
   useEffect(() => {
@@ -130,7 +125,16 @@ function useReducedMotion() {
   return reduced;
 }
 
-export function Spinner({ color, size = 14 }: { color: string; size?: number }) {
+export function Spinner({
+  color,
+  size = 14,
+  background = false,
+}: {
+  color: string;
+  size?: number;
+  // Work left running after the turn: slower spokes instead of the arc.
+  background?: boolean;
+}) {
   const reduced = useReducedMotion();
   const value = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -138,7 +142,7 @@ export function Spinner({ color, size = 14 }: { color: string; size?: number }) 
     const loop = Animated.loop(
       Animated.timing(value, {
         toValue: 1,
-        duration: 1400,
+        duration: background ? 2800 : 1400,
         easing: Easing.linear,
         useNativeDriver: false,
       }),
@@ -148,73 +152,38 @@ export function Spinner({ color, size = 14 }: { color: string; size?: number }) 
       loop.stop();
       value.setValue(0);
     };
-  }, [reduced, value]);
+  }, [background, reduced, value]);
   const rotate = value.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
   return (
-    <Animated.View style={{ transform: [{ rotate }] }}>
-      <Icon name="LoaderCircle" size={size} color={color} />
+    <Animated.View style={{ width: size, height: size, transform: [{ rotate }] }}>
+      {background ? (
+        // The spokes fade around the circle so the rotation is visible.
+        Array.from({ length: 8 }, (_, index) => (
+          <View
+            key={index}
+            style={{
+              position: "absolute",
+              left: (size - 1.5) / 2,
+              width: 1.5,
+              height: size,
+              opacity: 0.3 + index * 0.1,
+              transform: [{ rotate: `${index * 45}deg` }],
+            }}
+          >
+            <View style={{ height: size * 0.3, borderRadius: 1, backgroundColor: color }} />
+          </View>
+        ))
+      ) : (
+        <Icon name="LoaderCircle" size={size} color={color} />
+      )}
     </Animated.View>
   );
 }
 
-// A message bubble: the agent speaks on the left, the user on the right.
-export function Bubble({
-  theme,
-  label,
-  text,
-  mine = false,
-}: {
-  theme: Theme;
-  label: string;
-  text: string;
-  mine?: boolean;
-}) {
-  const [expanded, setExpanded] = useState(false);
-  const c = theme.colors;
-  const long = text.length > 200 || text.split("\n", 5).length > 4;
-  return (
-    <View style={{ gap: 4, alignItems: mine ? "flex-end" : "flex-start" }}>
-      <Text role="heading" aria-level={3} style={{ ...metaStyle(c), fontWeight: "600" }}>
-        {label}
-      </Text>
-      <View
-        style={{
-          maxWidth: "94%",
-          paddingHorizontal: 12,
-          paddingVertical: 8,
-          borderRadius: 16,
-          borderTopLeftRadius: mine ? 16 : 4,
-          borderTopRightRadius: mine ? 4 : 16,
-          backgroundColor: (mine && tint(c.accent, 0.3)) || c.surface2,
-        }}
-      >
-        {long && !expanded ? (
-          <Text
-            selectable
-            numberOfLines={4}
-            style={{ color: c.foreground, fontSize: 14, lineHeight: 21 }}
-          >
-            {previewText(text).slice(0, 400).trimEnd()}
-          </Text>
-        ) : (
-          <Markdown>{stripRemoteImages(text)}</Markdown>
-        )}
-        {long && (
-          <Pressable
-            role="button"
-            aria-label={`${expanded ? "Thu gọn" : "Xem thêm"} · ${label}`}
-            aria-expanded={expanded}
-            onPress={() => setExpanded(!expanded)}
-            style={{ alignSelf: "flex-start", minHeight: TARGET, justifyContent: "center" }}
-          >
-            <Text
-              style={{ fontSize: 13, fontWeight: "600", color: mine ? c.foreground : c.statusSuccess }}
-            >
-              {expanded ? "Thu gọn" : "Xem thêm"}
-            </Text>
-          </Pressable>
-        )}
-      </View>
-    </View>
-  );
-}
+// Icon-only controls explain themselves on hover; touch platforms have no hover.
+export const hint = (text: string) => (node: unknown) => {
+  if (Platform.OS === "web") (node as { setAttribute?: (name: string, value: string) => void } | null)?.setAttribute?.(
+      "title",
+      text,
+    );
+};

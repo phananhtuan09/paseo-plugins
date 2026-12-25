@@ -21,13 +21,15 @@ const PROJECT_CAP = 5;
 export const countOf = (rows: readonly Row[], group: Group) =>
   rows.filter((row) => row.group === group).length;
 
+export const stuckOf = (rows: readonly Row[]) => rows.filter((row) => row.signal.stuck).length;
+
 export const summaryOf = (rows: readonly Row[]) =>
   (["need", "wait", "run"] as const).flatMap((group) => {
     const count = countOf(rows, group);
     return count ? [`${count} ${groupLabels[group].toLowerCase()}`] : [];
   });
 
-export interface ListProps extends Omit<BranchProps, "place" | "current"> {
+export interface ListProps extends BranchProps {
   // Branches in list order, and the same branches by the project of their top session.
   forest: Node<Row>[];
   projects: ProjectGroup<Node<Row>>[];
@@ -81,13 +83,15 @@ export function SessionList(props: ListProps) {
     );
   }
 
-  function capped(id: string, items: Node<Row>[], cap: number) {
+  function capped(id: string, items: Node<Row>[], limit: number) {
+    // Sessions that may be stuck are never cut either; they lead the running ones.
+    const cap = Math.max(limit, items.findLastIndex((node) => node.signal.stuck) + 1);
     const long = items.length > cap + 1;
     const full = !!props.expanded[id];
     return (
       <>
         {(long && !full ? items.slice(0, cap) : items).map((node) => (
-          <Branch key={node.row.agent.ref.key} {...props} place="list" node={node} />
+          <Branch key={node.row.agent.ref.key} {...props} node={node} />
         ))}
         {long && (
           <Pressable
@@ -146,10 +150,12 @@ export function SessionList(props: ListProps) {
     .map(({ group, members }) => {
       const id = `project|${group.key}`;
       const need = countOf(members, "need");
-      const quiet = !need && !countOf(members, "wait");
+      const stuck = stuckOf(members);
+      const quiet = !need && !stuck && !countOf(members, "wait");
       // A filtered project always stays open.
       const folded = !filtering && (folds[id] ?? quiet);
-      const parts = summaryOf(members).slice(0, 2);
+      const parts = summaryOf(members).slice(0, stuck ? 1 : 2);
+      if (stuck) parts.push(`${stuck} có thể kẹt`);
       if (!parts.length) parts.push(`${members.length} phiên`);
       return (
         <View key={id}>
@@ -170,7 +176,9 @@ export function SessionList(props: ListProps) {
                   <Text
                     key={part}
                     style={
-                      need && !index ? { color: c.statusWarning, fontWeight: "600" } : undefined
+                      (need && !index) || (stuck && index === parts.length - 1)
+                        ? { color: c.statusWarning, fontWeight: "600" }
+                        : undefined
                     }
                   >
                     {index ? " · " : ""}

@@ -1,7 +1,6 @@
 import { it } from "node:test";
 import assert from "node:assert/strict";
 import {
-  statusChange,
   statusLabels,
   changedSince,
   compareRows,
@@ -11,6 +10,7 @@ import {
   readTimeline,
   sendReply,
   stripRemoteImages,
+  silenceOf,
   previewText,
   pruneRecords,
   type Event,
@@ -209,14 +209,15 @@ it("groups sessions by what they need from the user", () => {
   for (const [input, group] of cases) assert.equal(groupOf(...input), group);
 });
 
-it("puts the oldest request first and running sessions with waiting items ahead", () => {
-  const row = (group: Parameters<typeof compareRows>[0]["group"], minute: number, waiting = 0) => ({
+it("puts the oldest request first and running sessions that may be stuck or have waiting items ahead", () => {
+  const row = (group: Parameters<typeof compareRows>[0]["group"], minute: number, waiting = 0, stuck = "") => ({
     group,
     waiting,
-    signal: { at: `2026-01-01T00:${String(minute).padStart(2, "0")}:00.000Z` },
+    signal: { at: `2026-01-01T00:${String(minute).padStart(2, "0")}:00.000Z`, stuck },
   });
   const rows = [
     row("rest", 9),
+    row("run", 4, 0, "6 phút chờ model"),
     row("run", 8),
     row("run", 2, 1),
     row("need", 7),
@@ -226,7 +227,7 @@ it("puts the oldest request first and running sessions with waiting items ahead"
   ];
   assert.deepEqual(
     rows.sort(compareRows).map((item) => [item.group, new Date(item.signal.at).getUTCMinutes()]),
-    [["need", 3], ["need", 7], ["wait", 5], ["wait", 1], ["run", 2], ["run", 8], ["rest", 9]],
+    [["need", 3], ["need", 7], ["wait", 5], ["wait", 1], ["run", 4], ["run", 2], ["run", 8], ["rest", 9]],
   );
 });
 
@@ -314,6 +315,31 @@ it("rejects sending when the session gains a permission, starts working, or cann
   assert.equal(target.sent.length, 0);
 });
 
+it("queues a message written while the session works, but not past a permission or a closed session", async () => {
+  const target = fixture(timeline([prompt], { status: "running" }));
+  const running = await readTimeline(target.handle);
+  assert.equal(describe({ ...base, status: "running" }, running).canSend, true);
+  assert.equal(describe({ ...base, backgroundWork: { count: 1 } }, await readTimeline(fixture().handle)).canSend, true);
+  // The history moved on and the turn may even have ended in the meantime.
+  target.setPage(timeline([prompt, question], { status: "running" }));
+  await sendReply(target.handle, null, "Then add tests");
+  target.setPage(timeline());
+  await sendReply(target.handle, null, "And docs");
+  assert.deepEqual(target.sent, [
+    { text: "Then add tests", options: { activeTurnBehavior: "queue" } },
+    { text: "And docs", options: { activeTurnBehavior: "queue" } },
+  ]);
+  for (const page of [
+    timeline([prompt], { status: "running", pendingPermissions: [permission] }),
+    timeline([prompt], { status: "closed" }),
+    timeline([prompt], { status: "error" }),
+  ]) {
+    target.setPage(page);
+    await assert.rejects(sendReply(target.handle, null, "No"), /Phiên đã thay đổi/);
+  }
+  assert.equal(target.sent.length, 2);
+});
+
 it("does not treat a partial completion report as a completed task", () => {
   const result = evidence(
     [
@@ -354,9 +380,6 @@ it("reads legacy checkpoints and notices a native status change", () => {
 it("distinguishes closed from idle in Vietnamese without enabling replies to closed sessions", async () => {
   assert.equal(statusLabels.idle, "Đang nghỉ");
   assert.equal(statusLabels.closed, "Đã đóng");
-  assert.equal(statusChange("idle", "closed"), "Đang nghỉ → Đã đóng");
-  assert.equal(statusChange("running", "idle"), "Đang chạy → Đang nghỉ");
-  assert.equal(statusChange("initializing", "error"), "Đang khởi tạo → Lỗi");
   const data = await readTimeline(fixture().handle);
   assert.equal(describe(base, data).canSend, true);
   assert.equal(describe({ ...base, status: "closed" }, data).canSend, false);
@@ -491,4 +514,65 @@ it("ignores Radar scan turns and open-item tool calls as session activity", () =
   const recorded = evidence([prompt, answer, tool(3)], "e", []);
   assert.equal(recorded.answer, "Đã sửa xong middleware.");
   assert.equal(recorded.warning, "");
+});
+
+it("calls a session stuck only when it has been silent longer than its current wait allows", () => {
+  const now = Date.parse(at) + 60 * 60_000;
+  const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
+  const call = (minutes: number, detail: object, status = "running", name = "Bash") =>
+    ({
+      seqEnd: 1,
+      timestamp: ago(minutes),
+      item: { type: "tool_call", callId: "c", name, status, detail, error: null },
+    }) as unknown as Event;
+  const shell = { type: "shell", command: "cd /repo && npm test" };
+  const other = { type: "plain_text" };
+  const agent = { type: "sub_agent", log: "" };
+  const check = (entries: Event[], touched: number) => silenceOf(entries, ago(touched), now);
+  const said = (minutes: number) => ({ ...question, timestamp: ago(minutes) });
+
+  assert.deepEqual(check([said(4)], 4), { stuck: true, text: "4 phút chờ model" });
+  assert.equal(check([said(3)], 3), null);
+  // Activity without a new entry, such as an answered permission request.
+  assert.equal(check([said(6)], 1), null);
+  // A command shows its time first and only looks stuck much later.
+  assert.equal(check([call(3, shell)], 3), null);
+  assert.deepEqual(check([call(9, shell)], 9), { stuck: false, text: "9 phút chạy npm test" });
+  assert.deepEqual(check([call(14, shell)], 14), { stuck: true, text: "14 phút chạy npm test" });
+  const lines = { type: "shell", command: "cd /repo\nnpm run build\n" };
+  assert.equal(check([call(4, lines)], 4)?.text, "4 phút chạy npm run build");
+  assert.equal(check([call(5, other)], 5), null);
+  assert.deepEqual(check([call(6, other, "running", "mcp__web__open_page")], 6), {
+    stuck: true,
+    text: "6 phút chạy open_page",
+  });
+  assert.equal(check([call(10, agent)], 10), null);
+  assert.deepEqual(check([call(12, agent)], 12), { stuck: true, text: "12 phút chờ agent con" });
+  // The call that may take the longest decides.
+  assert.equal(check([call(8, agent), call(8, other)], 8), null);
+  // A long command is fine while other work in the same turn keeps moving.
+  assert.equal(check([call(40, shell), call(2, shell, "completed")], 2), null);
+  assert.equal(silenceOf([], "", now), null);
+});
+
+it("marks only open turns as stuck, never permission waits or background work", async () => {
+  const old = { status: "running", updatedAt: at } as const;
+  const read = async (patch: Partial<NonNullable<Page["agent"]>>) =>
+    readTimeline(fixture(timeline([prompt], { ...old, ...patch })).handle);
+  const running = { ...base, status: "running" as const };
+  assert.match(describe(running, await read({})).stuck, /phút chờ model$/);
+  assert.equal(describe(running, await read({ pendingPermissions: [permission] })).stuck, "");
+  assert.equal(
+    describe(
+      { ...base, backgroundWork: { count: 1 } },
+      await read({ status: "idle", backgroundWork: { count: 1 } as never }),
+    ).stuck,
+    "",
+  );
+  // Becoming stuck is not a new result, so it does not mark the session as changed.
+  const data = await read({});
+  assert.equal(
+    describe(running, data).checkpointVersion,
+    describe(running, { ...data, silence: null }).checkpointVersion,
+  );
 });

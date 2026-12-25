@@ -36,7 +36,7 @@ export interface TreeRow {
   peers: readonly Peer[];
   group: Group;
   waiting: number;
-  signal: Pick<Signal, "at">;
+  signal: Pick<Signal, "at" | "stuck">;
 }
 
 export interface Node<T> {
@@ -47,10 +47,10 @@ export interface Node<T> {
   children: Node<T>[];
   // This session and every one below it.
   members: T[];
-  // The group, waiting items and time of the whole branch, for sorting.
+  // The group, waiting items, time and first stuck session of the whole branch, for sorting.
   group: Group;
   waiting: number;
-  signal: { at: string };
+  signal: { at: string; stuck: string };
 }
 
 // Places every session once. Opened sessions sit under the one that opened them;
@@ -65,7 +65,7 @@ export function buildForest<T extends TreeRow>(rows: readonly T[]): Node<T>[] {
       members: [],
       group: row.group,
       waiting: 0,
-      signal: { at: row.signal.at },
+      signal: { at: row.signal.at, stuck: row.signal.stuck },
     }),
   );
   const keyOf = ({ id, hostId }: Address) => JSON.stringify([hostId, id]);
@@ -100,17 +100,12 @@ export function buildForest<T extends TreeRow>(rows: readonly T[]): Node<T>[] {
       .filter((row) => row.group === node.group)
       .map((row) => row.signal.at)
       .sort();
-    node.signal = { at: (node.group === "need" ? times[0] : times.at(-1))! };
+    node.signal = {
+      at: (node.group === "need" ? times[0] : times.at(-1))!,
+      stuck: node.members.find((row) => row.signal.stuck)?.signal.stuck ?? "",
+    };
   };
   const roots = nodes.filter((node) => !node.parent);
   roots.forEach(settle);
   return roots.sort(compareRows);
-}
-
-export function findNode<T extends TreeRow>(nodes: readonly Node<T>[], row: T): Node<T> | null {
-  for (const node of nodes) {
-    const found = node.row === row ? node : findNode(node.children, row);
-    if (found) return found;
-  }
-  return null;
 }

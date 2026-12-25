@@ -51,7 +51,16 @@ Source: Human request, 2026-12-20: implement Radar V3 and open it separately on 
 - Decision (same request): The list shows every status in four groups: **Cần bạn** (the agent is stopped until the user acts), **Chờ xem** (stopped, look when free), **Đang chạy** and **Đang nghỉ** (folded).
   Only **Cần bạn** rows take two lines; guesses appear in words only in the detail.
   **Cần bạn** lists the oldest request first, which replaces the separate **Nên làm tiếp** recommendation.
-  A dot marks changed sessions, and opening a session acknowledges it.
+  Changed sessions are marked (by a bold title since 2026-12-25), and opening a session acknowledges it.
+- Decision (Human request, 2026-12-25, approving `docs/mockups/radar/thao-tac-danh-sach.html`): Radar is only the list; this replaces the session detail and everything shown only there (last message, context, status change, messages between sessions).
+  Tapping a session opens it in Paseo, **Nhắn** opens the input under the row, and open items open in a popup.
+  Messages and handed-over items may be sent to a session that is running or has background work; Paseo queues them until the turn ends.
+- Decision (Human request, 2026-12-25, approving option A in `docs/mockups/radar/chay-nen.html`): A session whose turn ended while its background work still runs has its own animated icon, slow gray spokes, less prominent than the green spinner of a running session.
+- Decision (Human request, 2026-12-25, approving `docs/mockups/radar/co-the-ket.html`): A running session that has been silent too long shows "Có thể kẹt" with a still amber hourglass and the reason, and leads **Đang chạy** without moving to **Cần bạn**.
+  The limits are more than 3 minutes waiting for the model, 5 for a tool, and 10 for a shell command or a subagent; total running time never counts.
+  A shell command shows its time in gray from 3 minutes on, because builds and tests often take minutes and an early warning would be wrong several times a day (limits lowered on the same day at the human's request).
+  Sessions waiting for the user or with only background work left are never marked, and Radar takes no action on a stuck session.
+- Decision (Human request, 2026-12-25, approving the proposals in `docs/mockups/radar/trang-thai.html`): Changed sessions show only a bold title and seen ones a lighter title, which replaces the green dot; rows in **Theo dự án** name each session's own status instead of the shared "Chờ xem".
 - Decision (Human request, 2026-12-24, approving `docs/mockups/radar/cay-dieu-phoi.html`): Sessions that agents coordinate show as a tree in the list and in the detail.
   A session sits under the one that opened it (solid line); a session that already existed sits under the one that messaged it last (dashed line, "nhận tin").
   A branch sits in the group of its most urgent session, and each session appears once.
