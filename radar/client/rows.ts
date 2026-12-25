@@ -16,9 +16,13 @@ export type Row = Session & {
 
 export type Look = {
   label: string;
+  // The label for list rows, when the full one is too long.
+  short?: string;
   heading: string;
   icon: string;
   tone: keyof Colors;
+  // Running only through work left after the turn; shown with a quieter spinner.
+  background?: boolean;
   // The short reason shown in the list for sessions that need the user.
   reason?: string;
 };
@@ -67,10 +71,12 @@ export function lookOf(row: Row): Look {
     };
   if (signal.state === "running")
     return {
-      label: agent.status === "initializing" ? statusLabels.initializing : statusLabels.running,
+      // The turn ended, but Paseo still reports work the agent left running.
+      label: agent.status === "idle" ? "Đang chạy nền" : statusLabels[agent.status],
       heading: "Đang làm",
       icon: "LoaderCircle",
-      tone: "statusSuccess",
+      background: agent.status === "idle",
+      tone: agent.status === "idle" ? "foregroundMuted" : "statusSuccess",
     };
   if (agent.status === "closed" && !signal.finished)
     return {
@@ -82,6 +88,7 @@ export function lookOf(row: Row): Look {
   if (signal.state === "question")
     return {
       label: "Có thể đang hỏi bạn",
+      short: "Có thể hỏi bạn",
       heading: "Agent có thể đang hỏi",
       icon: "MessageCircleQuestion",
       tone: "foregroundMuted",
@@ -96,6 +103,7 @@ export function lookOf(row: Row): Look {
   if (row.warning)
     return {
       label: "Có thể chưa kiểm thử",
+      short: "Có thể chưa test",
       heading: "Phản hồi gần nhất",
       icon: "SearchCheck",
       tone: "foregroundMuted",
@@ -103,6 +111,7 @@ export function lookOf(row: Row): Look {
   if (signal.finished)
     return {
       label: "Xong · chờ bạn xem",
+      short: "Xong",
       heading: "Kết quả",
       icon: "CircleCheck",
       tone: "statusSuccess",

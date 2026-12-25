@@ -2,7 +2,7 @@ import { Icon } from "@getpaseo/plugin/client/ui";
 import { Pressable, Text, View } from "react-native";
 import { lookOf, previewOf, title, type Row } from "./rows";
 import type { Node } from "./tree";
-import { Dot, hoverOf, metaStyle, relativeTime, TARGET, type Theme, tint } from "./ui";
+import { hoverOf, metaStyle, relativeTime, Spinner, TARGET, type Theme, tint } from "./ui";
 
 const CHILD_CAP = 4;
 // The status icon is 16 wide and centered here, so the lines meet it.
@@ -193,9 +193,7 @@ function SessionRow({
     byProject && !need
       ? narrow && waiting > 0
         ? ""
-        : row.group === "wait"
-          ? "Chờ xem"
-          : look.label
+        : (look.short ?? look.label)
       : row.group === "run"
         ? ""
         : time;
@@ -254,25 +252,23 @@ function SessionRow({
           />
         )}
         <View style={{ width: 16, height: 20, alignItems: "center", justifyContent: "center" }}>
-          {row.group === "run" ? (
-            <View
-              style={{ width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: c.statusSuccess }}
-            />
+          {look.icon === "LoaderCircle" ? (
+            <Spinner color={c[look.tone]} size={15} background={look.background} />
           ) : (
             <Icon name={forItems ? "ListTodo" : look.icon} size={15} color={c[look.tone]} />
           )}
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ minHeight: 20, flexDirection: "row", alignItems: "center", gap: 8 }}>
-            {fresh && <Dot color={c.statusSuccess} />}
             <Text
               numberOfLines={1}
               style={{
                 flexShrink: 1,
                 fontSize: 14,
                 lineHeight: 20,
-                fontWeight: fresh ? "700" : "500",
-                color: c.foreground,
+                // Like unread mail: changed sessions are bold, seen ones step back.
+                fontWeight: fresh ? "700" : detail ? "500" : "400",
+                color: fresh || detail ? c.foreground : (tint(c.foreground, 0.75) ?? c.foreground),
               }}
             >
               {name}

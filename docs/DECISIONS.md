@@ -51,7 +51,9 @@ Source: Human request, 2026-12-20: implement Radar V3 and open it separately on 
 - Decision (same request): The list shows every status in four groups: **Cần bạn** (the agent is stopped until the user acts), **Chờ xem** (stopped, look when free), **Đang chạy** and **Đang nghỉ** (folded).
   Only **Cần bạn** rows take two lines; guesses appear in words only in the detail.
   **Cần bạn** lists the oldest request first, which replaces the separate **Nên làm tiếp** recommendation.
-  A dot marks changed sessions, and opening a session acknowledges it.
+  Changed sessions are marked (by a bold title since 2026-12-25), and opening a session acknowledges it.
+- Decision (Human request, 2026-12-25, approving option A in `docs/mockups/radar/chay-nen.html`): A session whose turn ended while its background work still runs has its own animated icon, slow gray spokes, less prominent than the green spinner of a running session.
+- Decision (Human request, 2026-12-25, approving the proposals in `docs/mockups/radar/trang-thai.html`): Changed sessions show only a bold title and seen ones a lighter title, which replaces the green dot; rows in **Theo dự án** name each session's own status instead of the shared "Chờ xem".
 - Decision (Human request, 2026-12-24, approving `docs/mockups/radar/cay-dieu-phoi.html`): Sessions that agents coordinate show as a tree in the list and in the detail.
   A session sits under the one that opened it (solid line); a session that already existed sits under the one that messaged it last (dashed line, "nhận tin").
   A branch sits in the group of its most urgent session, and each session appears once.

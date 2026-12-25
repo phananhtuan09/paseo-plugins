@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>Radar · mọi trạng thái trong danh sách</title>
+<style>
+  .dark { --bg:#181B1A; --s1:#1E2120; --s2:#272A29; --fg:#e6e6e6; --muted:#A1A5A4; --line:#2f3332; --guide:rgba(230,230,230,.32); --ok:#6cb17b; --warn:#c09664; --bad:#d8847b; }
+  .light { --bg:#ffffff; --s1:#fafafa; --s2:#f4f4f5; --fg:#1a1a1e; --muted:#71717a; --line:#e4e4e7; --guide:rgba(26,26,30,.32); --ok:#3e704a; --warn:#7b5d39; --bad:#9d433b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/20px Ubuntu, system-ui, sans-serif; }
+  .page { max-width: 1080px; margin: auto; padding: 20px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h1 { font-size: 18px; margin: 0; }
+  h2 { font-size: 15px; margin: 28px 0 4px; }
+  .lead { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+  button { background: var(--s2); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .case { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 20px; align-items: center; border-top: 1px solid var(--line); }
+  .note { font-size: 13px; line-height: 18px; color: var(--muted); padding: 6px 0; }
+  .note b { color: var(--fg); }
+  @media (max-width: 760px) { .case { grid-template-columns: 1fr; gap: 0; } }
+  .row { position: relative; display: flex; gap: 8px; padding: 7px 12px; min-height: 34px; }
+  .ico { position: relative; width: 16px; height: 20px; flex: none; display: grid; place-items: center; }
+  svg { display: block; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); } .muted { color: var(--muted); }
+  .spin { animation: spin 1.4s linear infinite; } .slow { animation: spin 2.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin, .slow { animation: none; } }
+  .body { flex: 1; min-width: 0; }
+  .line { display: flex; align-items: center; gap: 8px; }
+  .dot { width: 7px; height: 7px; border-radius: 4px; background: var(--ok); flex: none; }
+  .name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fresh { font-weight: 700; }
+  .meta { font-size: 12px; line-height: 16px; color: var(--muted); flex: none; }
+  .project { max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gap { flex: 1; }
+  .items, .alert { font-weight: 700; color: var(--warn); }
+  .sub { font-size: 13px; line-height: 19px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fold { display: flex; align-items: center; gap: 3px; flex: none; height: 20px; }
+  .fold svg, .head svg { width: 13px; height: 13px; }
+  .head { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; margin-top: 4px; font-size: 13px; font-weight: 700; }
+  .guide { position: relative; width: 20px; flex: none; margin: -7px 0; margin-right: -8px; }
+  .guide i { position: absolute; background: var(--guide); }
+  .v { left: 7px; top: 0; width: 1.5px; } .h { left: 7px; top: 16px; height: 1.5px; width: 10px; }
+  .dash .v { background: repeating-linear-gradient(var(--guide) 0 3px, transparent 3px 6px); }
+  .dash .h { background: repeating-linear-gradient(90deg, var(--guide) 0 3px, transparent 3px 6px); }
+  .stem { position: absolute; left: 19px; top: 27px; bottom: 0; width: 1.5px; background: var(--guide); }
+  .more { padding: 7px 12px 7px 36px; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .seen .name:not(.fresh) { font-weight: 400; opacity: .75; }
+  .seen .dot { display: none; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+  .pair h3 { font-size: 13px; margin: 8px 12px 4px; color: var(--muted); }
+  .panel { max-width: 560px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 0 10px; }
+</style>
+<body class="dark">
+<div class="page">
+  <header><h1>Radar · mọi trạng thái trong danh sách</h1><button onclick="toggle()">Đổi sáng / tối</button></header>
+  <p class="lead">Hai đề xuất đầu trang đã được duyệt ngày 25/12/2026; các mục đánh số bên dưới vẽ giao diện trước khi sửa. Tên phiên và số liệu là ví dụ.</p>
+  <div id="out"></div>
+</div>
+<script>
+const I = {"ShieldAlert": "<svg viewBox=\"0 0 24 24\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"M12 8v4\"/><path d=\"M12 16h.01\"/></svg>", "MessageCircleQuestion": "<svg viewBox=\"0 0 24 24\"><path d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\"/><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\"/><path d=\"M12 17h.01\"/></svg>", "CircleX": "<svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m15 9-6 6\"/><path d=\"m9 9 6 6\"/></svg>", "OctagonAlert": "<svg viewBox=\"0 0 24 24\"><path d=\"M12 16h.01\"/><path d=\"M12 8v4\"/><path d=\"M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z\"/></svg>", "CircleCheck": "<svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/></svg>", "SearchCheck": "<svg viewBox=\"0 0 24 24\"><path d=\"m8 11 2 2 4-4\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg>", "ListTodo": "<svg viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"5\" width=\"6\" height=\"6\" rx=\"1\"/><path d=\"m3 17 2 2 4-4\"/><path d=\"M13 6h8\"/><path d=\"M13 12h8\"/><path d=\"M13 18h8\"/></svg>", "CircleDot": "<svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/></svg>", "CircleSlash": "<svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"9\" x2=\"15\" y1=\"15\" y2=\"9\"/></svg>", "CloudOff": "<svg viewBox=\"0 0 24 24\"><path d=\"m2 2 20 20\"/><path d=\"M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193\"/><path d=\"M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07\"/></svg>", "LoaderCircle": "<svg viewBox=\"0 0 24 24\"><path d=\"M21 12a9 9 0 1 1-6.219-8.56\"/></svg>", "ChevronDown": "<svg viewBox=\"0 0 24 24\"><path d=\"m6 9 6 6 6-6\"/></svg>", "ChevronRight": "<svg viewBox=\"0 0 24 24\"><path d=\"m9 18 6-6-6-6\"/></svg>", "FolderGit2": "<svg viewBox=\"0 0 24 24\"><path d=\"M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5\"/><circle cx=\"13\" cy=\"12\" r=\"2\"/><path d=\"M18 19c-2.8 0-5-2.2-5-5v8\"/><circle cx=\"20\" cy=\"19\" r=\"2\"/></svg>"};
+const spokes = '<svg class="slow" viewBox="0 0 24 24">' + [...Array(8)].map((_, i) =>
+  `<path d="M12 1.2v5" opacity="${(0.3 + i * 0.1).toFixed(1)}" transform="rotate(${i * 45} 12 12)"/>`).join("") + "</svg>";
+const glyph = (name) => name === "background" ? spokes
+  : name === "LoaderCircle" ? I[name].replace("<svg", '<svg class="spin"') : I[name];
+// guide: "tee" or "end"; kids: child count; hidden: sessions that need the user in a folded branch.
+function row(o) {
+  const guide = o.guide ? `<div class="guide ${o.dash ? "dash" : ""}"><i class="v" style="${o.guide === "end" ? "height:17px" : "bottom:0"}"></i><i class="h"></i></div>` : "";
+  const text = [
+    o.fresh && '<span class="dot"></span>',
+    `<span class="name ${o.fresh ? "fresh" : ""}">${o.name}</span>`,
+    o.dash && '<span class="meta">nhận tin</span>',
+    o.project && `<span class="meta project">${o.project}</span>`,
+    '<span class="gap"></span>',
+    o.offline && `<span class="warn">${I.CloudOff}</span>`,
+    o.items && `<span class="meta items">${o.items} việc chờ</span>`,
+    o.draft && '<span class="meta">Nháp</span>',
+    o.end && `<span class="meta">${o.end}</span>`,
+  ].filter(Boolean).join("");
+  const sub = o.reason ? `<div class="sub"><b class="${o.tone}">${o.reason}</b> · ${o.text}</div>` : "";
+  const fold = o.kids ? `<div class="fold meta ${o.hidden ? "alert" : ""}">${o.hidden ? o.hidden + " cần bạn" : o.kids}${I[o.folded ? "ChevronRight" : "ChevronDown"]}</div>` : "";
+  return `<div class="row">${o.kids && !o.folded ? '<i class="stem"></i>' : ""}${guide}<div class="ico ${o.tone}">${glyph(o.icon)}</div><div class="body"><div class="line">${text}</div>${sub}</div>${fold}</div>`;
+}
+const head = (label, count, run, folded) => `<div class="head">${run ? `<span class="ok">${glyph("LoaderCircle")}</span>` : ""}<span>${label}</span><span class="meta gap">${count}</span><span class="muted">${I[folded ? "ChevronRight" : "ChevronDown"]}</span></div>`;
+const cases = (title, lead, list) => `<h2>${title}</h2><p class="lead">${lead}</p>` + list.map(([o, label, note]) =>
+  `<div class="case"><div>${typeof o === "string" ? o : row(o)}</div><div class="note"><b>${label}</b><br>${note}</div></div>`).join("");
+const s = (icon, tone, name, more = {}) => ({ icon, tone, name, project: "shop-web", end: "3 phút", ...more });
+const need = (icon, tone, name, reason, text) => ({ icon, tone, name, reason, text, end: "3 phút" });
+const run = { end: "" };
+
+const pair = (title, lead, before, after) => `<h2>${title}</h2><p class="lead">${lead}</p><div class="pair"><div class="panel"><h3>Hiện tại</h3>${before}</div><div class="panel seen"><h3>Đề xuất</h3>${after}</div></div>`;
+const updates = [
+  s("CircleCheck", "ok", "Cập nhật test case", { fresh: true }),
+  s("CircleCheck", "ok", "E2E người dùng", { items: 2 }),
+  s("MessageCircleQuestion", "muted", "Rà soát spec", { fresh: true, items: 4 }),
+  s("LoaderCircle", "ok", "Sửa form sản phẩm", { fresh: true, end: "" }),
+  s("background", "muted", "Review test case", { end: "" }),
+].map(row).join("");
+const waits = (labels) => [
+  ["CircleCheck", "ok", "Cập nhật test case", { fresh: true }],
+  ["SearchCheck", "warn", "Sửa màn đăng ký", {}],
+  ["MessageCircleQuestion", "muted", "Rà soát spec", { fresh: true }],
+  ["SearchCheck", "muted", "Tối ưu truy vấn", {}],
+  ["ListTodo", "muted", "Kiểm tra issue GitHub", { items: 2 }],
+].map(([icon, tone, name, more], i) => row(s(icon, tone, name, { ...more, project: "", end: labels[i] }))).join("");
+
+out.innerHTML =
+pair("Đề xuất 1. Bỏ chấm xanh cập nhật", "Phiên có cập nhật: tên đậm, sáng. Phiên đã xem: tên chữ thường, dịu hơn.", updates, updates) +
+pair("Đề xuất 2. Tab Theo dự án ghi rõ trạng thái", "Thay chữ “Chờ xem” chung bằng trạng thái của từng phiên.", waits(Array(5).fill("Chờ xem")), waits(["Xong", "Cần kiểm tra", "Có thể hỏi bạn", "Có thể chưa test", "Đang nghỉ"])) +
+cases("1. Cần bạn", "Hai dòng, có lý do bằng màu. Chờ lâu nhất đứng trên, không bao giờ bị cắt bớt.", [
+  [need("ShieldAlert", "warn", "Deploy bản mới lên DEV", "Xin quyền", "Chạy lệnh deploy"), "Chờ bạn cấp quyền", "Paseo xác nhận agent đang xin quyền."],
+  [need("MessageCircleQuestion", "warn", "Đổi mã sản phẩm", "Đang hỏi", "Giữ mã cũ hay cấp mã mới?"), "Đang hỏi bạn", "Agent dùng câu hỏi chính thức của Paseo."],
+  [need("CircleX", "bad", "Đồng bộ sheet", "Lỗi", "Mất kết nối tới provider"), "Lỗi", "Phiên ở trạng thái lỗi."],
+  [need("OctagonAlert", "bad", "Chạy E2E", "Bị chặn", "Hết hạn mức · Thử lại lúc 15:00"), "Bị chặn", "Lượt gần nhất kết thúc bằng một lỗi được ghi lại."],
+]) +
+cases("2. Chờ xem", "Một dòng, mới nhất đứng trên, hiện 6 nhánh rồi tới “Xem thêm”.", [
+  [s("CircleCheck", "ok", "Cập nhật test case"), "Xong · chờ bạn xem", "Lượt đã xong và bạn chưa mở phiên trong Paseo."],
+  [s("SearchCheck", "warn", "Sửa màn đăng ký"), "Cần kiểm tra", "Còn todo chưa xong hoặc công cụ gần nhất báo lỗi."],
+  [s("MessageCircleQuestion", "muted", "Rà soát spec"), "Có thể đang hỏi bạn", "Radar đoán, vì câu trả lời cuối có dấu hỏi."],
+  [s("SearchCheck", "muted", "Tối ưu truy vấn"), "Có thể chưa kiểm thử", "Radar đoán, vì câu trả lời nhắc tới việc chưa test."],
+  [s("ListTodo", "muted", "Kiểm tra issue GitHub", { items: 2 }), "Đang nghỉ, còn việc chờ bạn", "Nằm ở nhóm này chỉ vì có việc chờ bạn chốt hoặc bị chặn."],
+]) +
+cases("3. Đang chạy", "Không hiện thời gian. Phiên có việc chờ đứng trên, hiện 3 nhánh rồi tới “Xem thêm”.", [
+  [s("LoaderCircle", "ok", "Sửa form sản phẩm", run), "Đang chạy", "Agent đang làm một lượt."],
+  [s("LoaderCircle", "ok", "Phiên vừa mở", run), "Đang khởi tạo", "Hiển thị giống hệt Đang chạy."],
+  [s("background", "muted", "Review test case", run), "Đang chạy nền", "Lượt đã xong nhưng việc nền vẫn chạy."],
+]) +
+cases("4. Đang nghỉ", "Nhóm này mặc định thu gọn.", [
+  [s("CircleDot", "muted", "Tìm skill hay", { end: "16 giờ" }), "Đang nghỉ", "Không có gì cần xem."],
+  [s("CircleCheck", "muted", "Pull code mới nhất", { end: "16 giờ" }), "Có thể đã xong", "Radar đoán từ câu trả lời; bạn đã xem phiên."],
+  [s("CircleSlash", "muted", "Phiên cũ", { end: "2 ngày" }), "Đã đóng", "Phiên đã đóng trong Paseo."],
+]) +
+cases("5. Dấu hiệu đi kèm", "Ghép được với mọi trạng thái ở trên.", [
+  [s("CircleCheck", "ok", "Cập nhật test case", { fresh: true }), "Có cập nhật mới", "Chấm xanh và tên in đậm, tới khi bạn mở phiên hoặc bấm “Đánh dấu đã xem”."],
+  [s("CircleCheck", "ok", "Cập nhật test case", { items: 4 }), "Có việc chờ bạn", "Số việc chờ bạn chốt hoặc bị chặn, chưa giao lại."],
+  [s("CircleDot", "muted", "Tìm skill hay", { draft: true }), "Có tin nháp", "Bạn đã viết tin nhưng chưa gửi."],
+  [s("CircleDot", "muted", "Tìm skill hay", { offline: true }), "Không đọc được", "Máy mất kết nối hoặc không đọc được lịch sử phiên."],
+]) +
+cases("6. Phiên cha và phiên con", "Nhánh nằm ở nhóm của phiên cần chú ý nhất.", [
+  [row(s("background", "muted", "Review test case", { kids: 2, items: 8, end: "" })) + row(s("CircleCheck", "ok", "E2E giỏ hàng", { guide: "tee", project: "" })) + row(s("LoaderCircle", "ok", "E2E người dùng", { guide: "end", project: "", end: "" })), "Phiên con do cha mở", "Nối nét liền. Số cuối dòng là số phiên con, bấm để thu gọn."],
+  [row(s("LoaderCircle", "ok", "Điều phối", { kids: 1, end: "" })) + row(s("CircleCheck", "ok", "Phiên có sẵn", { guide: "end", dash: true, project: "shop-api" })), "Phiên có sẵn được nhắn tin", "Nét đứt và chữ “nhận tin”. Tên dự án chỉ hiện khi khác phiên cha."],
+  [s("LoaderCircle", "ok", "Điều phối", { kids: 3, hidden: 1, folded: true, project: "", end: "" }), "Nhánh thu gọn, có phiên cần bạn", "Báo số phiên con đang cần bạn."],
+  ['<div class="more" style="padding-left:12px">Xem thêm 3 phiên con</div>', "Nhánh dài", "Hiện 4 phiên con; phiên cần bạn không bị ẩn."],
+]) +
+cases("7. Tab Theo dự án", "Cuối dòng là chữ trạng thái thay cho thời gian, trừ nhóm Cần bạn.", [
+  [`<div class="head"><span class="muted">${I.FolderGit2}</span><span>shop-web</span><span class="meta gap" style="text-align:right"><b class="warn">1 cần bạn</b> · 2 chờ xem</span><span class="muted">${I.ChevronDown}</span></div>`, "Tiêu đề dự án", "Hiện tối đa hai nhóm cần chú ý nhất."],
+  [need("ShieldAlert", "warn", "Deploy bản mới lên DEV", "Xin quyền", "Chạy lệnh deploy"), "Cần bạn", "Giữ hai dòng và thời gian."],
+  [s("CircleCheck", "ok", "Cập nhật test case", { project: "", end: "Chờ xem" }), "Chờ xem", "Mọi trạng thái trong nhóm này đều ghi “Chờ xem”."],
+  [s("LoaderCircle", "ok", "Sửa form sản phẩm", { project: "", end: "Đang chạy" }), "Đang chạy", ""],
+  [s("background", "muted", "Review test case", { project: "", end: "Đang chạy nền" }), "Đang chạy nền", ""],
+  [s("CircleDot", "muted", "Tìm skill hay", { project: "", end: "Đang nghỉ" }), "Đang nghỉ", "Tương tự: “Có thể đã xong”, “Đã đóng”."],
+]) +
+`<h2>8. Ghép lại thành danh sách</h2><p class="lead">Tab Phiên khi có đủ bốn nhóm.</p><div class="panel">` +
+head("Cần bạn", 1) + row({ ...need("ShieldAlert", "warn", "Deploy bản mới lên DEV", "Xin quyền", "Chạy lệnh deploy"), fresh: true }) +
+head("Chờ xem", 2) + row(s("MessageCircleQuestion", "muted", "Check test case", { fresh: true, items: 4, project: "shop-api", end: "17 giờ" })) +
+row(s("background", "muted", "Review test case", { fresh: true, kids: 2, items: 8, end: "" })) + row(s("CircleCheck", "ok", "E2E giỏ hàng", { fresh: true, guide: "tee", project: "", items: 1, end: "18 giờ" })) + row(s("CircleCheck", "ok", "E2E người dùng", { guide: "end", project: "", items: 2, end: "19 giờ" })) +
+head("Đang chạy", 1, true) + row(s("LoaderCircle", "ok", "Sửa form sản phẩm", run)) +
+head("Đang nghỉ", 3, false, true) + "</div>";
+
+function toggle() { document.body.className = document.body.className === "dark" ? "light" : "dark"; }
+if (location.hash === "#light") toggle();
+</script>
+</body>
+</html>

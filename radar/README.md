@@ -25,8 +25,9 @@ The **Phiên** tab groups sessions by what they need:
 | **Đang nghỉ** | Idle and closed | One line, folded by default |
 
 - "N việc chờ" counts open items of kind **Chờ bạn chốt** or **Bị chặn** that you have not given back to the agent.
-- A green dot and a bold title mark sessions that changed since you last looked; **Đánh dấu đã xem** acknowledges all of them in the selected project.
+- A bold title marks sessions that changed since you last looked, and seen ones are lighter; **Đánh dấu đã xem** acknowledges all of them in the selected project.
   The first visit marks all loaded sessions as changed.
+- A green spinner marks a running session, and slower gray spokes mark one whose turn ended while work it started is still running ("Đang chạy nền" in the detail and in **Theo dự án**).
 - "Nháp" marks a session with an unsent message, and a crossed-out cloud marks one whose host or history cannot be read.
 
 Sessions that agents coordinate form a tree in both tabs:
@@ -39,6 +40,7 @@ Sessions that agents coordinate form a tree in both tabs:
 - A branch shows four child sessions before **Xem thêm**, and never cuts the ones that need you.
 
 The **Theo dự án** tab groups the same sessions by project, projects that need you first, five sessions before **Xem thêm**.
+Its rows end with the status of each session in words, such as "Xong" or "Cần kiểm tra", instead of the time.
 A branch belongs to the project of its top session, and a child from another project shows its project name; the project dropdown shows only that project's own sessions.
 Projects with nothing to act on or look at start folded, and the selected project of the dropdown always stays open.
 Groups use Paseo project keys, so identically named projects on different hosts stay apart and show their host.

@@ -286,8 +286,8 @@ export function SessionDetail(props: DetailProps) {
               {title(row)}
             </Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              {row.group === "run" ? (
-                <Spinner color={c[look.tone]} />
+              {look.icon === "LoaderCircle" ? (
+                <Spinner color={c[look.tone]} background={look.background} />
               ) : (
                 <Icon name={look.icon} size={14} color={c[look.tone]} />
               )}

@@ -110,10 +110,6 @@ export function Button({
   );
 }
 
-export function Dot({ color }: { color: string }) {
-  return <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} />;
-}
-
 function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
   useEffect(() => {
@@ -130,7 +126,16 @@ function useReducedMotion() {
   return reduced;
 }
 
-export function Spinner({ color, size = 14 }: { color: string; size?: number }) {
+export function Spinner({
+  color,
+  size = 14,
+  background = false,
+}: {
+  color: string;
+  size?: number;
+  // Work left running after the turn: slower spokes instead of the arc.
+  background?: boolean;
+}) {
   const reduced = useReducedMotion();
   const value = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -138,7 +143,7 @@ export function Spinner({ color, size = 14 }: { color: string; size?: number }) 
     const loop = Animated.loop(
       Animated.timing(value, {
         toValue: 1,
-        duration: 1400,
+        duration: background ? 2800 : 1400,
         easing: Easing.linear,
         useNativeDriver: false,
       }),
@@ -148,11 +153,30 @@ export function Spinner({ color, size = 14 }: { color: string; size?: number }) 
       loop.stop();
       value.setValue(0);
     };
-  }, [reduced, value]);
+  }, [background, reduced, value]);
   const rotate = value.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "360deg"] });
   return (
-    <Animated.View style={{ transform: [{ rotate }] }}>
-      <Icon name="LoaderCircle" size={size} color={color} />
+    <Animated.View style={{ width: size, height: size, transform: [{ rotate }] }}>
+      {background ? (
+        // The spokes fade around the circle so the rotation is visible.
+        Array.from({ length: 8 }, (_, index) => (
+          <View
+            key={index}
+            style={{
+              position: "absolute",
+              left: (size - 1.5) / 2,
+              width: 1.5,
+              height: size,
+              opacity: 0.3 + index * 0.1,
+              transform: [{ rotate: `${index * 45}deg` }],
+            }}
+          >
+            <View style={{ height: size * 0.3, borderRadius: 1, backgroundColor: color }} />
+          </View>
+        ))
+      ) : (
+        <Icon name="LoaderCircle" size={size} color={color} />
+      )}
     </Animated.View>
   );
 }

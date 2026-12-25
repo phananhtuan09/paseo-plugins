@@ -40,7 +40,7 @@ import { title, type Row } from "./rows";
 import { groupByProject, isBotSession, type ProjectGroup } from "./scope";
 import { SessionWatcher, type Session } from "./session";
 import { buildForest, findNode } from "./tree";
-import { Button, Dot, hoverOf, metaStyle, TARGET } from "./ui";
+import { Button, hoverOf, metaStyle, TARGET } from "./ui";
 
 const omit = <T,>(record: Record<string, T>, key: string) => {
   if (!(key in record)) return record;
@@ -218,7 +218,11 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
     setSelected({
       key: row.agent.ref.key,
       change:
-        row.changed && previous && previous !== row.agent.status
+        // An idle session with background work has not come to rest.
+        row.changed &&
+        previous &&
+        previous !== row.agent.status &&
+        !(row.agent.status === "idle" && row.signal.state === "running")
           ? statusChange(previous, row.agent.status)
           : "",
     });
@@ -635,7 +639,6 @@ export function Radar({ theme, navigation }: PluginWorkspacePanelProps) {
                 paddingRight: 4,
               }}
             >
-              <Dot color={c.statusSuccess} />
               <Text numberOfLines={1} style={{ ...meta, flex: 1 }}>
                 {changes.length} phiên có cập nhật
               </Text>

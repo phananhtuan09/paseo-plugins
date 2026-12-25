@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>Radar · icon chạy nền</title>
+<style>
+  body { margin: 0; padding: 20px; background: #101211; color: #f2f4f3; font: 14px/20px Ubuntu, system-ui, sans-serif; }
+  h1 { font-size: 16px; margin: 0 0 14px; }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; }
+  section { background: #191b1a; border: 1px solid #2b2e2d; border-radius: 8px; padding: 12px 0; }
+  h2 { font-size: 14px; margin: 0 12px 2px; }
+  p { margin: 0 12px 10px; color: #a1a7a4; font-size: 13px; }
+  .row { display: flex; align-items: center; gap: 8px; padding: 7px 12px; }
+  .child { padding-left: 34px; }
+  .name { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wait { color: #d09a5b; font-weight: 700; font-size: 13px; }
+  .big { display: flex; gap: 28px; padding: 10px 12px 2px; border-top: 1px solid #2b2e2d; margin-top: 8px; color: #a1a7a4; font-size: 13px; }
+  .big span { display: flex; align-items: center; gap: 8px; }
+  .big svg { width: 28px; height: 28px; }
+  svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .run { color: #5fb878; animation: spin 1.4s linear infinite; }
+  .done { color: #5fb878; }
+  .grey { color: #a1a7a4; }
+  .blue { color: #6f9fd8; }
+  .slow { animation: spin 2.8s linear infinite; }
+  .dots circle { fill: currentColor; stroke: none; animation: pulse 1.4s ease-in-out infinite; }
+  .dots circle:nth-child(2) { animation-delay: .2s; }
+  .dots circle:nth-child(3) { animation-delay: .4s; }
+  .light { background: #ffffff; color: #18181b; border-color: #e4e4e7; }
+  .light .grey, .light p, .light .big { color: #71717a; }
+  .light .big { border-color: #e4e4e7; }
+  .light .run, .light .done { color: #20744a; }
+  .light .wait { color: #a16207; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+</style>
+<h1>Icon cho phiên chạy nền</h1>
+<main></main>
+<script>
+  const run = '<svg class="run" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
+  const done = '<svg class="done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
+  // Spokes fade around the circle so the rotation is visible.
+  const spokes = [...Array(8)].map((_, i) =>
+    `<path d="M12 2v4" opacity="${(0.3 + i * 0.1).toFixed(1)}" transform="rotate(${i * 45} 12 12)"/>`).join("");
+  const dashed = '<circle cx="12" cy="12" r="9" stroke-dasharray="5 4.42"/>';
+  const options = [
+    ["A · Nan hoa xám, xoay chậm (đã chọn)", "Khác hẳn vòng cung xanh, vẫn đọc ra là đang chạy, và chìm hơn.", `<svg class="grey slow" viewBox="0 0 24 24">${spokes}</svg>`],
+    ["B · Vòng nét đứt xanh dương, xoay chậm", "Phân biệt bằng màu rõ nhất, nhưng nổi hơn A.", `<svg class="blue slow" viewBox="0 0 24 24">${dashed}</svg>`],
+    ["C · Ba chấm xám, nhấp nháy lần lượt", "Chìm nhất, nhưng dễ hiểu nhầm là đang gõ hoặc menu.", '<svg class="grey dots" viewBox="0 0 24 24"><circle cx="4" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="20" cy="12" r="2.6"/></svg>'],
+  ];
+  const [chosen] = options;
+  options.unshift(["A trên theme sáng", chosen[1], chosen[2], "light"]);
+  document.querySelector("main").innerHTML = options.map(([title, note, icon, theme = ""]) => `
+    <section class="${theme}"><h2>${title}</h2><p>${note}</p>
+      <div class="row">${icon}<span class="name">Phiên cha đang chạy nền</span><span class="wait">8 việc chờ</span></div>
+      <div class="row child">${done}<span class="name">Phiên con đã xong</span><span class="wait">1 việc chờ</span></div>
+      <div class="row">${icon}<span class="name">Phiên khác đang chạy nền</span></div>
+      <div class="row child">${run}<span class="name">Phiên con đang chạy</span><span class="wait">3 việc chờ</span></div>
+      <div class="big"><span>${run} Đang chạy</span><span>${icon} Đang chạy nền</span></div>
+    </section>`).join("");
+</script>
+</html>
